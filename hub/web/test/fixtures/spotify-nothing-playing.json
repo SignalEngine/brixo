@@ -1,0 +1,10 @@
+{
+  "connected": true,
+  "playing": false,
+  "device": {
+    "name": "Galaxy Fold",
+    "volume": 40,
+    "supportsVolume": true
+  },
+  "track": null
+}

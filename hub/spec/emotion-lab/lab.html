@@ -1,0 +1,371 @@
+<title>Jarvis emotion lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday: a lab bench for picking a robot's emotions
+   IDEA the desk robot on a test stand: the live 3D head on top, a rack of emotion cards below to tick
+   PICTURE the three.js head, big, playing whatever is picked; mode and wake-word controls under it
+   COLOUR steel panel ground, black screen, white face, one red accent for "kept"
+   TYPE Inter Tight 700 + Inter
+   LAYOUT laptop: stage left 55%, cards scroll right; phone: stage sticky on top, cards below */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#121518);--ink:light-dark(#0b0b10,#eef1f4);--muted:light-dark(#3d454d,#a3adb7);--card:light-dark(#eef1f4,#1c2024);--line:light-dark(#b6bec6,#2c3237);--red:#e8251a;--btn:light-dark(#0b0b10,#eef1f4);--btnInk:light-dark(#fff,#0b0b10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;padding:16px max(3vw,16px,env(safe-area-inset-right,0px)) 32px max(3vw,16px,env(safe-area-inset-left,0px));max-width:1500px;margin:0 auto}
+.stagecol{position:sticky;top:12px;align-self:start}
+h1{font:700 clamp(28px,3.4vw,40px)/1.05 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:0 0 4px}
+.lede{color:var(--muted);margin:0 0 12px;max-width:60ch}
+#stage{width:100%;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#05070a;display:block;touch-action:manipulation}
+.now{display:flex;justify-content:space-between;gap:10px;margin:8px 2px 0;font-size:14px;color:var(--muted)}
+.now b{color:var(--ink)}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:var(--red)}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{font:600 15px/1 Inter,sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:12px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button.primary{background:var(--btn);color:var(--btnInk);border-color:var(--btn)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnInk)}
+.save{font-size:13px;color:var(--muted);margin-top:10px}
+h2{font:700 22px/1.1 "Inter Tight",sans-serif;margin:18px 0 4px;letter-spacing:-.01em}
+.hint{color:var(--muted);font-size:14px;margin:0 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
+.card.kept{border-color:var(--red);box-shadow:inset 3px 0 0 var(--red)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top h3{margin:0;font:700 17px/1.15 "Inter Tight",sans-serif}
+.what{margin:0;font-size:13.5px;color:var(--muted)}
+.keep{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px;white-space:nowrap}
+.keep input{width:20px;height:20px;accent-color:var(--red)}
+.row{display:grid;grid-template-columns:5.2em minmax(0,1fr);align-items:center;gap:8px;font-size:13.5px}
+.row output{font-variant-numeric:tabular-nums;font-weight:600}
+select{font:14px Inter,sans-serif;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:40px}
+input[type=range]{width:100%;accent-color:var(--red)}
+.play{padding:9px 12px;min-height:40px}
+textarea{width:100%;font:16px Inter,sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px;min-height:70px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.stagecol{position:sticky;top:0;z-index:2;background:var(--bg);padding-top:env(safe-area-inset-top,0px);padding-bottom:8px}#stage{aspect-ratio:auto;height:34vh}.lede{display:none}h1{font-size:22px}}
+</style>
+
+<div class="wrap">
+ <div class="stagecol">
+  <h1>Jarvis emotion lab</h1>
+  <p class="lede">Tap Play on any emotion. Tick the ones you like, then set how long he holds it, how it starts and ends, and what he drifts back to. Your picks save here and I build from them.</p>
+  <canvas id="stage" aria-label="Jarvis's 3D head showing the current emotion"></canvas>
+  <div class="now"><span>Now: <b id="nowName">resting</b></span><span id="nowPhase"></span></div>
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="ctrls">
+   <div class="seg" role="group" aria-label="Is Robin at the desk">
+    <button id="mHere" aria-pressed="true">You're here</button><button id="mAway" aria-pressed="false">You're away</button>
+   </div>
+   <button id="wake">Say "Jarvis"</button>
+   <button id="seq" class="primary">Play my picks</button>
+  </div>
+  <div class="save" id="saveState">Loading your picks…</div>
+ </div>
+
+ <div>
+  <h2>At rest, while you're here</h2>
+  <p class="hint">Small things he does between emotions so the smile is never frozen. Tick any mix.</p>
+  <div class="cards" id="restHere"></div>
+  <h2>At rest, while you're away</h2>
+  <p class="hint">He can't see you, so he entertains himself.</p>
+  <div class="cards" id="restAway"></div>
+  <h2>Emotions</h2>
+  <p class="hint">Each one holds for a while, then eases back. Start, end and "then" set the transition.</p>
+  <div class="cards" id="emos"></div>
+  <h2>Anything else?</h2>
+  <label for="note" class="hint" style="display:block">Notes for me (optional)</label>
+  <textarea id="note" placeholder="e.g. angry should shake a bit more"></textarea>
+ </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+// ---------- data ----------
+const N={top:0,bot:0,tilt:0,wink:0,es:1,gx:0,gy:0,bo:0,by:0,bt:0,ba:0,sm:.55,mw:1,sk:0,op:0,yaw:0,pit:0,rol:0,glitch:0};
+const EMO=[
+ {id:'greet',name:'Happy to see you',what:'Big squinty smile and a double nod when you sit down.',pose:{sm:1,bot:.4,pit:-.15,es:1.04},life:'nod2',hold:2.5,enter:'smooth',exit:'slow',then:'rest'},
+ {id:'listening',name:'Wake word: listening',what:'Eyes open wide, brows up, a small "o" mouth that moves as if about to speak, little nods.',pose:{es:1.12,bo:1,by:.5,sm:.2,mw:.45,op:.16,rol:.15},life:'listen',hold:3,enter:'quick',exit:'slow',then:'rest'},
+ {id:'giggle',name:'Giggle',what:'^ ^ eyes, open grin, head bounces.',pose:{alt:'caret',sm:1,op:.25,mw:1.1},life:'bounce',hold:1.6,enter:'snap',exit:'blink',then:'rest'},
+ {id:'tickled',name:'Tickled (one swipe)',what:'> < eyes, grin, head wiggles.',pose:{alt:'chev',sm:1,op:.15},life:'wiggle',hold:1.2,enter:'snap',exit:'blink',then:'rest'},
+ {id:'smirk',name:'Smirk',what:'One-sided grin, one lid lower, a brow goes up and down.',pose:{sk:.7,sm:.35,mw:.85,wink:.3,bo:1,ba:.6,by:.1},life:'browRaise',hold:3,enter:'smooth',exit:'slow',then:'rest'},
+ {id:'plotting',name:'Plotting',what:'Half lids, sly grin, eyes flick side to side.',pose:{gx:.5,top:.35,sk:.5,sm:.6,bo:1,bt:.4},life:'sideShift',hold:3,enter:'smooth',exit:'slow',then:'rest'},
+ {id:'proud',name:'Proud',what:'Chin up, half lids, slow sway.',pose:{pit:-.4,top:.32,sm:.8},life:'sway',hold:3,enter:'smooth',exit:'slow',then:'rest'},
+ {id:'curious',name:'Curious',what:'Head tilts, one brow up, then tilts the other way.',pose:{rol:.35,es:1.1,bo:1,ba:.8,sm:.1,mw:.5},life:'tiltSwap',hold:3,enter:'smooth',exit:'slow',then:'rest'},
+ {id:'thinking',name:'Thinking',what:'Looks up and away, mouth pulled to one side.',pose:{gx:-.6,gy:.6,sk:-.6,sm:.05,mw:.6,top:.12,yaw:-.25,pit:-.1},life:'drift',hold:4,enter:'smooth',exit:'lookaway',then:'rest'},
+ {id:'surprised',name:'Surprised',what:'Snaps wide, brows high, mouth open.',pose:{es:1.3,bo:1,by:.9,sm:0,mw:.45,op:.6,pit:-.1},life:'none',hold:1.5,enter:'snap',exit:'slow',then:'rest'},
+ {id:'unimpressed',name:'Unimpressed',what:'Flat lids, flat mouth, stares at you.',pose:{top:.5,sm:0,mw:.8},life:'slowBlink',hold:3,enter:'smooth',exit:'slow',then:'rest'},
+ {id:'eyeroll',name:'Eye roll',what:'Eyes roll up and round.',pose:{top:.2,sm:.1,sk:-.3},life:'circle',hold:1.6,enter:'quick',exit:'slow',then:'rest'},
+ {id:'glitch',name:'Glitch',what:'Red and cyan split, eyes jump.',pose:{glitch:1},life:'jitter',hold:.6,enter:'snap',exit:'blink',then:'rest'},
+ {id:'angry',name:'Angry',what:'Glitch, then slanted lids and brows, frown, a slight tremble.',pose:{tilt:.6,top:.3,bot:.18,bo:1,bt:.6,by:-.3,sm:-.45,mw:.7},life:'tremble',hold:2.5,enter:'glitch',exit:'veryslow',then:'sulk'},
+ {id:'sulk',name:'Sulk, turned away',what:'Turns away, droopy lids, small frown. Peeks back once.',pose:{yaw:.7,gx:.8,top:.3,sm:-.3,mw:.6,rol:-.1},life:'peek',hold:4,enter:'smooth',exit:'veryslow',then:'rest'},
+ {id:'sad',name:'Sad',what:'Lids droop at the outside, head down, frown.',pose:{tilt:-.5,bo:1,bt:-.5,sm:-.55,pit:.25,gy:-.4,top:.15},life:'none',hold:4,enter:'slow',exit:'veryslow',then:'rest'},
+ {id:'yawn',name:'Yawn',what:'Lids drop, big slow mouth open, head back.',pose:{top:.65,op:.8,mw:.55,sm:0,pit:-.2},life:'yawn',hold:2.4,enter:'slow',exit:'slow',then:'unfocused'},
+ {id:'bored',name:'Bored',what:'Half lids, mouth to one side, a sigh.',pose:{top:.35,sm:-.05,sk:.3,mw:.7,rol:.12,gx:-.3,gy:-.2},life:'sigh',hold:4,enter:'slow',exit:'slow',then:'rest'},
+ {id:'unfocused',name:'Unfocused',what:'Stares into space, eyes drift slowly.',pose:{gx:.55,gy:.45,top:.2,sm:.1,mw:.5,es:.95},life:'drift',hold:4,enter:'slow',exit:'blink',then:'rest'},
+ {id:'doze',name:'Dozing off',what:'Lids sink, head nods down, jerks awake, sinks again.',pose:{top:.92,sm:.1,mw:.6,pit:.3},life:'nodOff',hold:6,enter:'slow',exit:'blink',then:'rest'},
+];
+const REST_HERE=[
+ {id:'breathe',name:'Breathing smile',what:'The smile slowly grows and relaxes, never fixed.'},
+ {id:'nod',name:'Smile and nod',what:'Every so often a small double nod at you.'},
+ {id:'smirk',name:'Odd smirk',what:'Now and then the grin goes lopsided for a moment.'},
+ {id:'soft',name:'Relaxed mouth',what:'Sometimes the smile softens to a calm line.'},
+ {id:'hum',name:'Little hum',what:'Mouth goes to a small "o" and the head sways.'},
+ {id:'glance',name:'Glances away',what:'Looks off to the side, then back at you.'},
+];
+const REST_AWAY=[
+ {id:'look',name:'Looks around',what:'Eyes lead, head follows, checks each side.'},
+ {id:'stare',name:'Stares into space',what:'Unfocused, slow drift.'},
+ {id:'dozeoff',name:'Dozes off',what:'After a while alone, he sinks into a doze.'},
+];
+const ENTER={snap:'Snap (instant)',quick:'Quick (0.15 s)',smooth:'Smooth (0.4 s)',slow:'Slow (1 s)',glitch:'Glitch first'};
+const EXIT={slow:'Slow ease (1.5 s)',veryslow:'Very slow (3 s)',blink:'Blink, then settle',lookaway:'Look away, then settle'};
+const THEN={rest:'Rest (smile / look around)',unfocused:'Unfocused stare',sulk:'Sulk',doze:'Doze'};
+const TAU_IN={snap:0,quick:.05,smooth:.13,slow:.33,glitch:0};
+const TAU_OUT={slow:.5,veryslow:1,blink:.3,lookaway:.4};
+
+// ---------- picks state ----------
+const picks={emotions:{},restHere:{breathe:true,nod:true,glance:true},restAway:{look:true,stare:true,dozeoff:true},note:''};
+for(const e of EMO)picks.emotions[e.id]={keep:false,hold:e.hold,enter:e.enter,exit:e.exit,then:e.then};
+const cfg=id=>picks.emotions[id];
+
+// ---------- three.js head ----------
+const cv=document.getElementById('stage');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
+const scene=new THREE.Scene();scene.background=new THREE.Color('#05070a');
+const cam=new THREE.PerspectiveCamera(28,1,.1,50);cam.position.set(0,.1,8.4);
+scene.add(new THREE.AmbientLight(0xffffff,.45));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(-3,4,6);scene.add(dl);
+const head=new THREE.Group();scene.add(head);
+function rr(w,h,r){const s=new THREE.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+const shell=new THREE.Mesh(new THREE.ExtrudeGeometry(rr(3.5,2.7,.45),{depth:.5,bevelEnabled:true,bevelSize:.06,bevelThickness:.06,bevelSegments:3}),new THREE.MeshStandardMaterial({color:'#2a2f35',roughness:.55,metalness:.3}));
+shell.position.z=-.56;head.add(shell);
+const screen=new THREE.Mesh(new THREE.ShapeGeometry(rr(3.22,2.42,.32)),new THREE.MeshBasicMaterial({color:'#000'}));screen.position.z=.005;head.add(screen);
+const face=new THREE.Group();face.position.z=.02;head.add(face);
+const white=new THREE.MeshBasicMaterial({color:'#f2f6f8',transparent:true});
+const red=new THREE.MeshBasicMaterial({color:'#ff2b4a',transparent:true,blending:THREE.AdditiveBlending,opacity:0});
+const cyan=new THREE.MeshBasicMaterial({color:'#2bf0ff',transparent:true,blending:THREE.AdditiveBlending,opacity:0});
+const gtex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(220,240,255,.55)');gr.addColorStop(.5,'rgba(220,240,255,.18)');gr.addColorStop(1,'rgba(220,240,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const EW=.62,EH=.74,ER=.17,EX=.62,EY=.2;
+function tube(pts,r=.045){const path=new THREE.CurvePath();for(let i=0;i<pts.length-1;i++)path.add(new THREE.LineCurve3(new THREE.Vector3(...pts[i],0),new THREE.Vector3(...pts[i+1],0)));return new THREE.TubeGeometry(path,24,r,8,false)}
+const eyes=[-1,1].map(side=>{ // side -1 = left eye (screen left)
+ const g=new THREE.Group();g.position.set(side*EX,EY,0);face.add(g);
+ const geo=new THREE.ShapeGeometry(rr(EW,EH,ER));
+ const m=new THREE.Mesh(geo,white),mr=new THREE.Mesh(geo,red),mc=new THREE.Mesh(geo,cyan);mr.position.z=mc.position.z=.001;g.add(m,mr,mc);
+ const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:gtex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));glow.position.z=-.01;g.add(glow);
+ const s=side<0?1:-1; // chevron points inward: left eye >, right eye <
+ const alt={chev:new THREE.Mesh(tube([[-.2*s,.22],[.18*s,0],[-.2*s,-.22]]),white.clone()),caret:new THREE.Mesh(tube([[-.24,-.08],[0,.16],[.24,-.08]]),white.clone())};
+ for(const k in alt){alt[k].material.opacity=0;g.add(alt[k])}
+ const brow=new THREE.Mesh(new THREE.ShapeGeometry(rr(.52,.075,.037)),white.clone());face.add(brow);
+ return {side,g,m,mr,mc,glow,alt,brow};
+});
+let mouth=new THREE.Mesh(new THREE.BufferGeometry(),white);mouth.position.set(0,-.62,0);face.add(mouth);
+
+function eyeShape(e,p){
+ const w=EW,h=EH,pts=rr(w,h,ER).getPoints(10),side=e.side;
+ const top=Math.min(1,p.top+(side>0?p.wink:0)+blinkAmt),inner=-side; // inner direction in eye-local x
+ const ys=[];
+ for(const v of pts){
+  const xn=v.x/(w/2);
+  const topY=h/2-top*h-p.tilt*.22*(xn*inner);
+  const botY=-h/2+p.bot*h*(1-.55*xn*xn);
+  let y=Math.min(v.y,topY);y=Math.max(y,botY);
+  ys.push(y);
+ }
+ // keep a thin line when closed
+ let mn=Math.min(...ys),mx=Math.max(...ys);if(mx-mn<.035){const c=(mx+mn)/2;for(let i=0;i<ys.length;i++)ys[i]=c+(pts[i].y>0?.0175:-.0175)}
+ const s=new THREE.Shape(pts.map((v,i)=>new THREE.Vector2(v.x,ys[i])));
+ return {geo:new THREE.ShapeGeometry(s),open:Math.max(.035,Math.max(...ys)-Math.min(...ys)),mid:(Math.max(...ys)+Math.min(...ys))/2};
+}
+function mouthGeo(p){
+ const n=24,W=.36*p.mw,th=.05,up=[],lo=[];
+ for(let i=0;i<=n;i++){const u=i/n*2-1,x=u*W,y=-p.sm*.13*(1-u*u)+p.sk*.07*u;up.push(new THREE.Vector2(x,y+th/2));lo.push(new THREE.Vector2(x,y-th/2-p.op*.22*(1-u*u)))}
+ return new THREE.ShapeGeometry(new THREE.Shape([...up,...lo.reverse()]));
+}
+
+// ---------- animation state ----------
+const cur={...N},life={};let target={...N},tau=.25,alt='',altW=0,lifeW=0;
+let blinkAmt=0,nextBlink=3.5,blinkT=-1,mode='here';
+let act=null; // {e, phase, t0, holdEnd, exitTau}
+let restOverride=null; // {id, until}
+let sacc={gx:0,gy:0,next:1};let restEv={kind:'',t0:0,next:4};
+let seqQ=[];
+const clock=new THREE.Clock();let T=0;
+const ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+const bell=(t,a,b)=>t<a||t>b?0:Math.sin(Math.PI*(t-a)/(b-a));
+function lifeOff(kind,t,o){
+ switch(kind){
+  case'nod2':o.pit+=.22*bell(t,.15,.55)+.18*bell(t,.6,1);break;
+  case'listen':o.pit+=.08*bell(t%1.6,0,.5);o.op+=.06*Math.sin(t*5)*Math.sin(t*1.3);break;
+  case'bounce':o.pit+=-.09*Math.abs(Math.sin(t*14));break;
+  case'wiggle':o.rol+=.28*Math.sin(t*25)*Math.max(0,1-t*1.4);break;
+  case'browRaise':o.by+=.35*Math.max(0,Math.sin(t*2.2));break;
+  case'sideShift':o.gx+=(Math.sin(t*1.7)>0?.5:-.6);break;
+  case'sway':o.rol+=.12*Math.sin(t*2.2);break;
+  case'tiltSwap':o.rol+=-.7*ss((t-1.4)/.5);o.ba*=t>1.4?-1:1;break;
+  case'drift':o.gx+=.12*Math.sin(t*.9);o.gy+=.08*Math.sin(t*1.3);break;
+  case'slowBlink':o.top+=.45*bell(t%2.6,1.6,2.4);break;
+  case'circle':{const a=Math.PI/2+t*Math.PI*1.6;o.gx+=.8*Math.cos(a);o.gy+=.7*Math.sin(a)-.2;break}
+  case'jitter':{const k=Math.floor(t*12);o.gx+=((k*7919)%7-3)*.08;o.gy+=((k*104729)%5-2)*.07;break}
+  case'tremble':o.gx+=.025*Math.sin(t*55);break;
+  case'peek':{const b=bell(t,1.6,2.6);o.gx-=1.4*b;o.yaw-=.25*b;break}
+  case'yawn':o.op*=bell(t,0,2.2)*1.1;o.top+=.2*bell(t,.3,2);break;
+  case'sigh':o.pit+=.18*bell(t,1,2.4);o.top+=.15*bell(t,1,2.4);break;
+  case'nodOff':{const c=t%3.4;o.pit+=c<2.9?.35*ss(c/2.9):-.1;o.top+=c<2.9?.05:-.5;break}
+ }
+}
+function play(id,noGlitch){
+ const e=EMO.find(x=>x.id===id),c=cfg(id);
+ restOverride=null;
+ if(c.enter==='glitch'&&id!=='glitch'&&!noGlitch){act={e:EMO.find(x=>x.id==='glitch'),c:{hold:.4,exit:'blink'},phase:'hold',t0:T,holdEnd:T+.4,after:id};target={...N,glitch:1};tau=0;alt='';return}
+ act={e,c,phase:'hold',t0:T,holdEnd:T+c.hold};
+ target={...N,...e.pose};delete target.alt;tau=TAU_IN[c.enter]??.13;
+ alt=e.pose.alt||'';if(tau===0)Object.assign(cur,target);
+}
+function endAct(){
+ const {e,c}=act;
+ if(act.after){const nx=act.after;act=null;target={...N};play(nx,true);return}
+ act.phase='exit';act.t0=T;act.exitEnd=T+({slow:1.5,veryslow:3,blink:.9,lookaway:1.4})[c.exit];
+ alt='';tau=TAU_OUT[c.exit];
+ if(c.exit==='blink'){blinkT=T}
+ target={...N};
+ if(c.exit==='lookaway'){target.gx=e.pose.gx>0?-.7:.7}
+ if(c.then&&c.then!=='rest'){restOverride={id:c.then,until:T+c.hold+5}}
+}
+function restTarget(dt,o){
+ if(restOverride){
+  const id=restOverride.id;if(T>restOverride.until){restOverride=null}else{const e=EMO.find(x=>x.id===id);Object.assign(o,e.pose);delete o.alt;lifeOff(e.life,T-restOverride.until+e.hold+5,o);return}
+ }
+ if(mode==='here'){
+  const R=picks.restHere;
+  if(R.breathe)o.sm=.5+.28*Math.sin(T*.45)+.1*Math.sin(T*1.13);
+  if(T>restEv.next){const opts=Object.keys(R).filter(k=>R[k]&&k!=='breathe');restEv={kind:opts.length?opts[Math.floor(Math.random()*opts.length)]:'',t0:T,next:T+4+Math.random()*4}}
+  const t=T-restEv.t0;
+  switch(restEv.kind){
+   case'nod':o.pit+=.18*bell(t,0,.4)+.14*bell(t,.45,.85);o.sm+=.2*bell(t,0,1.2);break;
+   case'smirk':{const b=bell(t,0,2.2);o.sk+=.6*Math.min(1,b*1.6);o.wink+=.2*Math.min(1,b*1.6);break}
+   case'soft':{const b=Math.min(1,bell(t,0,3)*1.8);o.sm=o.sm*(1-b)+.12*b;o.mw-=.15*b;break}
+   case'hum':{const b=Math.min(1,bell(t,0,3)*2);o.op+=.12*b;o.mw-=.45*b;o.sm-=.3*b;o.rol+=.1*b*Math.sin(t*3);o.top+=.15*b;break}
+   case'glance':{const b=Math.min(1,bell(t,0,2.4)*2.2);o.gx+=.8*b*(restEv.t0%2>1?1:-1);o.yaw+=.15*b*(restEv.t0%2>1?1:-1);break}
+  }
+ }else{
+  const R=picks.restAway,away=(T-awaySince);
+  if(R.dozeoff&&away>24){const e=EMO.find(x=>x.id==='doze');Object.assign(o,e.pose);delete o.alt;lifeOff('nodOff',away-24,o);return}
+  if(R.stare&&(Math.floor(away/8)%2===1||!R.look)){Object.assign(o,{gx:.5,gy:.35,top:.22,sm:.08,mw:.5});lifeOff('drift',away,o);return}
+  if(R.look){if(T>sacc.next){const s=Math.random()<.5?-1:1;sacc={gx:s*(.6+Math.random()*.4),gy:(Math.random()-.5)*.5,next:T+1.2+Math.random()*1.6}}o.gx+=sacc.gx;o.gy+=sacc.gy;o.yaw+=sacc.gx*.45;o.sm=.25}
+ }
+}
+let awaySince=0;
+let running=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function wakeLoop(){if(!running){running=true;clock.getDelta();requestAnimationFrame(tick)}}
+function tick(){
+ if(!running){draw();R.render(scene,cam);return}
+ const dt=Math.min(.05,clock.getDelta());T+=dt;
+ // act timing
+ if(act){if(act.phase==='hold'&&T>=act.holdEnd)endAct();else if(act&&act.phase==='exit'&&T>=act.exitEnd){act=null;if(seqQ.length)setTimeout(nextSeq,1600)}}
+ // target with life
+ const o={...target};
+ if(!act||act.phase==='exit'){const r={...N};restTarget(dt,r);
+  if(act){const k=ss((T-act.t0)/(act.exitEnd-act.t0));for(const key in N)o[key]=target[key]*(1-k)+r[key]*k}else Object.assign(o,r)}
+ if(act&&act.phase==='hold')lifeOff(act.e.life,T-act.t0,o);
+ // gaze micro-saccades while here
+ if(mode==='here'&&!act){if(T>sacc.next){sacc={gx:(Math.random()-.5)*.25,gy:(Math.random()-.5)*.2,next:T+1.5+Math.random()*2}}o.gx+=sacc.gx;o.gy+=sacc.gy}
+ // breathing
+ o.pit+=.025*Math.sin(T*1.6);
+ // smoothing (head slower than eyes: eyes lead)
+ const k=tau<=0?1:1-Math.exp(-dt/tau),kh=1-Math.exp(-dt/Math.max(.18,tau*1.4));
+ for(const key in N){const kk=(key==='yaw'||key==='pit'||key==='rol')?kh:k;cur[key]+=(o[key]-cur[key])*kk}
+ if(tau<=0)tau=.08;
+ // alt glyph weight: cut
+ altW=alt?1:0;
+ // blinks
+ const noBlink=altW>0||cur.top>.8;
+ if(blinkT<0&&T>nextBlink&&!noBlink){blinkT=T}
+ if(blinkT>=0){const bt=(T-blinkT)/.2;blinkAmt=bt<.4?bt/.4:bt<.55?1:bt<1?1-(bt-.55)/.45:0;if(bt>=1){blinkT=-1;blinkAmt=0;nextBlink=T+2.5+Math.random()*2.5;if(Math.random()<.15)nextBlink=T+.25}}
+ draw();
+ R.render(scene,cam);
+ updateReadout();
+ requestAnimationFrame(tick);
+}
+function draw(){
+ const p=cur;
+ head.rotation.set(p.pit*.35,p.yaw*.6,-p.rol*.35);
+ const gl=p.glitch>.5,gk=Math.floor(T*12);
+ for(const e of eyes){
+  const {geo,open,mid}=eyeShape(e,p);
+  e.m.geometry.dispose();e.m.geometry=geo;e.mr.geometry=geo;e.mc.geometry=geo;
+  const gx=p.gx*.2,gy=p.gy*.14;
+  e.g.position.set(e.side*EX+gx+(gl?((gk*31)%5-2)*.03:0),EY+gy,0);e.g.scale.setScalar(p.es);
+  e.m.material.opacity=1;e.m.visible=altW<.5;
+  e.mr.material.opacity=e.mc.material.opacity=gl?.9:0;e.mr.position.x=gl?-.05:0;e.mc.position.x=gl?.05:0;
+  e.glow.visible=altW<.5;e.glow.scale.set(EW*2,open*2+.2,1);e.glow.position.y=mid;e.glow.material.opacity=.9;
+  for(const k in e.alt){e.alt[k].visible=alt===k;e.alt[k].material.opacity=1}
+  const ba=e.side>0?p.ba:0;
+  e.brow.position.set(e.side*EX+gx*.6,EY+EH/2*p.es+.16+p.by*.12+gy*.5+ba*.12,.001);
+  e.brow.rotation.z=(-e.side)*p.bt*.45*-1+ (e.side>0?ba*.25:0);
+  e.brow.material.opacity=Math.max(0,Math.min(1,p.bo));
+ }
+ mouth.geometry.dispose();mouth.geometry=mouthGeo(p);mouth.position.x=p.gx*.08;
+ face.position.x=gl?((gk*17)%3-1)*.03:0;
+}
+// ---------- UI ----------
+const $=id=>document.getElementById(id);
+function updateReadout(){
+ if(act){const name=act.e.name;$('nowName').textContent=name;
+  const tot=act.phase==='hold'?act.holdEnd-act.t0:act.exitEnd-act.t0;$('nowPhase').textContent=act.phase==='hold'?'holding':'easing back';
+  $('barFill').style.width=Math.min(100,(T-act.t0)/tot*100)+'%'}
+ else{$('nowName').textContent=restOverride?EMO.find(x=>x.id===restOverride.id).name:mode==='here'?'resting, you\'re here':'resting, you\'re away';$('nowPhase').textContent='';$('barFill').style.width='0%'}
+}
+function opt(map,sel){return Object.entries(map).map(([k,v])=>`<option value="${k}"${k===sel?' selected':''}>${v}</option>`).join('')}
+function renderCards(){
+ $('emos').innerHTML=EMO.map(e=>{const c=cfg(e.id);return `<div class="card${c.keep?' kept':''}" data-id="${e.id}">
+  <div class="top"><h3>${e.name}</h3><label class="keep"><input type="checkbox" data-k="keep"${c.keep?' checked':''}>Keep</label></div>
+  <p class="what">${e.what}</p>
+  <button class="play" data-play="${e.id}">▶ Play</button>
+  <label class="row">Hold <span style="display:flex;gap:8px;align-items:center"><input type="range" min="0.5" max="8" step="0.1" value="${c.hold}" data-k="hold" aria-label="Hold time for ${e.name}"><output>${(+c.hold).toFixed(1)} s</output></span></label>
+  <label class="row">Starts<select data-k="enter" aria-label="How ${e.name} starts">${opt(ENTER,c.enter)}</select></label>
+  <label class="row">Ends<select data-k="exit" aria-label="How ${e.name} ends">${opt(EXIT,c.exit)}</select></label>
+  <label class="row">Then<select data-k="then" aria-label="What comes after ${e.name}">${opt(THEN,c.then)}</select></label>
+ </div>`}).join('');
+ const rc=(list,store,el)=>{$(el).innerHTML=list.map(r=>`<div class="card${store[r.id]?' kept':''}" data-rest="${el}" data-id="${r.id}"><div class="top"><h3>${r.name}</h3><label class="keep"><input type="checkbox" data-k="rest"${store[r.id]?' checked':''}>Keep</label></div><p class="what">${r.what}</p></div>`).join('')};
+ rc(REST_HERE,picks.restHere,'restHere');rc(REST_AWAY,picks.restAway,'restAway');
+}
+document.addEventListener('click',ev=>{if(ev.target.closest('button'))wakeLoop();const b=ev.target.closest('[data-play]');if(b){seqQ=[];play(b.dataset.play)}});
+document.addEventListener('input',ev=>{
+ const el=ev.target,card=el.closest('.card');
+ if(el.id==='note'){picks.note=el.value;queueSave();return}
+ if(!card)return;const id=card.dataset.id,k=el.dataset.k;
+ if(k==='rest'){const store=card.dataset.rest==='restHere'?picks.restHere:picks.restAway;store[id]=el.checked;card.classList.toggle('kept',el.checked);queueSave();return}
+ const c=cfg(id);
+ if(k==='keep'){c.keep=el.checked;card.classList.toggle('kept',el.checked)}
+ else if(k==='hold'){c.hold=+el.value;el.nextElementSibling.textContent=c.hold.toFixed(1)+' s'}
+ else c[k]=el.value;
+ queueSave();
+});
+function setMode(m){if(m===mode)return;mode=m;$('mHere').setAttribute('aria-pressed',m==='here');$('mAway').setAttribute('aria-pressed',m==='away');
+ if(m==='away'){awaySince=T;act=null;restOverride=null}else{awaySince=0;play('greet')}}
+$('mHere').onclick=()=>setMode('here');$('mAway').onclick=()=>setMode('away');
+$('wake').onclick=()=>{seqQ=[];if(mode==='away')setMode('here');play('listening')};
+function nextSeq(){if(!seqQ.length)return;const id=seqQ.shift();play(id)}
+$('seq').onclick=()=>{const kept=EMO.filter(e=>cfg(e.id).keep).map(e=>e.id);seqQ=kept.length?kept:EMO.map(e=>e.id);if(mode==='away')setMode('here');act=null;nextSeq()};
+function resize(){const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.position.z=w/h<1.1?10.5:8.4;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(cv);resize();
+
+// ---------- saving ----------
+let db=null,saveTimer=0;const DOC='picks/jarvis-lab';
+function setSave(t){$('saveState').textContent=t}
+function queueSave(){clearTimeout(saveTimer);setSave(db?'Saving…':'Not saved: open this in the Claude app or claude.ai to save your picks.');if(db)saveTimer=setTimeout(async()=>{try{await db.doc(DOC).set({...picks,updated:new Date().toISOString()});setSave('Saved. I can read your picks.')}catch(e){setSave('Could not save ('+(e&&e.code||'error')+'). Your picks are still on screen.')}},700)}
+function merge(d){if(!d)return;for(const id in d.emotions||{})if(picks.emotions[id])Object.assign(picks.emotions[id],d.emotions[id]);Object.assign(picks.restHere,d.restHere||{});Object.assign(picks.restAway,d.restAway||{});picks.note=typeof d.note==='string'?d.note:'';$('note').value=picks.note}
+renderCards();requestAnimationFrame(tick);
+(async()=>{
+ const to=setTimeout(()=>setSave('Picks not loaded yet. You can still play everything.'),10000);
+ try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
+ if(!db){clearTimeout(to);setSave('Not saved here: open this in the Claude app or claude.ai to save your picks.');return}
+ try{const s=await db.doc(DOC).get();clearTimeout(to);if(s.exists){merge(s.data());renderCards();setSave('Your saved picks are loaded.')}else setSave('Nothing ticked yet. Your picks save as you go.')}catch(e){clearTimeout(to);setSave('Could not load picks ('+(e&&e.code||'error')+').')}
+})();
+}
+</script>

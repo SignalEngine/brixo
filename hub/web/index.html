@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0d0f0f">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<title>Life Hub</title>
+<style>html.desk-boot,html.desk-boot body{background:#070a09}</style>
+<script>if(new URLSearchParams(location.search).get('desk')==='1')document.documentElement.classList.add('desk-boot')</script>
+<script>try{var b=localStorage.getItem('hub.body')==='white'?'white':'black',h=document.documentElement,c=b==='white'?'#e8e7e2':'#0d0f0f';h.dataset.body=b;var a=localStorage.getItem('hub.accent');h.dataset.accent=/^(teal|blue|purple|pink|lime|red|yellow|white)$/.test(a)?a:'teal';h.style.background=c;h.style.colorScheme=b==='white'?'light':'dark';document.querySelector('meta[name=theme-color]').content=c}catch(e){}</script>
+</head>
+<body>
+<div id="app"></div>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

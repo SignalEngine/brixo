@@ -1,0 +1,14 @@
+{
+  "connected": true,
+  "playing": true,
+  "device": {
+    "name": "Galaxy Fold",
+    "volume": 40,
+    "supportsVolume": true
+  },
+  "track": {
+    "id": "1YQWosTIljIvxAgHWTp7KP",
+    "title": "Take Five",
+    "artist": "The Dave Brubeck Quartet"
+  }
+}

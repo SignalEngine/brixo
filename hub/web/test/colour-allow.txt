@@ -1,0 +1,10 @@
+# file:pattern  # reason. pattern is a regex tested against the offending line (comments stripped).
+# Every other colour lives in src/tokens.css. Banned oranges can never be listed here.
+index.html:#070a09|#e8e7e2|#0d0f0f  # body-boot script paints the first frame before CSS loads (S3)
+public/manifest.webmanifest:#070a09  # PWA manifest cannot read CSS tokens (S3)
+public/logo.svg:.  # the logo is an asset file, not themed UI (S3)
+src/lightsView.ts:.  # real bulb colours: the user picks a light colour, 'orange' included (S18)
+src/desk/cardPreview.ts:fill="#  # fixture picture (inline drawing of a red panda), not UI chrome
+public/talk-test.html:.  # standalone dev page, loads no tokens
+src/app.css:#f2fffb  # the robot face eye and mouth white (S3)
+src/look.ts:#0d0f0f  # body switch repeats the index.html boot script's page colours

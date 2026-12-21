@@ -1,0 +1,1523 @@
+{
+ "status": "success",
+ "data": {
+  "title": "Papa Johns Pizza",
+  "uuid": "df8f9cc5-3db4-59e2-9983-d3b8560c967c",
+  "slug": "papa-johns-pizza-oxford-street",
+  "citySlug": "testville",
+  "currencyCode": "GBP",
+  "isOrderable": true,
+  "isOpen": true,
+  "closedMessage": "",
+  "catalogSectionsMap": {
+   "912f1cf9-df11-5ed0-be04-a88180819eeb": [
+    {
+     "type": "HORIZONTAL_GRID",
+     "catalogSectionUUID": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+     "payload": {
+      "type": "standardItemsPayload",
+      "standardItemsPayload": {
+       "title": {
+        "text": "Featured items"
+       },
+       "sectionUUID": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+       "catalogItems": [
+        {
+         "uuid": "83fa5491-dfe9-51f8-bb17-e9a376aa94da",
+         "title": "Cheese & Tomato",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "1c393d7c-32e1-5203-81b6-0837ae92a7da",
+         "title": "Double Pepperoni",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "abfdafab-0da4-5d4b-9f26-f4cbd93ede95",
+         "title": "The Meat Eater",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "10a614d0-a29d-578b-8855-db8a84763754",
+         "title": "Full House",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "0a6689d0-ea6c-5b1b-88a1-47734486e05f",
+         "title": "Chicken Tenders",
+         "price": 829,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "195cf258-7b58-5267-8a5d-da2e0ceb27be",
+         "title": "BBQ Chicken Classic",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "7585fe26-c39d-587d-8dda-e08f102d118b",
+         "title": "Hawaiian",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "898e811e-c79d-5e5f-bfb3-c236c547e767",
+         "title": "Pigs in Blankets",
+         "price": 849,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "ec7c5cdb-777c-5468-ad68-206e85abcbf1",
+         "title": "Garlic Cheese Bites",
+         "price": 759,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "157df842-e404-5d41-a7d5-1acd4c943739",
+         "title": "The Salami & Pepperoni",
+         "price": 1500.0000000000002,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "8bc8b265-c11c-51fb-893d-b0a2c5b44b0a",
+         "title": "Garden Party",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "66d6fd12-8a13-57a9-aa01-f28be07eed60",
+         "title": "The Chicken & Pepperoni",
+         "price": 1500.0000000000002,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "59cc5f36-cd25-5788-9ee6-04a8570c352c",
+         "title": "Meal for Two",
+         "price": 3200,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "016a28cc-6c02-588c-83be-bb031365b15a",
+         "title": "Chicken Poppers",
+         "price": 809,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "8c609c19-5764-5231-87f8-ffd064b64c97",
+         "title": "The Works",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "445a896f-30ef-5094-93ec-80bfaed48d81",
+         "title": "Potato Tots",
+         "price": 759,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "b32c1900-ac09-54f2-b258-5db73091f8c4",
+         "title": "Giant Choc Chip Cookie",
+         "price": 819,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "bbacda3c-db54-5099-bc35-28d52156e539",
+         "title": "BBQ Chicken Wings",
+         "price": 829,
+         "subsectionUuid": "0379a62a-1156-4ddb-a09a-7e1dc45d5dfb",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "VERTICAL_GRID",
+     "catalogSectionUUID": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+     "payload": {
+      "type": "standardItemsPayload",
+      "standardItemsPayload": {
+       "title": {
+        "text": "Offers",
+        "textFormat": "<span>Offers</span>"
+       },
+       "sectionUUID": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+       "catalogItems": [
+        {
+         "uuid": "25e8ff72-bd58-576f-8652-a52945b29dd8",
+         "title": "Cheesy Potato Tots with Bacon",
+         "price": 909,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "4202adf1-eb2e-5240-ab95-0dfc8c1df90a",
+         "title": "Cheesy Potato Tots",
+         "price": 809,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "445a896f-30ef-5094-93ec-80bfaed48d81",
+         "title": "Potato Tots",
+         "price": 759,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "771e1467-e112-5b7a-ac95-41c88647807d",
+         "title": "Garlic Pizza Sticks",
+         "price": 749,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "797daaf7-9fe0-5abb-afeb-5653cd6fe924",
+         "title": "Vegan Nuggets",
+         "price": 729,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "b20de815-6d41-53f4-a2ea-80a44c6ebb0f",
+         "title": "Garlic Bites With Cheddar",
+         "price": 759,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "b88a9645-fb7e-51d2-b750-c9d8aae5c7c6",
+         "title": "Garlic Cheese Sticks",
+         "price": 859,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "c1d25759-3dc3-5466-bf47-9f0207496b38",
+         "title": "Cheesy Jalapeño Bites 🌶️",
+         "price": 809,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "d6f99613-f7dd-5e2a-b471-1a70b6bb0b45",
+         "title": "Bacon Cheese Sticks",
+         "price": 909,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "ec7c5cdb-777c-5468-ad68-206e85abcbf1",
+         "title": "Garlic Cheese Bites",
+         "price": 759,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "04fd428f-6cd1-55f4-9b46-edc53649f995",
+         "title": "Match Night Bundle",
+         "price": 4500,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "121bcd5f-07d0-5a01-b43d-dd3628ed4885",
+         "title": "All the Meats",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "22246f64-ec27-5cea-924d-439c00e0c423",
+         "title": "BBQ Meat Feast",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "321266ca-5f90-594c-9871-fa9afa4202a8",
+         "title": "The Hot Hog",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "4261a69f-a008-5ba3-985b-9bf1e7e8d272",
+         "title": "The Cypriot",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "556a657a-f6c4-5fe0-8953-a496c2297de9",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "VERTICAL_GRID",
+     "catalogSectionUUID": "7e12b8f3-c027-58fa-9c07-718c875d6624",
+     "payload": {
+      "type": "standardItemsPayload",
+      "standardItemsPayload": {
+       "title": {
+        "text": "Picked for you"
+       },
+       "sectionUUID": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+       "catalogItems": [
+        {
+         "uuid": "83fa5491-dfe9-51f8-bb17-e9a376aa94da",
+         "title": "Cheese & Tomato",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "7e12b8f3-c027-58fa-9c07-718c875d6624",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "1c393d7c-32e1-5203-81b6-0837ae92a7da",
+         "title": "Double Pepperoni",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "7e12b8f3-c027-58fa-9c07-718c875d6624",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "abfdafab-0da4-5d4b-9f26-f4cbd93ede95",
+         "title": "The Meat Eater",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "7e12b8f3-c027-58fa-9c07-718c875d6624",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "8f86fca4-07b1-51ee-8436-a20ce65c565c",
+         "title": "Milk Choc Cookies - 2",
+         "price": 449,
+         "subsectionUuid": "7e12b8f3-c027-58fa-9c07-718c875d6624",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "ec7c5cdb-777c-5468-ad68-206e85abcbf1",
+         "title": "Garlic Cheese Bites",
+         "price": 759,
+         "subsectionUuid": "7e12b8f3-c027-58fa-9c07-718c875d6624",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "VERTICAL_GRID",
+     "catalogSectionUUID": "4d02f5fe-1372-5b3c-96a5-a3b993230ce2",
+     "payload": {
+      "type": "standardItemsPayload",
+      "standardItemsPayload": {
+       "title": {
+        "text": "Deals"
+       },
+       "sectionUUID": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+       "catalogItems": [
+        {
+         "uuid": "04fd428f-6cd1-55f4-9b46-edc53649f995",
+         "title": "Match Night Bundle",
+         "price": 4500,
+         "subsectionUuid": "4d02f5fe-1372-5b3c-96a5-a3b993230ce2",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "1c857ec2-61d9-5c5e-a1a5-d5f8733d0455",
+         "title": "Party Bundle",
+         "price": 4500,
+         "subsectionUuid": "4d02f5fe-1372-5b3c-96a5-a3b993230ce2",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "59cc5f36-cd25-5788-9ee6-04a8570c352c",
+         "title": "Meal for Two",
+         "price": 3200,
+         "subsectionUuid": "4d02f5fe-1372-5b3c-96a5-a3b993230ce2",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "12588f66-c0c2-5859-9c92-88b6f996a67e",
+         "title": "Pizza Pair",
+         "price": 2600,
+         "subsectionUuid": "4d02f5fe-1372-5b3c-96a5-a3b993230ce2",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "75a9e8c6-73d5-5344-b66e-b5007db8c740",
+         "title": "Go Solo",
+         "price": 2300,
+         "subsectionUuid": "4d02f5fe-1372-5b3c-96a5-a3b993230ce2",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "f15bb18a-6257-5316-b955-d58ebec34b2d",
+         "title": "Afternoon Fuel",
+         "price": 1400,
+         "subsectionUuid": "4d02f5fe-1372-5b3c-96a5-a3b993230ce2",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "VERTICAL_GRID",
+     "catalogSectionUUID": "528986d7-eadc-5725-b0e6-b6fd64d6174f",
+     "payload": {
+      "type": "standardItemsPayload",
+      "standardItemsPayload": {
+       "title": {
+        "text": "NEW Sourdough Range 🍕"
+       },
+       "sectionUUID": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+       "catalogItems": [
+        {
+         "uuid": "66d6fd12-8a13-57a9-aa01-f28be07eed60",
+         "title": "The Chicken & Pepperoni",
+         "price": 1500.0000000000002,
+         "subsectionUuid": "528986d7-eadc-5725-b0e6-b6fd64d6174f",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "be968df3-6723-5986-9cc7-3f1a92feff3b",
+         "title": "The Italian Beef",
+         "price": 1500.0000000000002,
+         "subsectionUuid": "528986d7-eadc-5725-b0e6-b6fd64d6174f",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "e53cd41f-261d-5bd0-b4af-610cab4ced6c",
+         "title": "The Mediterranean",
+         "price": 1500.0000000000002,
+         "subsectionUuid": "528986d7-eadc-5725-b0e6-b6fd64d6174f",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "157df842-e404-5d41-a7d5-1acd4c943739",
+         "title": "The Salami & Pepperoni",
+         "price": 1500.0000000000002,
+         "subsectionUuid": "528986d7-eadc-5725-b0e6-b6fd64d6174f",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "VERTICAL_GRID",
+     "catalogSectionUUID": "215cc69d-2250-543c-a88c-c42196845f27",
+     "payload": {
+      "type": "standardItemsPayload",
+      "standardItemsPayload": {
+       "title": {
+        "text": "Pizza 🍕"
+       },
+       "sectionUUID": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+       "catalogItems": [
+        {
+         "uuid": "10a614d0-a29d-578b-8855-db8a84763754",
+         "title": "Full House",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "321266ca-5f90-594c-9871-fa9afa4202a8",
+         "title": "The Hot Hog",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "abfdafab-0da4-5d4b-9f26-f4cbd93ede95",
+         "title": "The Meat Eater",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "49183cee-711a-533b-8f43-8ab0f3072be7",
+         "title": "Sizzling Meat Feast",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "d23b3a4d-007e-5c9c-a200-bf86f550ea53",
+         "title": "Spicy Sausage",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "83fa5491-dfe9-51f8-bb17-e9a376aa94da",
+         "title": "Cheese & Tomato",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "121bcd5f-07d0-5a01-b43d-dd3628ed4885",
+         "title": "All the Meats",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "195cf258-7b58-5267-8a5d-da2e0ceb27be",
+         "title": "BBQ Chicken Classic",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "22246f64-ec27-5cea-924d-439c00e0c423",
+         "title": "BBQ Meat Feast",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "4b6fd8aa-67fe-56d5-a0bb-3b2059d24b3d",
+         "title": "Chicken Club",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "9bd57208-f3b6-57de-bc70-4ede0572cb40",
+         "title": "Chicken Fajita 🌶️",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "91cecb30-ddbd-56ba-b4d2-113b3e802146",
+         "title": "Chicken Pepperoni & Ham",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "1c393d7c-32e1-5203-81b6-0837ae92a7da",
+         "title": "Double Pepperoni",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "8bc8b265-c11c-51fb-893d-b0a2c5b44b0a",
+         "title": "Garden Party",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "7585fe26-c39d-587d-8dda-e08f102d118b",
+         "title": "Hawaiian",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "a9672382-ea3d-5162-bdea-8efb04e455cc",
+         "title": "Hot Pepper Passion",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "4261a69f-a008-5ba3-985b-9bf1e7e8d272",
+         "title": "The Cypriot",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "8c609c19-5764-5231-87f8-ffd064b64c97",
+         "title": "The Works",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "VERTICAL_GRID",
+     "catalogSectionUUID": "31a9525c-00c5-5de8-a812-e6e3d5d5acba",
+     "payload": {
+      "type": "standardItemsPayload",
+      "standardItemsPayload": {
+       "title": {
+        "text": "Vegan Pizzas"
+       },
+       "sectionUUID": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+       "catalogItems": [
+        {
+         "uuid": "d07238d9-0c08-5261-8ae7-6b82c7064029",
+         "title": "Vegan Works 🌱",
+         "price": 1100.0000000000002,
+         "subsectionUuid": "31a9525c-00c5-5de8-a812-e6e3d5d5acba",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "e4255df0-e608-51c7-acb9-d5cc07b67634",
+         "title": "Vegan Cheese & Tomato 🌱",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "31a9525c-00c5-5de8-a812-e6e3d5d5acba",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "6a6b2ccd-8400-5ed8-885e-534f76356d6b",
+         "title": "Vegan Garden Party 🌱",
+         "price": 1000.0000000000002,
+         "subsectionUuid": "31a9525c-00c5-5de8-a812-e6e3d5d5acba",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "VERTICAL_GRID",
+     "catalogSectionUUID": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+     "payload": {
+      "type": "standardItemsPayload",
+      "standardItemsPayload": {
+       "title": {
+        "text": "Sides 🤩"
+       },
+       "sectionUUID": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+       "catalogItems": [
+        {
+         "uuid": "0a6689d0-ea6c-5b1b-88a1-47734486e05f",
+         "title": "Chicken Tenders",
+         "price": 829,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "57aa4396-96bf-5868-adc4-2701c9f1a949",
+         "title": "Boneless Chicken Combo",
+         "price": 1499,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "ec7c5cdb-777c-5468-ad68-206e85abcbf1",
+         "title": "Garlic Cheese Bites",
+         "price": 759,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "b20de815-6d41-53f4-a2ea-80a44c6ebb0f",
+         "title": "Garlic Bites With Cheddar",
+         "price": 759,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "4202adf1-eb2e-5240-ab95-0dfc8c1df90a",
+         "title": "Cheesy Potato Tots",
+         "price": 809,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "a8c99419-c9db-5fae-a18a-3c34ae0bd8c9",
+         "title": "BBQ Chicken Wings & Potato Tots Combo",
+         "price": 1099,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "638cb977-30d5-5fd4-951c-a1236b50661d",
+         "title": "Chicken Poppers & Potato Tots Combo",
+         "price": 1099,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "41fa5434-8510-525e-816e-c0009a76bce4",
+         "title": "Chicken Combo",
+         "price": 1199,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "771e1467-e112-5b7a-ac95-41c88647807d",
+         "title": "Garlic Pizza Sticks",
+         "price": 749,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "b88a9645-fb7e-51d2-b750-c9d8aae5c7c6",
+         "title": "Garlic Cheese Sticks",
+         "price": 859,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "d6f99613-f7dd-5e2a-b471-1a70b6bb0b45",
+         "title": "Bacon Cheese Sticks",
+         "price": 909,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "445a896f-30ef-5094-93ec-80bfaed48d81",
+         "title": "Potato Tots",
+         "price": 759,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "25e8ff72-bd58-576f-8652-a52945b29dd8",
+         "title": "Cheesy Potato Tots with Bacon",
+         "price": 909,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "c1d25759-3dc3-5466-bf47-9f0207496b38",
+         "title": "Cheesy Jalapeño Bites 🌶️",
+         "price": 809,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "016a28cc-6c02-588c-83be-bb031365b15a",
+         "title": "Chicken Poppers",
+         "price": 809,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "c408ee41-2e87-54f3-8928-cf35e1a70bd9",
+         "title": "Hot Piri Piri Chicken Poppers 🌶️",
+         "price": 829,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "440746b5-d510-5dc5-8500-5225e10696ef",
+         "title": "Plain Roasted Chicken Wings",
+         "price": 809,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "bbacda3c-db54-5099-bc35-28d52156e539",
+         "title": "BBQ Chicken Wings",
+         "price": 829,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "8316c08b-ce81-567c-92f9-3f1f138e1700",
+         "title": "Hot Buffalo Wings 🌶️",
+         "price": 829,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "797daaf7-9fe0-5abb-afeb-5653cd6fe924",
+         "title": "Vegan Nuggets",
+         "price": 729,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "aaed564d-a02c-55a9-9438-dfabb9514a9f",
+         "title": "Vegan Nuggets & Potato Tots Combo",
+         "price": 1099,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "e4b0dca0-1fbe-5232-a2d7-ad4b8140a4ae",
+         "title": "Maple Bacon Chicken Poppers",
+         "price": 819,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "4435e72f-00af-5419-be33-54b23e4c2f32",
+         "title": "Maple Bacon Chicken Tenders",
+         "price": 819,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "26e2433f-564b-5d6f-a0a9-8ccc7c72c51b",
+         "title": "Maple Bacon Potato Tots+",
+         "price": 819,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "898e811e-c79d-5e5f-bfb3-c236c547e767",
+         "title": "Pigs in Blankets",
+         "price": 849,
+         "subsectionUuid": "0f9ab8eb-70fb-59cd-8c18-ce42173945e8",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": true,
+         "isSoldOut": false,
+         "isAvailable": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "VERTICAL_GRID",
+     "catalogSectionUUID": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+     "payload": {
+      "type": "standardItemsPayload",
+      "standardItemsPayload": {
+       "title": {
+        "text": "Dips 😋"
+       },
+       "sectionUUID": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+       "catalogItems": [
+        {
+         "uuid": "6cd5dc6f-a22f-5db4-89c5-3453558552d6",
+         "title": "Special Garlic Dip",
+         "price": 75,
+         "subsectionUuid": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "757d830e-20fe-5818-b567-38a017fd1986",
+         "title": "Garlic & Herb Dip",
+         "price": 75,
+         "subsectionUuid": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "22672a39-c4d2-52ba-9f21-64936140d276",
+         "title": "BBQ Dip",
+         "price": 75,
+         "subsectionUuid": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "944042e4-41f0-5933-a23d-6f8e09b5163b",
+         "title": "Hot Buffalo Dip",
+         "price": 75,
+         "subsectionUuid": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "4bc491a3-f8e3-59f2-8b6e-60a8f15778c6",
+         "title": "Pizza Sauce Dip",
+         "price": 75,
+         "subsectionUuid": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "16a8b17b-60f3-5c79-8ed2-89a729d0deaf",
+         "title": "Sweet Chilli Dip",
+         "price": 75,
+         "subsectionUuid": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "298d01a3-bcfe-5571-a6c7-e8eda5f064a9",
+         "title": "Garlic & Herb 100ml Dip",
+         "price": 270,
+         "subsectionUuid": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "12b425cf-c865-5b07-8b1a-0ed9561560d1",
+         "title": "Cajun Mayo Dip",
+         "price": 185,
+         "subsectionUuid": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "ed81a8a6-c90d-5568-aec0-79de4384a421",
+         "title": "Honey & Mustard Dip",
+         "price": 185,
+         "subsectionUuid": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "9639c8b3-f427-5f45-bab1-e85a4cc00dea",
+         "title": "Pineapple & Habanero Dip",
+         "price": 185,
+         "subsectionUuid": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "cf1f462c-f0a7-585e-9e46-817df32d4140",
+         "title": "Garlic Aioli Dip",
+         "price": 250,
+         "subsectionUuid": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "e457098e-4965-5922-8a4e-3fe1eb40005a",
+         "title": "Pesto Dip",
+         "price": 250,
+         "subsectionUuid": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "33a0bdf0-8539-5ef6-9163-1b8c8ed2d065",
+         "title": "Calabrian Hot Honey Dip",
+         "price": 250,
+         "subsectionUuid": "9b6a3ca0-59ab-5e40-ab3e-516f08196381",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "VERTICAL_GRID",
+     "catalogSectionUUID": "92ee8c53-cfac-5f71-ac31-e728b40ce0bc",
+     "payload": {
+      "type": "standardItemsPayload",
+      "standardItemsPayload": {
+       "title": {
+        "text": "Desserts 🍪"
+       },
+       "sectionUUID": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+       "catalogItems": [
+        {
+         "uuid": "d17ab3a1-9f92-5060-b334-e5f8db6b4a73",
+         "title": "Chocolate Fudge Brownie - Tub",
+         "price": 749,
+         "subsectionUuid": "92ee8c53-cfac-5f71-ac31-e728b40ce0bc",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "22c22cfc-443f-59af-9c78-9913bc903fcb",
+         "title": "Cookie Dough - Tub",
+         "price": 749,
+         "subsectionUuid": "92ee8c53-cfac-5f71-ac31-e728b40ce0bc",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "6efb70b6-fff1-5364-926f-e44388d6d2e6",
+         "title": "Chocolatey Orange Chunk - Tub",
+         "price": 749,
+         "subsectionUuid": "92ee8c53-cfac-5f71-ac31-e728b40ce0bc",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "74b1917d-8b5b-50a7-a915-bcf9469ed021",
+         "title": "Filled Mini Doughnuts",
+         "price": 649,
+         "subsectionUuid": "92ee8c53-cfac-5f71-ac31-e728b40ce0bc",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "b32c1900-ac09-54f2-b258-5db73091f8c4",
+         "title": "Giant Choc Chip Cookie",
+         "price": 819,
+         "subsectionUuid": "92ee8c53-cfac-5f71-ac31-e728b40ce0bc",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "ce385346-0397-50a0-a8cb-72e94b65c0b1",
+         "title": "Milk Chocolate Cookies",
+         "price": 719,
+         "subsectionUuid": "92ee8c53-cfac-5f71-ac31-e728b40ce0bc",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "8f86fca4-07b1-51ee-8436-a20ce65c565c",
+         "title": "Milk Choc Cookies - 2",
+         "price": 449,
+         "subsectionUuid": "92ee8c53-cfac-5f71-ac31-e728b40ce0bc",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "e273ab8d-9252-5b24-af45-9cc540365380",
+         "title": "Milk Choc Cookies - 6",
+         "price": 869,
+         "subsectionUuid": "92ee8c53-cfac-5f71-ac31-e728b40ce0bc",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "67168a51-d0e4-5efd-9461-ae7d3d0107ca",
+         "title": "Caramel Ice Bonbon",
+         "price": 669,
+         "subsectionUuid": "92ee8c53-cfac-5f71-ac31-e728b40ce0bc",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "c9c2e3f2-f6bb-5637-86e9-608d1039b1ae",
+         "title": "Cherry Ice Bonbon",
+         "price": 669,
+         "subsectionUuid": "92ee8c53-cfac-5f71-ac31-e728b40ce0bc",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "3c3ed2e0-a2c0-54c6-8881-3059d0715f66",
+         "title": "Cookie Dough Sandwich",
+         "price": 469,
+         "subsectionUuid": "92ee8c53-cfac-5f71-ac31-e728b40ce0bc",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "VERTICAL_GRID",
+     "catalogSectionUUID": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+     "payload": {
+      "type": "standardItemsPayload",
+      "standardItemsPayload": {
+       "title": {
+        "text": "Drinks 🧃"
+       },
+       "sectionUUID": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+       "catalogItems": [
+        {
+         "uuid": "9be1f0a8-37c9-5d1d-ac24-b7417f6d79cc",
+         "title": "Large Cola 1.5L",
+         "price": 455,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "259e7a2a-4402-512c-9902-da74a3336f03",
+         "title": "Large Diet Cola 1.5L",
+         "price": 419,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "59c5c79e-ec8f-534a-a5cc-e80358f6457b",
+         "title": "Large Zero Cola 1.5L",
+         "price": 419,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "04828c70-f623-5637-9d27-625045967e5c",
+         "title": "Large Orange Fizz 1.5L",
+         "price": 419,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "4002ddf3-f8ef-5e13-86b4-46125ce4773f",
+         "title": "Large Lemon Fizz 1.5L",
+         "price": 419,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "a73e1528-1919-5f35-87ce-bd3c14766369",
+         "title": "Small Cola 500ml",
+         "price": 265,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "2ba3b99c-deb5-56c6-b6e2-78195c477435",
+         "title": "Small Zero Cola 500ml",
+         "price": 249,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "be17d9ee-d526-58f2-857a-cb3869f0d573",
+         "title": "Small Diet Cola 500ml",
+         "price": 249,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "5a996b46-dc3b-5bb5-a794-63bf1561921f",
+         "title": "Small Zero Orange Fizz 500ml",
+         "price": 249,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "cb12b5d6-7d7a-5921-b93a-7bd5477eb63b",
+         "title": "Small Zero Lemon Fizz 500ml",
+         "price": 249,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "1726273f-ecea-50db-9836-3f19cb3511e3",
+         "title": "Small Pepper Fizz 500ml",
+         "price": 249,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "14b72738-42dc-5cb2-afa5-49d190bf2938",
+         "title": "Small Summer Fruits 500ml",
+         "price": 249,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "be0bef46-31b2-5011-b009-42746567a099",
+         "title": "Small Energy Drink 250ml",
+         "price": 329,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "8851f712-c125-52ef-ba85-3bd055831c22",
+         "title": "Small Pink Energy Sugarfree 250ml",
+         "price": 299,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "52624ad7-e3a4-503d-8f76-a9babec5d619",
+         "title": "Small Apple Energy 250ml",
+         "price": 329,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        },
+        {
+         "uuid": "a4818de6-f107-51b6-b362-39077931fe47",
+         "title": "Small Citrus Energy",
+         "price": 329,
+         "subsectionUuid": "5e9418ac-081a-53f9-b779-5f63e420aa25",
+         "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+         "hasCustomizations": false,
+         "isSoldOut": false,
+         "isAvailable": true
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ }
+}

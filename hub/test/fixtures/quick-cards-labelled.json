@@ -1,0 +1,197 @@
+{
+ "about": "Made-up labelled set for the desk quick cards (this copy). Pass: every ask gets its card or falls to Claude, never a different card; every near line gets no card.",
+ "ask": [
+  {
+   "text": "How many calories have I got left?",
+   "expect": "kcal",
+   "source": "made up"
+  },
+  {
+   "text": "How many kcals are left today",
+   "expect": "kcal",
+   "source": "made up"
+  },
+  {
+   "text": "Calories left please",
+   "expect": "kcal",
+   "source": "made up"
+  },
+  {
+   "text": "Show me my tasks",
+   "expect": "tasks",
+   "source": "made up"
+  },
+  {
+   "text": "Hey Jarvis, my to do list",
+   "expect": "tasks",
+   "source": "made up"
+  },
+  {
+   "text": "What's on my task list?",
+   "expect": "tasks",
+   "source": "made up"
+  },
+  {
+   "text": "How did I sleep last night?",
+   "expect": "sleep",
+   "source": "made up"
+  },
+  {
+   "text": "How was my sleep",
+   "expect": "sleep",
+   "source": "made up"
+  },
+  {
+   "text": "Show me my sleep",
+   "expect": "sleep",
+   "source": "made up"
+  },
+  {
+   "text": "How much water have I had?",
+   "expect": "water",
+   "source": "made up"
+  },
+  {
+   "text": "Hey Jarvis, water intake",
+   "expect": "water",
+   "source": "made up"
+  },
+  {
+   "text": "What's on the shopping list?",
+   "expect": "shopping",
+   "source": "made up"
+  },
+  {
+   "text": "Show me my habits",
+   "expect": "habits",
+   "source": "made up"
+  },
+  {
+   "text": "Hey Jarvis, my daily checklist",
+   "expect": "habits",
+   "source": "made up"
+  },
+  {
+   "text": "Tick off stretch",
+   "expect": "habits",
+   "action": "tick:Stretch",
+   "source": "made up"
+  },
+  {
+   "text": "hoover",
+   "expect": "hoover",
+   "action": "hoover_start",
+   "source": "made up"
+  },
+  {
+   "text": "clean",
+   "expect": "hoover",
+   "action": "hoover_start",
+   "source": "made up"
+  },
+  {
+   "text": "hoover kitchen",
+   "expect": "hoover",
+   "action": "hoover_clean",
+   "source": "made up"
+  },
+  {
+   "text": "clean the bedroom",
+   "expect": "hoover",
+   "action": "hoover_clean",
+   "source": "made up"
+  },
+  {
+   "text": "Hey Jarvis, how many calories do I have left",
+   "expect": "kcal",
+   "source": "made up"
+  },
+  {
+   "text": "what are my kcals left",
+   "expect": "kcal",
+   "source": "made up"
+  },
+  {
+   "text": "Hey Jarvis, show the shopping list",
+   "expect": "shopping",
+   "source": "made up"
+  },
+  {
+   "text": "Hey Jarvis, water intake please",
+   "expect": "water",
+   "source": "made up"
+  }
+ ],
+ "near": [
+  {
+   "text": "is it going to be a long week",
+   "source": "made up",
+   "why": "made up near miss"
+  },
+  {
+   "text": "add milk to my tasks",
+   "source": "made up",
+   "why": "made up near miss"
+  },
+  {
+   "text": "how many hours should I sleep",
+   "source": "made up",
+   "why": "made up near miss"
+  },
+  {
+   "text": "remind me to drink water",
+   "source": "made up",
+   "why": "made up near miss"
+  },
+  {
+   "text": "tell me about the shopping centre",
+   "source": "made up",
+   "why": "made up near miss"
+  },
+  {
+   "text": "I want to hoover tomorrow",
+   "source": "made up",
+   "why": "made up near miss"
+  },
+  {
+   "text": "buy water filters",
+   "source": "made up",
+   "why": "made up near miss"
+  },
+  {
+   "text": "I tick all the boxes",
+   "source": "made up",
+   "why": "made up near miss"
+  },
+  {
+   "text": "my tasks were hard today",
+   "source": "made up",
+   "why": "made up near miss"
+  },
+  {
+   "text": "Sleep tight",
+   "source": "made up",
+   "why": "made up near miss"
+  },
+  {
+   "text": "read me the water report",
+   "source": "made up",
+   "why": "made up near miss"
+  },
+  {
+   "text": "how do I make my bed",
+   "source": "made up",
+   "why": "made up near miss"
+  },
+  {
+   "text": "stretch the budget",
+   "source": "made up",
+   "why": "made up near miss"
+  },
+  {
+   "text": "the list is long",
+   "source": "made up",
+   "why": "made up near miss"
+  }
+ ]
+}

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Talk to Lily</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#0b0b0b;color:#ecebe7;font:18px/1.45 system-ui,sans-serif;padding:24px 16px;min-height:100dvh;box-sizing:border-box}
+main{max-width:520px;margin:auto}
+h1{font-size:24px;margin:0 0 12px}
+button{display:block;width:100%;min-height:72px;margin:0 0 16px;border:0;border-radius:12px;background:#2fd4b0;color:#000;font:700 22px system-ui,sans-serif}
+button.end{background:#262626;color:#ecebe7}
+#state{font-size:34px;font-weight:700;margin:8px 0 16px}
+#log p{margin:0 0 12px}
+#log .me{color:#a8a7a2}
+#log .lily{color:#ecebe7}
+#log .err{color:#ff8a7a}
+.t{font-size:14px;color:#a8a7a2;margin:-8px 0 12px}
+</style></head><body><main>
+<h1>Talk to Lily</h1>
+<p id="intro">Chat only: she can talk, not do. Tap Talk, then speak. Cut in any time.</p>
+<button id="talk">Talk</button>
+<button id="end" class="end" hidden>End</button>
+<div id="state"></div>
+<div id="log"></div>
+</main><script>
+const $ = (id) => document.getElementById(id)
+let ws, micCtx, outCtx, player, stream, lock, over = false
+let played = 0, enqueued = 0 // samples, her audio; a turn's mark is how much was queued before its first clause
+const marks = {}, pendingText = {}
+const ended = {}
+const addLine = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; $('log').appendChild(p); p.scrollIntoView({ block: 'end' }); return p }
+const setState = (s) => { $('state').textContent = s }
+let youEl = null, lilyEl = null, turnOf = {}
+
+function handle(d) {
+  if (d.type === 'state') setState(d.state === 'listening' ? 'Listening' : d.state === 'thinking' ? 'Thinking' : 'Speaking')
+  else if (d.type === 'you') {
+    if (!youEl) youEl = addLine('me', '')
+    youEl.textContent = 'You: ' + d.text
+    if (d.final) youEl = null
+  } else if (d.type === 'clause') {
+    if (!(d.turn in marks)) { marks[d.turn] = enqueued; lilyEl = turnOf[d.turn] = addLine('lily', 'Lily: ') }
+    turnOf[d.turn].textContent += (turnOf[d.turn].textContent.endsWith(' ') ? '' : ' ') + d.text
+  } else if (d.type === 'duck') player.port.postMessage({ gain: 0.2 })
+  else if (d.type === 'restore') player.port.postMessage({ gain: 1 })
+  else if (d.type === 'flush') {
+    const mark = marks[d.turn] ?? enqueued
+    flushing = d.turn
+    player.port.postMessage({ flush: true })
+    markOf = mark
+  } else if (d.type === 'timing') {
+    const f = d.firstSound, c = d.firstClause
+    const line = f != null && c != null ? `${(f / 1000).toFixed(1)} s (model ${(c / 1000).toFixed(1)}, voice ${((f - c) / 1000).toFixed(1)})` : `no sound timed${d.interrupted ? ' (cut in)' : ''}`
+    const p = addLine('t', line + ` · ${d.model}`)
+  } else if (d.type === 'turnDone') { doneTurn = d.turn; checkDrained()
+  } else if (d.type === 'error') addLine('err', d.message)
+  else if (d.type === 'ended') { addLine('t', 'Ended: ' + d.reason); stop(false) }
+}
+let flushing = null, markOf = 0
+let doneTurn = null, devices = [], deviceReport = null
+// Everything she was sent has played: only now is she really finished.
+const checkDrained = () => { if (doneTurn !== null && played >= enqueued) { send({ type: 'drained', turn: doneTurn }); doneTurn = null } }
+
+async function start() {
+  $('talk').hidden = true; $('end').hidden = false; $('intro').hidden = true
+  // Android's default mic with processing on: tested on his Fold, her voice still plays in a connected headset. Picking the headset's mic by name heard him worse.
+  stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+  devices = await navigator.mediaDevices.enumerateDevices() // names only appear after the mic grant
+  if (over) return stream.getTracks().forEach((t) => t.stop()) // End tapped while the mic was opening
+  micCtx = new AudioContext({ sampleRate: 16000 })
+  await micCtx.audioWorklet.addModule('/talk-test/capture.js')
+  const node = new AudioWorkletNode(micCtx, 'capture')
+  const mute = micCtx.createGain(); mute.gain.value = 0
+  micCtx.createMediaStreamSource(stream).connect(node); node.connect(mute); mute.connect(micCtx.destination)
+  outCtx = new AudioContext({ sampleRate: 24000 })
+  await outCtx.audioWorklet.addModule('/talk-test/playback.js')
+  player = new AudioWorkletNode(outCtx, 'playback')
+  player.connect(outCtx.destination)
+  const micLabel = stream.getAudioTracks()[0]?.label ?? ''
+  const settings = stream.getAudioTracks()[0]?.getSettings()
+  addLine('t', `Mic: ${micLabel}.`)
+  deviceReport = { type: 'devices', mic: micLabel, settings, list: devices.map((d) => ({ kind: d.kind, label: d.label })) }
+  let firstFor = null
+  player.port.onmessage = (e) => {
+    const m = e.data
+    if (m.type === 'played') {
+      played = m.played
+      const t = Object.keys(marks).map(Number).sort((a, b) => b - a)[0]
+      if (t !== undefined && t !== firstFor && played > marks[t] && !ended[t]) { firstFor = t; send({ type: 'firstSound', turn: t }) }
+      checkDrained()
+    } else if (m.type === 'flushed') {
+      // Seconds of this turn that were really played: total played minus what was queued before it.
+      const seconds = Math.max(0, m.played - markOf) / 24000
+      send({ type: 'heard', turn: flushing, seconds })
+      ended[flushing] = true
+      played = m.played; enqueued = m.played
+      doneTurn = null
+    }
+  }
+  await Promise.all([micCtx.resume(), outCtx.resume()])
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/voice/talk`)
+  ws.binaryType = 'arraybuffer'
+  await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = () => no(new Error('could not reach Lily')) })
+  if (over) return ws.close()
+  ws.onmessage = (m) => {
+    if (typeof m.data === 'string') return handle(JSON.parse(m.data))
+    enqueued += m.data.byteLength / 2
+    player.port.postMessage({ pcm: m.data }, [m.data])
+  }
+  send(deviceReport)
+  ws.onclose = (e) => { if (e.reason) addLine('err', 'Closed: ' + e.reason); stop(false) }
+  node.port.onmessage = (e) => { if (ws.readyState === 1) ws.send(e.data) }
+  setState('Listening')
+  lock = await navigator.wakeLock?.request('screen').catch(() => null)
+}
+const send = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)) }
+
+function stop(tell) {
+  if (over) return
+  over = true
+  if (tell) send({ type: 'end' })
+  try { ws?.close() } catch {}
+  stream?.getTracks().forEach((t) => t.stop())
+  micCtx?.close(); outCtx?.close(); lock?.release?.()
+  $('end').hidden = true; $('talk').hidden = false; $('talk').textContent = 'Talk again (reload)'; $('talk').onclick = () => location.reload()
+  setState('Stopped')
+}
+
+$('talk').onclick = () => start().catch((e) => { addLine('err', e.message); stop(false) })
+$('end').onclick = () => stop(true)
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'hidden') { send({ type: 'end' }); stop(false); addLine('t', 'Ended: hidden') }
+  else if (!over) lock = await navigator.wakeLock?.request('screen').catch(() => null)
+})
+</script></body></html>

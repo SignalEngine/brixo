@@ -1,0 +1,147 @@
+# Ask these one at a time, in order. Save each answer with: hub config set <key> <value>
+# test = the row to look at in `hub doctor` afterwards ("none" = doctor does not check it).
+- key: HUB_FEATURES
+  ask: Which extras do you want? (a comma list from setup/extras.yaml, or none)
+  why: Everything optional starts off. Each extra you pick adds its own questions below.
+  default: none
+  get_it_at: you choose; setup/extras.yaml lists the extras
+  test: Extras on
+- key: ANTHROPIC_API_KEY
+  ask: Your Anthropic API key (optional, press Enter to use your Claude login instead)
+  why: Claude writes what the Hub says. Without a key it uses your Claude login.
+  optional: true
+  get_it_at: https://console.anthropic.com/settings/keys
+  test: Anthropic key
+- key: DEEPGRAM_API_KEY
+  ask: Your Deepgram API key
+  why: Turns your speech into text.
+  get_it_at: https://console.deepgram.com (give the key the Member role)
+  test: Deepgram key
+- key: ELEVENLABS_API_KEY
+  ask: Your ElevenLabs API key
+  why: Gives the Hub its voice.
+  get_it_at: https://elevenlabs.io/app/settings/api-keys (allow user_read and text-to-speech)
+  test: ElevenLabs key
+- key: ELEVENLABS_VOICE_ID
+  ask: Which ElevenLabs voice? (press Enter to keep the default)
+  why: Picks how the Hub sounds.
+  default: fBD19tfE58bkETeiwUoC
+  get_it_at: https://elevenlabs.io/app/voice-library
+  test: none
+- key: AZURE_SPEECH_KEY
+  feature: language
+  ask: Azure Speech key (optional, press Enter to skip)
+  why: Scores your pronunciation in Russian practice. Practice works without it.
+  optional: true
+  get_it_at: https://portal.azure.com (create a Speech resource)
+  test: Azure key
+- key: AZURE_SPEECH_REGION
+  feature: language
+  ask: Azure Speech region, for example westeurope (only if you gave an Azure key)
+  why: Azure keys work in one region.
+  optional: true
+  default: uksouth
+  get_it_at: https://portal.azure.com (the Speech resource's Keys and Endpoint page)
+  test: none
+- key: GOVEE_API_KEY
+  feature: lights
+  ask: Govee API key (optional, press Enter to skip the Lights tile)
+  why: Lets the Hub switch and colour your Govee lamps.
+  optional: true
+  get_it_at: Govee Home app → Settings → Apply for API Key
+  test: Govee key
+- key: HOOVER_PYTHON
+  feature: hoover
+  ask: Path of the Python the hoover uses (optional, press Enter to use the folder's own venv)
+  why: The hoover runs a small Python program. Leave this out to use the venv in the Hub folder. The heaters use it too unless you set HEATER_PYTHON.
+  optional: true
+  get_it_at: the python file of a venv with hoover/requirements.txt installed
+  test: none
+- key: HEATER_PYTHON
+  feature: heaters
+  ask: Path of the Python the heaters use (optional, press Enter to use the hoover's Python)
+  why: The heaters run a small Python program. Leave this out to use HOOVER_PYTHON, or the venv in the Hub folder.
+  optional: true
+  get_it_at: the python file of a venv with hoover/requirements.txt installed
+  test: none
+- key: HC_MCP_URL
+  feature: health
+  ask: Address of the phone health link (optional, press Enter to skip steps and sleep)
+  why: Where the Hub pulls your phone health records from (steps, sleep, heart rate, resting heart rate, heart-rate variability, oxygen saturation, respiratory rate, skin temperature and exercise). It goes with the HC_MCP_TOKEN key.
+  optional: true
+  get_it_at: the health link app on your phone
+  test: none
+- key: GMAIL_ADDRESS
+  feature: mail
+  ask: Your Gmail address (optional, press Enter to skip mail)
+  why: Names the mailbox the Hub reads. It goes with the Google sign-in keys.
+  optional: true
+  get_it_at: your Google account
+  test: none
+- key: GOOGLE_CLIENT_ID
+  feature: mail
+  ask: Your Google client ID (optional, press Enter to skip mail and calendar)
+  why: Lets the Hub sign in to your Google account to read mail and the calendar. It goes with GOOGLE_CLIENT_SECRET and GMAIL_ADDRESS.
+  optional: true
+  get_it_at: https://console.cloud.google.com/apis/credentials (create an OAuth client ID)
+  test: none
+- key: GOOGLE_CLIENT_SECRET
+  feature: mail
+  ask: Your Google client secret (optional, press Enter to skip mail and calendar)
+  why: The second half of the Google sign-in. It goes with GOOGLE_CLIENT_ID.
+  optional: true
+  get_it_at: https://console.cloud.google.com/apis/credentials (the same OAuth client)
+  test: none
+- key: TYPESAFE_API_KEY
+  feature: mail
+  ask: Your TypeSafe key, the mail sorting service (optional, press Enter to skip mail)
+  why: Mail sorts each message with this service. Mail stays off without it. It goes with the Google sign-in keys. This key also sorts what you say and type in Talk, and checks pasted text and links (it opens the link first). With the key set, your spoken and typed lines (including follow-ups), your owner name, and your lamp and room names go to that service. Pasted text and links are checked there too.
+  optional: true
+  get_it_at: https://typesafe.ai (your account page)
+  test: none
+- key: HC_MCP_TOKEN
+  feature: health
+  ask: Token of the phone health link (optional, press Enter to skip steps and sleep)
+  why: Lets the Hub read these records from your phone, which are steps, sleep, heart rate, resting heart rate, heart-rate variability, oxygen saturation, respiratory rate, skin temperature and exercise. It goes with HC_MCP_URL.
+  optional: true
+  get_it_at: the health link app on your phone
+  test: none
+- key: HOME_NAME
+  ask: What is your town or city called? (optional, press Enter to skip)
+  why: Names the place in the weather line. Weather works without a name.
+  optional: true
+  get_it_at: you know it
+  test: none
+- key: HOME_LAT
+  ask: Your home latitude, for example 51.50 (optional, press Enter to skip weather and ordering)
+  why: Weather, the water heat extra and takeaway ordering need to know where you are. It goes with HOME_LON.
+  optional: true
+  get_it_at: https://www.openstreetmap.org (right-click your home, "Show address")
+  test: none
+- key: HOME_LON
+  ask: Your home longitude, for example -0.12 (optional, press Enter to skip weather and ordering)
+  why: The second half of your home place. It goes with HOME_LAT.
+  optional: true
+  get_it_at: https://www.openstreetmap.org (right-click your home, "Show address")
+  test: none
+- key: UBER_LAT
+  feature: takeaway
+  ask: Latitude of the place to order food to, if it is not your home (optional, press Enter to use your home place)
+  why: "Takeaway ordering uses this place instead of your home place. Set it with UBER_LNG, never alone: a half-set pair means ordering has no place."
+  optional: true
+  get_it_at: https://www.openstreetmap.org (right-click the place, "Show address")
+  test: none
+- key: UBER_LNG
+  feature: takeaway
+  ask: Longitude of the place to order food to, if it is not your home (optional, press Enter to use your home place)
+  why: The second half of the order place. It goes with UBER_LAT.
+  optional: true
+  get_it_at: https://www.openstreetmap.org (right-click the place, "Show address")
+  test: none
+- key: BODY_SEX
+  feature: health
+  ask: Your sex, male or female (optional, press Enter to skip the calorie target)
+  why: The calorie target needs it. Without it the Hub shows no calorie target.
+  optional: true
+  get_it_at: you know it
+  test: none

@@ -1,0 +1,14 @@
+{
+  "connected": true,
+  "playing": true,
+  "device": {
+    "name": "Galaxy Fold",
+    "volume": 40,
+    "supportsVolume": true
+  },
+  "track": {
+    "id": "long1",
+    "title": "Symphony No. 9 in D minor, Op. 125 'Choral': IV. Finale. Presto - Allegro assai - Ode to Joy",
+    "artist": "Ludwig van Beethoven, Berliner Philharmoniker, Herbert von Karajan, Wiener Singverein"
+  }
+}

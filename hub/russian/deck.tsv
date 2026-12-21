@@ -1,0 +1,1329 @@
+# Words: OpenRussian (CC BY-SA 4.0). Sentences: Tatoeba (CC BY 2.0 FR). Frequency: FrequencyWords (CC BY-SA 4.0).
+letter:а	letter	1	А а	альбо́м	a in father · A as in car · альбом = album	hub
+letter:б	letter	39	Б б	би́знес	b · B as in business · бизнес = business	hub
+letter:в	letter	11	В в	во́дка	looks like B, but says v · V as in vodka · водка = vodka	hub
+letter:г	letter	25	Г г	гара́ж	g in go · G as in garage · гараж = garage	hub
+letter:д	letter	27	Д д	до́ллар	d · D as in door · доллар = dollar	hub
+letter:е	letter	23	Е е	е́вро	looks like E, but says ye in yes · YE as in yeah · евро = euro	hub
+letter:ё	letter	61	Ё ё	ёлка	yo in yolk · YO as in yolk · ёлка = Christmas tree	hub
+letter:ж	letter	41	Ж ж	жанр	s in pleasure · ZH as the s in pleasure · жанр = genre	hub
+letter:з	letter	35	З з	зе́бра	looks like the number 3, says z · Z as in zipper · зебра = zebra	hub
+letter:и	letter	37	И и	интерне́т	looks like a backwards N, says ee in see · EE as in tea · интернет = internet	hub
+letter:й	letter	51	Й й	йо́га	y in boy · Y as in yoga · йога = yoga	hub
+letter:к	letter	3	К к	кафе́	k · K as in kite · кафе = café	hub
+letter:л	letter	29	Л л	ла́мпа	l · L as in lamp · лампа = lamp	hub
+letter:м	letter	5	М м	ма́ма	m · M as in mama · мама = mum	hub
+letter:н	letter	13	Н н	но́мер	looks like H, but says n · N as in nose · номер = number	hub
+letter:о	letter	7	О о	о́фис	o in more · O as in orange · офис = office	hub
+letter:п	letter	31	П п	пи́цца	p · P as in pizza · пицца = pizza	hub
+letter:р	letter	15	Р р	ра́дио	looks like P, but says a rolled r · R as in radio · радио = radio	hub
+letter:с	letter	17	С с	суп	looks like C, but says s · S as in snake · суп = soup	hub
+letter:т	letter	9	Т т	такси́	t · T as in taxi · такси = taxi	hub
+letter:у	letter	19	У у	университе́т	looks like Y, but says oo in boot · OO as in moose · университет = university	hub
+letter:ф	letter	33	Ф ф	фо́то	f · F as in flower · фото = photo	hub
+letter:х	letter	21	Х х	хокке́й	looks like X, but says h (as in loch) · H as in hockey · хоккей = hockey	hub
+letter:ц	letter	49	Ц ц	центр	ts in cats · TS as in tsar · центр = centre	hub
+letter:ч	letter	47	Ч ч	чемпио́н	ch in chair · CH as in chair · чемпион = champion	hub
+letter:ш	letter	43	Ш ш	шокола́д	sh in shop · SH as in shrimp · шоколад = chocolate	hub
+letter:щ	letter	45	Щ щ	борщ	shch · SHCH as in fresh cheese · борщ = borscht	hub
+letter:ъ	letter	63	Ъ ъ	объе́кт	hard sign: a tiny break, no sound · no sound: a tiny wall between sounds · объект = object	hub
+letter:ы	letter	53	Ы ы	му́зыка	between i and oo · Y as in "ill" said with a smile · музыка = music	hub
+letter:ь	letter	65	Ь ь	фильм	soft sign: softens the letter before it, no sound · no sound: softens the letter before · фильм = film	hub
+letter:э	letter	55	Э э	э́хо	e in egg · E as in egg · эхо = echo	hub
+letter:ю	letter	57	Ю ю	ю́мор	you · YOU as in you · юмор = humour	hub
+letter:я	letter	59	Я я	я́хта	looks like a backwards R, says ya in yard · YA as in yacht · яхта = yacht	hub
+p:0001	phrase	2	Hi!	Приве́т!		hub
+p:0002	phrase	4	Hello! (polite)	Здра́вствуйте!		hub
+p:0003	phrase	6	Good morning!	До́брое у́тро!		hub
+p:0004	phrase	8	Good afternoon!	До́брый день!		hub
+p:0005	phrase	10	Good evening!	До́брый ве́чер!		hub
+p:0006	phrase	12	How are you?	Как дела́?		hub
+p:0007	phrase	14	How's life?	Как жизнь?		hub
+p:0008	phrase	16	I'm fine, thanks.	Хорошо́, спаси́бо.		hub
+p:0009	phrase	18	Not bad.	Норма́льно.		hub
+p:0010	phrase	20	And you?	А у тебя́?		hub
+p:0011	phrase	22	Long time no see!	Ско́лько лет, ско́лько зим!		hub
+p:0012	phrase	24	Good to see you!	Рад тебя́ ви́деть!		hub
+p:0013	phrase	26	Nice to meet you.	О́чень прия́тно.		hub
+p:0014	phrase	28	Come in!	Проходи́!		hub
+p:0015	phrase	30	Make yourself at home.	Чу́вствуй себя́ как до́ма.		hub
+p:0016	phrase	32	Thanks for coming.	Спаси́бо, что пришёл.		hub
+p:0017	phrase	34	Bye!	Пока́!		hub
+p:0018	phrase	36	Goodbye. (polite)	До свида́ния.		hub
+p:0019	phrase	38	See you later.	Уви́димся!		hub
+p:0020	phrase	40	See you tomorrow.	До за́втра!		hub
+p:0021	phrase	42	See you soon.	Ско́ро уви́димся.		hub
+p:0022	phrase	44	Good night!	Споко́йной но́чи!		hub
+p:0023	phrase	46	Sweet dreams!	Сла́дких снов!		hub
+p:0024	phrase	48	Take care.	Береги́ себя́.		hub
+p:0025	phrase	50	Have a good day!	Хоро́шего дня!		hub
+p:0026	phrase	52	Good luck!	Уда́чи!		hub
+p:0027	phrase	54	Have a safe trip!	Счастли́вого пути́!		hub
+p:0028	phrase	56	Say hi to your mom.	Передава́й приве́т ма́ме.		hub
+p:0029	phrase	58	Call me.	Позвони́ мне.		hub
+p:0030	phrase	60	I have to go.	Мне по́ра.		hub
+p:0031	phrase	62	How are you?	Как ты?		hub
+p:0032	phrase	64	I'm fine.	Я в поря́дке.		hub
+p:0033	phrase	66	I'm good.	У меня́ всё хорошо́.		hub
+p:0034	phrase	67	Not bad.	Непло́хо.		hub
+p:0035	phrase	68	So-so.	Так себе́.		hub
+p:0036	phrase	69	Everything is fine.	Всё хорошо́.		hub
+p:0037	phrase	70	How are you feeling?	Как ты себя́ чу́вствуешь?		hub
+p:0038	phrase	71	I feel great.	Я чу́вствую себя́ отли́чно.		hub
+p:0039	phrase	72	I feel bad.	Мне пло́хо.		hub
+p:0040	phrase	73	I'm very happy.	Я о́чень рад.		hub
+p:0041	phrase	74	I'm happy for you.	Я рад за тебя́.		hub
+p:0042	phrase	75	I'm tired.	Я уста́л.		hub
+p:0043	phrase	76	I'm very tired.	Я о́чень уста́л.		hub
+p:0044	phrase	77	I'm hungry.	Я голо́дный.		hub
+p:0045	phrase	78	I want to sleep.	Я хочу́ спать.		hub
+p:0046	phrase	79	I'm cold.	Мне хо́лодно.		hub
+p:0047	phrase	80	I'm hot.	Мне жа́рко.		hub
+p:0048	phrase	81	I'm sad.	Мне гру́стно.		hub
+p:0049	phrase	82	I'm bored.	Мне ску́чно.		hub
+p:0050	phrase	83	I'm nervous.	Я волну́юсь.		hub
+p:0051	phrase	84	I'm scared.	Мне стра́шно.		hub
+p:0052	phrase	85	I'm angry.	Я злюсь.		hub
+p:0053	phrase	86	I'm upset.	Я расстро́ен.		hub
+p:0054	phrase	87	I'm worried.	Я пережива́ю.		hub
+p:0055	phrase	88	I'm surprised.	Я удивлён.		hub
+p:0056	phrase	89	What happened?	Что случи́лось?		hub
+p:0058	phrase	90	Are you okay?	Ты в поря́дке?		hub
+p:0059	phrase	91	Don't worry.	Не волну́йся.		hub
+p:0060	phrase	92	Calm down.	Успоко́йся.		hub
+p:0061	phrase	93	Everything will be fine.	Всё бу́дет хорошо́.		hub
+p:0062	phrase	94	I understand you.	Я тебя́ понима́ю.		hub
+p:0063	phrase	95	I miss you.	Я скуча́ю по тебе́.		hub
+p:0064	phrase	96	I love it.	Мне о́чень нра́вится.		hub
+p:0065	phrase	97	I don't like it.	Мне не нра́вится.		hub
+p:0066	phrase	98	I'm in a good mood.	У меня́ хоро́шее настрое́ние.		hub
+p:0067	phrase	99	I'm in a bad mood.	У меня́ плохо́е настрое́ние.		hub
+p:0068	phrase	100	I have a headache.	У меня́ боли́т голова́.		hub
+p:0069	phrase	101	I feel sick.	Меня́ тошни́т.		hub
+p:0071	phrase	102	Thank you	Спаси́бо		hub
+p:0072	phrase	103	Thank you very much	Большо́е спаси́бо		hub
+p:0073	phrase	104	You're welcome	Пожа́луйста		hub
+p:0074	phrase	105	Sorry	Извини́		hub
+p:0075	phrase	106	I'm very sorry	Мне о́чень жаль		hub
+p:0076	phrase	107	Excuse me	Извини́те		hub
+p:0077	phrase	108	Excuse me, can I get past	Прости́те, мо́жно пройти́		hub
+p:0078	phrase	109	No problem	Без пробле́м		hub
+p:0079	phrase	110	It doesn't matter	Ничего́ стра́шного		hub
+p:0080	phrase	111	Yes	Да		hub
+p:0081	phrase	112	No	Нет		hub
+p:0082	phrase	113	Of course	Коне́чно		hub
+p:0083	phrase	114	Maybe	Мо́жет быть		hub
+p:0084	phrase	115	I don't know	Не зна́ю		hub
+p:0085	phrase	116	I think so	Я так ду́маю		hub
+p:0086	phrase	117	Exactly	И́менно		hub
+p:0087	phrase	118	Well	Ну		hub
+p:0088	phrase	119	You know	Зна́ешь		hub
+p:0089	phrase	120	So	Ита́к		hub
+p:0090	phrase	121	How do I say it	Как бы сказа́ть		hub
+p:0091	phrase	122	Let me think	Дай поду́мать		hub
+p:0092	phrase	123	One second	Секу́нду		hub
+p:0093	phrase	124	Wait a moment	Подожди́ мину́тку		hub
+p:0094	phrase	125	Really	Пра́вда		hub
+p:0095	phrase	126	Is that so	Да ну		hub
+p:0096	phrase	127	Wow	Ничего́ себе́		hub
+p:0097	phrase	128	By the way	Кста́ти		hub
+p:0098	phrase	129	Anyway	В о́бщем		hub
+p:0099	phrase	130	Sorry, say that again	Повтори́, пожа́луйста		hub
+p:0100	phrase	131	I didn't understand	Я не по́нял		hub
+p:0101	phrase	132	I don't understand you	Я тебя́ не понима́ю		hub
+p:0102	phrase	133	Say it again	Скажи́ ещё раз		hub
+p:0103	phrase	134	Slower, please	Помедленнее, пожа́луйста		hub
+p:0104	phrase	135	Speak more slowly	Говори́ ме́дленнее		hub
+p:0105	phrase	136	Not so fast	Не так бы́стро		hub
+p:0106	phrase	137	You speak too fast	Ты говори́шь сли́шком бы́стро		hub
+p:0107	phrase	138	One more time	Ещё разо́к		hub
+p:0108	phrase	139	Can you repeat that?	Мо́жешь повтори́ть		hub
+p:0109	phrase	140	Sorry, what?	Прости́, что		hub
+p:0110	phrase	141	What? What did you say?	Что-что		hub
+p:0111	phrase	142	I didn't catch that	Не расслы́шал		hub
+p:0112	phrase	143	Louder, please	Гро́мче, пожа́луйста		hub
+p:0113	phrase	144	I speak Russian badly	Я пло́хо говорю́ по-ру́сски		hub
+p:0114	phrase	145	I'm learning Russian	Я учу́ ру́сский		hub
+p:0115	phrase	146	I understand a little	Я понима́ю немно́го		hub
+p:0116	phrase	147	What does it mean?	Что э́то зна́чит		hub
+p:0117	phrase	148	What is this called?	Как э́то называ́ется		hub
+p:0118	phrase	149	How do you say it in Russian?	Как э́то по-ру́сски		hub
+p:0119	phrase	150	Do you speak English?	Ты говори́шь по-англи́йски		hub
+p:0120	phrase	151	Say it in English	Скажи́ по-англи́йски		hub
+p:0121	phrase	152	Say it differently	Скажи́ по-друго́му		hub
+p:0123	phrase	153	I don't know this word	Я не зна́ю э́то сло́во		hub
+p:0124	phrase	154	Write it down	Напиши́ э́то		hub
+p:0125	phrase	155	How do you spell it?	Как э́то пи́шется		hub
+p:0126	phrase	156	Show me	Покажи́ мне		hub
+p:0127	phrase	157	Now I understand	Тепе́рь поня́тно		hub
+p:0128	phrase	158	I got confused	Я запу́тался		hub
+p:0129	phrase	159	Is that clear?	Поня́тно		hub
+p:0130	phrase	160	Wait, let me translate	Подожди́, я переведу́		hub
+p:0131	phrase	161	Where is the bathroom?	Где туале́т		hub
+p:0132	phrase	162	Can I come in?	Мо́жно войти́		hub
+p:0133	phrase	163	Take off your shoes.	Сними́ о́бувь		hub
+p:0134	phrase	164	Here are slippers.	Вот та́почки		hub
+p:0135	phrase	165	Hang your coat here.	Пове́сь ку́ртку здесь		hub
+p:0136	phrase	166	Sit down.	Сади́сь		hub
+p:0137	phrase	167	Do you want tea?	Хо́чешь ча́ю		hub
+p:0138	phrase	168	Do you want coffee?	Хо́чешь ко́фе		hub
+p:0139	phrase	169	Do you want to eat?	Хо́чешь есть		hub
+p:0140	phrase	170	Make yourself comfortable.	Располага́йся		hub
+p:0141	phrase	171	This is my kitchen.	Э́то моя́ ку́хня		hub
+p:0142	phrase	172	Where is the kitchen?	Где ку́хня		hub
+p:0143	phrase	173	Turn on the light.	Включи́ свет		hub
+p:0144	phrase	174	Turn off the light.	Вы́ключи свет		hub
+p:0145	phrase	175	Open the window.	Откро́й окно́		hub
+p:0146	phrase	176	Close the door.	Закро́й дверь		hub
+p:0147	phrase	177	Who is it?	Кто там		hub
+p:0148	phrase	178	The door is open.	Дверь откры́та		hub
+p:0149	phrase	179	It is warm in here.	Здесь тепло́		hub
+p:0150	phrase	180	It is cold here.	Здесь хо́лодно		hub
+p:0151	phrase	181	Where do you live?	Где ты живёшь		hub
+p:0152	phrase	182	I live in a flat.	Я живу́ в кварти́ре		hub
+p:0153	phrase	183	I live with my family.	Я живу́ с семьёй		hub
+p:0154	phrase	184	Do you live alone?	Ты живёшь оди́н		hub
+p:0155	phrase	185	Nice flat.	Краси́вая кварти́ра		hub
+p:0157	phrase	186	Can I charge my phone?	Мо́жно заряди́ть телефо́н		hub
+p:0158	phrase	187	Where is the socket?	Где розе́тка		hub
+p:0159	phrase	188	Wash your hands.	Помо́й ру́ки		hub
+p:0160	phrase	189	Dinner is ready.	Ужи́н го́тов		hub
+p:0161	phrase	190	I am cooking.	Я гото́влю		hub
+p:0162	phrase	191	I am doing the dishes.	Я мо́ю посу́ду		hub
+p:0163	phrase	192	I am tidying up.	Я убира́юсь		hub
+p:0164	phrase	193	Sorry for the mess.	Извини́ за беспоря́док		hub
+p:0165	phrase	194	What a cosy home.	Како́й ую́тный дом		hub
+p:0166	phrase	195	I am home.	Я до́ма		hub
+p:0167	phrase	196	Are you home?	Ты до́ма		hub
+p:0168	phrase	197	Come over to my place.	Приходи́ ко мне в гости́		hub
+p:0169	phrase	198	Do you have a balcony?	У тебя́ есть балко́н		hub
+p:0170	phrase	199	Where can I put this?	Куда́ э́то положи́ть		hub
+p:0171	phrase	200	Eggs for breakfast	я́йца на за́втрак		hub
+p:0172	phrase	201	I'm hungry for lunch	по́ра обе́дать		hub
+p:0173	phrase	202	Let's eat	дава́й поеди́м		hub
+p:0174	phrase	203	Bon appétit	прия́тного аппетита		hub
+p:0175	phrase	204	Tasty	вку́сно		hub
+p:0176	phrase	205	Very tasty	о́чень вку́сно		hub
+p:0177	phrase	206	It smells good	вку́сно па́хнет		hub
+p:0178	phrase	207	What are you cooking	что ты гото́вишь		hub
+p:0179	phrase	208	Do you want some soup	хо́чешь су́па		hub
+p:0180	phrase	209	Do you want some bread	хо́чешь хле́ба		hub
+p:0181	phrase	210	Give me some water	дай мне воды́		hub
+p:0182	phrase	211	I want some water	я хочу́ воды́		hub
+p:0183	phrase	212	I'm thirsty	я хочу́ пить		hub
+p:0184	phrase	213	I'd like tea with sugar	чай с са́харом		hub
+p:0185	phrase	214	Tea without sugar	чай без сахара́		hub
+p:0186	phrase	215	Coffee with milk	ко́фе с молоко́м		hub
+p:0187	phrase	216	Black coffee	чёрный ко́фе		hub
+p:0188	phrase	217	Pour me some juice	нале́й мне со́ка		hub
+p:0189	phrase	218	More tea please	ещё ча́ю пожа́луйста		hub
+p:0190	phrase	219	Is there any milk	есть молоко́		hub
+p:0191	phrase	220	Is there any bread	есть хлеб		hub
+p:0192	phrase	221	What's for dinner	что на ужи́н		hub
+p:0193	phrase	222	What's for lunch	что на обе́д		hub
+p:0194	phrase	223	What's for breakfast	что на за́втрак		hub
+p:0195	phrase	224	Pass me the salt	переда́й соль		hub
+p:0196	phrase	225	Pass the bread	переда́й хлеб		hub
+p:0197	phrase	226	It needs more salt	ну́жно ещё соли́		hub
+p:0198	phrase	227	It's too salty	сли́шком солёно		hub
+p:0199	phrase	228	It's too hot	сли́шком горячо́		hub
+p:0200	phrase	229	It's very sweet	о́чень сла́дко		hub
+p:0201	phrase	230	I'm full	я нае́лся		hub
+p:0202	phrase	231	I want more	хочу́ ещё		hub
+p:0203	phrase	232	Just a little bit	совсе́м чуть-чуть		hub
+p:0204	phrase	233	Take some more	бери́ ещё		hub
+p:0205	phrase	234	Help yourself	угоща́йся		hub
+p:0206	phrase	235	I don't eat meat	я не ем мя́со		hub
+p:0207	phrase	236	I'm allergic to nuts	у меня́ аллерги́я на оре́хи		hub
+p:0208	phrase	237	I love cheese	я люблю́ сыр		hub
+p:0209	phrase	238	I don't like fish	я не люблю́ ры́бу		hub
+p:0210	phrase	239	I like apples	я люблю́ я́блоки		hub
+p:0211	phrase	240	Let's order pizza	дава́й зака́жем пи́ццу		hub
+p:0212	phrase	241	Let's go to a cafe	пойдём в кафе́		hub
+p:0213	phrase	242	The bill please	счёт пожа́луйста		hub
+p:0214	phrase	243	I'll pay	я заплачу́		hub
+p:0215	phrase	244	Let's split the bill	дава́й поде́лим счёт		hub
+p:0216	phrase	245	Cheers	за здоро́вье		hub
+p:0217	phrase	246	Wine or beer	вино́ и́ли пи́во		hub
+p:0218	phrase	247	I don't drink alcohol	я не пью алкого́ль		hub
+p:0219	phrase	248	Is it fresh	э́то све́жее		hub
+p:0220	phrase	249	Is it spicy	э́то о́строе		hub
+p:0221	phrase	250	Hi, how are you?	Приве́т, как ты?		hub
+p:0222	phrase	251	Do you have a family?	У тебя́ есть семья́?		hub
+p:0223	phrase	252	I have a big family.	У меня́ бо́льшая семья́		hub
+p:0224	phrase	253	This is my mother.	Э́то моя́ ма́ма		hub
+p:0225	phrase	254	This is my father.	Э́то мой па́па		hub
+p:0226	phrase	255	Do you have brothers or sisters?	У тебя́ есть бра́тья и́ли сёстры?		hub
+p:0227	phrase	256	I have a sister.	У меня́ есть сестра́		hub
+p:0228	phrase	257	I have a brother.	У меня́ есть брат		hub
+p:0229	phrase	258	I am an only child.	Я еди́нственный ребёнок		hub
+p:0230	phrase	259	Do you have children?	У тебя́ есть де́ти?		hub
+p:0231	phrase	260	I have a son.	У меня́ есть сын		hub
+p:0232	phrase	261	I have a daughter.	У меня́ есть дочь		hub
+p:0233	phrase	262	How old is your son?	Ско́лько лет твоему́ сы́ну?		hub
+p:0234	phrase	263	My parents live far away.	Мои́ роди́тели живу́т далеко́		hub
+p:0235	phrase	264	Where do your parents live?	Где живу́т твои́ роди́тели?		hub
+p:0236	phrase	265	This is my friend.	Э́то мой друг		hub
+p:0237	phrase	266	Are you married?	Ты жена́т?		hub
+p:0238	phrase	267	This is my wife.	Э́то моя́ жена́		hub
+p:0239	phrase	268	Do you have a girlfriend?	У тебя́ есть де́вушка?		hub
+p:0240	phrase	269	My grandmother is very kind.	Моя́ ба́бушка о́чень до́брая		hub
+p:0241	phrase	270	I love my grandfather.	Я люблю́ де́душку		hub
+p:0242	phrase	271	Who is this?	Кто э́то?		hub
+p:0243	phrase	272	Is this your brother?	Э́то твой брат?		hub
+p:0244	phrase	273	You look like your mother.	Ты похо́ж на ма́му		hub
+p:0245	phrase	274	We are a close family.	Мы о́чень дру́жная семья́		hub
+p:0246	phrase	275	I miss my family.	Я скуча́ю по семье́		hub
+p:0247	phrase	276	Meet my uncle.	Познако́мься с мои́м дя́дей		hub
+p:0248	phrase	277	My aunt lives in the city.	Моя́ тётя живёт в го́роде		hub
+p:0249	phrase	278	We see each other every week.	Мы ви́димся ка́ждую неде́лю		hub
+p:0250	phrase	279	Tell me about your family.	Расскажи́ о свое́й семье́		hub
+p:0251	phrase	280	What are you doing today?	Что ты де́лаешь сего́дня		hub
+p:0252	phrase	281	What are your plans for the weekend?	Каки́е пла́ны на выходны́е		hub
+p:0253	phrase	282	Do you have any plans?	У тебя́ есть пла́ны		hub
+p:0254	phrase	283	I have no plans.	У меня́ нет пла́нов		hub
+p:0255	phrase	284	Are you free tomorrow?	Ты за́втра свобо́ден		hub
+p:0256	phrase	285	I am busy today.	Я сего́дня за́нят		hub
+p:0257	phrase	286	What time is it?	Кото́рый час		hub
+p:0258	phrase	287	It is almost noon.	Ско́ро по́лдень		hub
+p:0259	phrase	288	It is early.	Ещё ра́но		hub
+p:0260	phrase	289	It is already late.	Уже́ по́здно		hub
+p:0261	phrase	290	What day is it today?	Како́й сего́дня день		hub
+p:0262	phrase	291	Today is Monday.	Сего́дня понеде́льник		hub
+p:0263	phrase	292	Tomorrow is Friday.	За́втра пя́тница		hub
+p:0264	phrase	293	Let's meet on Saturday.	Дава́й встре́тимся в суббо́ту		hub
+p:0265	phrase	294	What time shall we meet?	Во ско́лько встре́тимся		hub
+p:0266	phrase	295	Let's meet at seven.	Дава́й в семь		hub
+p:0267	phrase	296	Where shall we meet?	Где встре́тимся		hub
+p:0268	phrase	297	I will be late.	Я опозда́ю		hub
+p:0269	phrase	298	I am on my way.	Я уже́ иду́		hub
+p:0270	phrase	299	Are you coming?	Ты придёшь		hub
+p:0271	phrase	300	I can come.	Я могу́ прийти́		hub
+p:0272	phrase	301	I can't come.	Я не могу́ прийти́		hub
+p:0273	phrase	302	Let's do it tomorrow.	Дава́й за́втра		hub
+p:0274	phrase	303	Let's do it later.	Дава́й пото́м		hub
+p:0275	phrase	304	Not today.	Сего́дня не полу́чится		hub
+p:0276	phrase	305	Maybe next week.	Мо́жет, на сле́дующей неде́ле		hub
+p:0277	phrase	306	How about Sunday?	Как насчёт воскресе́нья		hub
+p:0278	phrase	307	That works for me.	Мне подхо́дит		hub
+p:0279	phrase	308	That doesn't work for me.	Мне не подхо́дит		hub
+p:0280	phrase	309	I am free in the evening.	Ве́чером я свобо́ден		hub
+p:0281	phrase	310	I work in the morning.	У́тром я рабо́таю		hub
+p:0282	phrase	311	When do you finish work?	Когда́ ты зака́нчиваешь рабо́ту		hub
+p:0283	phrase	312	I finish at six.	Я зака́нчиваю в шесть		hub
+p:0284	phrase	313	Do you have time?	У тебя́ есть вре́мя		hub
+p:0285	phrase	314	I don't have time.	У меня́ нет вре́мени		hub
+p:0286	phrase	315	Wait for me five minutes.	Подожди́ меня́ пять мину́т		hub
+p:0287	phrase	316	I will call you tomorrow.	Я позвоню́ тебе́ за́втра		hub
+p:0288	phrase	317	Write to me later.	Напиши́ мне пото́м		hub
+p:0289	phrase	318	Let's go for a walk.	Дава́й погуля́ем		hub
+p:0290	phrase	319	Let's go to the cinema.	Пойдём в кино́		hub
+p:0292	phrase	320	I have a day off tomorrow.	За́втра у меня́ выходно́й		hub
+p:0293	phrase	321	I am on holiday next week.	На сле́дующей неде́ле я в о́тпуске		hub
+p:0294	phrase	322	What did you do yesterday?	Что ты де́лал вчера́		hub
+p:0295	phrase	323	I stayed home yesterday.	Вчера́ я был дома́		hub
+p:0296	phrase	324	Are you busy on Thursday?	Ты за́нят в четве́рг		hub
+p:0297	phrase	325	Is it on this week?	Э́то на э́той неде́ле		hub
+p:0298	phrase	326	It is on Wednesday.	Э́то в среду́		hub
+p:0299	phrase	327	How long will it take?	Ско́лько э́то займёт		hub
+p:0300	phrase	328	Not for long.	Ненадо́лго		hub
+w:я	word	2001	What about me?	А я?		tatoeba:5777043
+w:не	word	2002	Not me.	Не я.		tatoeba:12359946
+w:этот	word	2003	I am that.	Я э́то.		tatoeba:10724166
+w:что	word	2004	So what?	И что?		tatoeba:3079674
+w:в	word	2005	I'm going for a shower now.	Я в душ.		tatoeba:3052394
+w:и	word	2006	Yeah, and?	Ну, и?		tatoeba:1562429
+w:ты	word	2007	How about you?	А ты?		tatoeba:1038677
+w:быть	word	2008	I am!	Я есть!		tatoeba:2074687
+w:на	word	2009	To the south.	На юг.		tatoeba:1671415
+w:с	word	2010	I'm with him.	Я с ним.		tatoeba:4523271
+w:весь	word	2011	Is that everything?	И все?		tatoeba:4491375
+w:мы	word	2012	Where are we?	Где мы?		tatoeba:573781
+w:как	word	2013	And how!	И как!		tatoeba:8638741
+w:вы	word	2014	How about you?	А вы?		tatoeba:2736120
+w:мочь	word	2015	I can.	Я могу́.		tatoeba:6764686
+w:мне	word	2016	Come!	Ко мне!		tatoeba:7020927
+w:у	word	2017	I'm at your place.	Я у вас.		tatoeba:10477596
+w:житься	word	2018	Oh no!	О нет!		tatoeba:3257522
+w:знать	word	2019	I knew that.	Я знал.		tatoeba:2857436
+w:меня	word	2020	Wait for me!	Жди меня́!		tatoeba:11909937
+w:так	word	2021	So what?	Так что?		tatoeba:5474
+w:но	word	2022	But where are we?	Но где мы?		tatoeba:2195604
+w:а	word	2023	What about me?	А я?		tatoeba:5777043
+w:хотеть	word	2024	I want.	Я хочу́.		tatoeba:13477375
+w:тот	word	2025	Duh.	А то!		tatoeba:1271646
+w:его	word	2026	I'm his.	Я его́.		tatoeba:13952186
+w:она	word	2027	What about her?	А она́?		tatoeba:4630929
+w:хороший	word	2028	I am better.	Я лу́чше.		tatoeba:775433
+w:тебя	word	2029	For you.	Для тебя́.		tatoeba:13442493
+w:о	word	2030	About what?	О чём?		tatoeba:1677246
+w:сказать	word	2031	I will tell you.	Я скажу́.		tatoeba:3205589
+w:за	word	2032	I'm for it.	Я за.		tatoeba:3291394
+w:бы	word	2033	And how!	Ещё бы!		tatoeba:734784
+w:тебе	word	2034	Is this for you?	Э́то тебе́?		tatoeba:11448253
+w:они	word	2035	What about them?	А они́?		tatoeba:4630953
+w:думать	word	2036	I was thinking.	Я ду́мал.		tatoeba:4682135
+w:мой	word	2037	You're mine.	Вы моя́.		tatoeba:5887741
+w:чтобы	word	2038	No, not really.	Да не то что́бы.		tatoeba:2772306
+w:делать	word	2039	Do the same thing I do.	Де́лай как я.		tatoeba:12166891
+w:простой	word	2040	Things are simple.	Всё про́сто.		tatoeba:11884355
+w:же	word	2041	Boy!	На́до же!		tatoeba:3515074
+w:из	word	2042	I am from the USA.	Я из США.		tatoeba:2123916
+w:должный	word	2043	You owe me.	Вы мне должны́.		tatoeba:5893078
+w:твой	word	2044	I'm yours.	Я твой.		tatoeba:5927467
+w:к	word	2045	To arms!	К ору́жию!		tatoeba:579133
+w:говорить	word	2046	I'm speaking!	Я говорю́!		tatoeba:11276995
+w:свой	word	2047	Drink your tea.	Пей свой чай.		tatoeba:11872377
+w:для	word	2048	For you?	Для вас?		tatoeba:9377361
+w:когда	word	2049	When is it?	Когда́ э́то?		tatoeba:6097945
+w:здесь	word	2050	I'm here.	Я здесь.		tatoeba:2501402
+w:такой	word	2051	That's how I am.	Я така́я.		tatoeba:10273380
+w:нужный	word	2052	You're needed.	Ты нужна́.		tatoeba:8999042
+w:по	word	2053	Do we have a deal?	По рука́м?		tatoeba:4416677
+w:который	word	2054	Which one is you?	Кото́рая Вы?		tatoeba:10170400
+w:только	word	2055	I'm all for that.	Я то́лько за.		tatoeba:5174955
+w:вас	word	2056	Here's to you!	За вас!		tatoeba:1947533
+w:человек	word	2057	Are you humans?	Вы лю́ди?		tatoeba:11884188
+w:нас	word	2058	To us!	За нас.		tatoeba:4996686
+w:вот	word	2059	That's me.	Вот я.		tatoeba:3812358
+w:от	word	2060	Push!	От себя́!		tatoeba:2661217
+w:видеть	word	2061	I saw.	Я ви́дел.		tatoeba:2732298
+w:уж	word	2062	That's how we are.	Таки́е уж мы.		tatoeba:8409571
+w:мыть	word	2063	You're mine.	Ты мой.		tatoeba:2503229
+w:большой	word	2064	I'm big.	Я большо́й.		tatoeba:2523951
+w:кто	word	2065	Who am I?	Кто я?		tatoeba:1493479
+w:почему	word	2066	Why me?	Почему́ я?		tatoeba:408110
+w:вам	word	2067	Peace be with you.	Мир вам.		tatoeba:2984839
+w:их	word	2068	They aren't there.	Их нет.		tatoeba:5179867
+w:дело	word	2069	I'm committed.	Я в де́ле.		tatoeba:3279540
+w:давать	word	2070	Let me do it.	Дава́й я.		tatoeba:5378702
+w:очень	word	2071	I am very angry!	Я о́чень зла!		tatoeba:13477687
+w:время	word	2072	There's time.	Вре́мя есть.		tatoeba:11269191
+w:или	word	2073	Or who?	И́ли кто?		tatoeba:13791024
+w:нам	word	2074	Is it for us?	Э́то нам?		tatoeba:11229890
+w:сейчас	word	2075	I'll be back in a moment.	Я сейча́с.		tatoeba:4456753
+w:где	word	2076	Where am I?	Где я?		tatoeba:1677353
+w:ничего	word	2077	Never mind!	Да ничего́!		tatoeba:5894071
+w:сделать	word	2078	Do it yourself.	Сде́лай сам.		tatoeba:5802539
+w:ладный	word	2079	Oh, OK.	О, ла́дно.		tatoeba:9478146
+w:до	word	2080	Bottoms up!	До дна!		tatoeba:2675190
+w:потому	word	2081	Because it is there.	Потому́ что он есть.		tatoeba:4609362
+w:теперь	word	2082	And now?	А тепе́рь?		tatoeba:610870
+w:какой	word	2083	What is he like?	Како́й он?		tatoeba:600939
+w:раз	word	2084	Once again.	Ещё раз.		tatoeba:549911
+w:друг	word	2085	I'm a friend.	Я друг.		tatoeba:5296287
+w:её	word	2086	genetive of "she"	её		openrussian
+w:идти	word	2087	I was walking.	Я шла.		tatoeba:2795657
+w:год	word	2088	She is 100 years old.	Ей сто лет.		tatoeba:3434896
+w:ему	word	2089	He's three.	Ему́ три.		tatoeba:8675597
+w:жизнь	word	2090	How's life?	Жизнь как?		tatoeba:402745
+w:надо	word	2091	Boy!	На́до же!		tatoeba:3515074
+w:самый	word	2092	It's perfect.	В са́мый раз.		tatoeba:3796540
+w:ли	word	2093	Since when?	Давно́ ли?		tatoeba:10355579
+w:ещё	word	2094	still	ещё		openrussian
+w:найти	word	2095	Find it.	Найди́ её.		tatoeba:13319613
+w:даже	word	2096	Really?	Да́же так?		tatoeba:11030367
+w:пойти	word	2097	I'm going to go.	Я пойду́.		tatoeba:5446
+w:себя	word	2098	Pull!	На себя́!		tatoeba:2800564
+w:помочь	word	2099	I helped.	Я помо́г.		tatoeba:6014386
+w:другой	word	2100	I'm different.	Я друга́я.		tatoeba:5957733
+w:тоже	word	2101	So am I!	Я то́же!		tatoeba:2437983
+w:любить	word	2102	Love her.	Люби́ её.		tatoeba:10137785
+w:что-то	word	2103	something	что́-то		openrussian
+w:никогда	word	2104	You would never.	Вы бы никогда́.		tatoeba:12004385
+w:эй	word	2105	Hey, you there!	Эй ты!		tatoeba:660803
+w:парень	word	2106	I'm a guy.	Я па́рень.		tatoeba:580627
+w:понимать	word	2107	I'm catching on.	Я понима́ю.		tatoeba:3461124
+w:тогда	word	2108	Then, how?	Тогда́ как?		tatoeba:5622212
+w:конечный	word	2109	But of course!	Ну коне́чно!		tatoeba:4891768
+w:ни	word	2110	Break a leg.	Ни пу́ха!		tatoeba:4226574
+w:тут	word	2111	I'm here.	Я тут.		tatoeba:2501403
+w:быль	word	2112	Everyone was there.	Бы́ли все.		tatoeba:5558566
+w:том	word	2113	I'm Tom.	Я Том.		tatoeba:3300363
+w:об	word	2114	Is that what you have in mind?	Вы об э́том?		tatoeba:8268622
+w:работа	word	2115	More work?	Ещё рабо́та?		tatoeba:7422089
+w:место	word	2116	There's room.	Ме́сто есть.		tatoeba:5105593
+w:смотреть	word	2117	I'm looking.	Я смотрю́.		tatoeba:13574573
+w:простить	word	2118	Forgive them.	Прости́ их.		tatoeba:8265302
+w:отец	word	2119	I'm a father.	Я оте́ц.		tatoeba:5957659
+w:взять	word	2120	I'll get it.	Я возьму́.		tatoeba:3257117
+w:работать	word	2121	I'm working!	Я рабо́таю!		tatoeba:6045617
+w:иметь	word	2122	What do we have?	Что мы име́ем?		tatoeba:5240593
+w:убить	word	2123	Kill her!	Убе́й её!		tatoeba:13538939
+w:сегодня	word	2124	Not today.	Не сего́дня.		tatoeba:8747540
+w:стоять	word	2125	Don't stand.	Не стой.		tatoeba:5888037
+w:один	word	2126	I'm alone.	Я оди́н.		tatoeba:2606153
+w:двух	word	2127	Yes, two.	Да, два.		tatoeba:2806852
+w:значить	word	2128	What's in a name?	Что зна́чит и́мя?		tatoeba:13853170
+w:порядок	word	2129	Am I all right?	Я в поря́дке?		tatoeba:13366778
+w:стать	word	2130	I have become poor.	Я стал бе́ден.		tatoeba:12760116
+w:слышать	word	2131	I heard.	Я слы́шал.		tatoeba:4549376
+w:сюда	word	2132	Give it to me.	Дай сюда́.		tatoeba:8108178
+w:сам	word	2133	Go by yourself!	Иди́ сам!		tatoeba:2749146
+w:всегда	word	2134	It's always like that.	Так всегда́.		tatoeba:13186094
+w:вернуться	word	2135	I'll come back.	Я верну́сь.		tatoeba:623337
+w:можно	word	2136	May I sit down?	Мо́жно я ся́ду?		tatoeba:12463628
+w:ей	word	2137	That's for her.	Э́то ей.		tatoeba:5221576
+w:понять	word	2138	I got it.	Я по́нял.		tatoeba:576526
+w:мистер	word	2139	He's Mr. Jones.	Э́то ми́стер Джонс.		tatoeba:2630037
+w:без	word	2140	No hard feelings!	Без оби́д!		tatoeba:3763072
+w:дать	word	2141	Let me do it.	Дай я.		tatoeba:5297838
+w:слушать	word	2142	I'm listening.	Я слу́шаю.		tatoeba:2765749
+w:первый	word	2143	Am I first?	Я пе́рвый?		tatoeba:5063991
+w:собираться	word	2144	I was going out.	Я собира́лся вы́йти.		tatoeba:13272087
+w:посол	word	2145	I am an ambassador.	Я посо́л.		tatoeba:7910255
+w:прийти	word	2146	I'm coming.	Я приду́.		tatoeba:2659377
+w:деньги	word	2147	There's no money.	Де́нег нет.		tatoeba:3680207
+w:нравиться	word	2148	They like it.	Им нра́вится.		tatoeba:12233315
+w:чего	word	2149	What are you doing?	Ты чего́?		tatoeba:8293294
+w:ребёнок	word	2150	Are you children?	Вы де́ти?		tatoeba:11953915
+w:много	word	2151	There's lots of food.	Еды́ мно́го.		tatoeba:7917996
+w:просить	word	2152	Please!	Я вас прошу́!		tatoeba:13174840
+w:рука	word	2153	How's your arm?	Как рука́?		tatoeba:5793972
+w:случиться	word	2154	Will that happen?	Э́то случи́тся?		tatoeba:5661175
+w:остаться	word	2155	I stayed.	Я оста́лся.		tatoeba:4556731
+w:ночь	word	2156	It is still night.	Ещё ночь.		tatoeba:11176631
+w:плохой	word	2157	Are things bad?	Всё пло́хо?		tatoeba:11478296
+w:отличный	word	2158	Oh, perfect!	О, отли́чно!		tatoeba:12389929
+w:возможный	word	2159	Peace is possible.	Мир возмо́жен.		tatoeba:12291673
+w:пытаться	word	2160	I try.	Я пыта́юсь.		tatoeba:2595282
+w:получить	word	2161	I'll get them.	Я получу́ их.		tatoeba:2606842
+w:сэр	word	2162	Thank you, sir.	Спаси́бо, сэр.		tatoeba:10119018
+w:смочь	word	2163	Did you get any sleep?	Вы смогли́ поспа́ть?		tatoeba:13592518
+w:каждый	word	2164	Love everyone.	Люби́ ка́ждого.		tatoeba:9478151
+w:уверенный	word	2165	I am sure.	Я уве́рен.		tatoeba:399177
+w:боже	word	2166	Oh my God!	О бо́же!		tatoeba:3311250
+w:пот	word	2167	Wipe the sweat from your brow.	Вы́три пот со лба.		tatoeba:1554183
+w:похожий	word	2168	They're similar.	Они́ похо́жи.		tatoeba:4729878
+w:ведь	word	2169	I'm right, aren't I?	Я ведь прав?		tatoeba:5213404
+w:казаться	word	2170	You're imagining it.	Вам ка́жется.		tatoeba:13555859
+w:новый	word	2171	It's new.	Он но́вый.		tatoeba:5897917
+w:машина	word	2172	By car!	На маши́не!		tatoeba:7020908
+w:рассказать	word	2173	Come on, tell me!	Ну расскажи́!		tatoeba:7163141
+w:через	word	2174	I walked through the woods.	Я шёл че́рез лес.		tatoeba:13391143
+w:проблема	word	2175	No prob.	Не пробле́ма.		tatoeba:10478260
+w:им	word	2176	That's for them.	Э́то им.		tatoeba:5221581
+w:женщина	word	2177	I am a woman.	Я же́нщина.		tatoeba:740238
+w:немного	word	2178	There are not many.	Их немно́го.		tatoeba:10294115
+w:слишком	word	2179	Is it too spicy?	Сли́шком о́строе?		tatoeba:13391083
+w:посмотреть	word	2180	I'll look into it.	Я посмотрю́.		tatoeba:3514469
+w:последний	word	2181	Am I the last?	Я после́дняя?		tatoeba:9180271
+w:пора	word	2182	Still?	До сих пор?		tatoeba:8879716
+w:зачем	word	2183	Why so?	Э́то зачем?		tatoeba:10923512
+w:точный	word	2184	He's precise.	Он то́чен.		tatoeba:12170953
+w:доктор	word	2185	I'm the doctor.	Я до́ктор.		tatoeba:4408247
+w:оставить	word	2186	Leave them.	Оста́вь их.		tatoeba:6684811
+w:час	word	2187	I walked for an hour.	Я шёл час.		tatoeba:6404827
+w:извинить	word	2188	Sorry, what?	Извини́, что?		tatoeba:12362266
+w:верить	word	2189	I don't buy that.	Не ве́рю.		tatoeba:3296716
+w:право	word	2190	I'm right.	Я прав.		tatoeba:801042
+w:помнить	word	2191	I remember.	Я по́мню.		tatoeba:4215089
+w:под	word	2192	I'm high.	Я под ка́йфом.		tatoeba:5927457
+w:назад	word	2193	Go backward.	Иди́ наза́д.		tatoeba:12382025
+w:мир	word	2194	The world is small.	Мир мал.		tatoeba:1506056
+w:из-за	word	2195	because of	из-за		openrussian
+w:ждать	word	2196	I'm waiting.	Я жду.		tatoeba:2501409
+w:вместе	word	2197	Are we together?	Мы вме́сте?		tatoeba:11688180
+w:куда	word	2198	Where are you going?	Куда́ вы?		tatoeba:13578912
+w:слово	word	2199	This is a word.	Э́то сло́во.		tatoeba:10251484
+w:умереть	word	2200	Am I dead?	Я у́мер?		tatoeba:7921596
+w:никто	word	2201	I am a nobody.	Я никто́.		tatoeba:5099197
+w:чувствовать	word	2202	Don't you feel it?	Вы не чу́вствуете?		tatoeba:5595958
+w:уйти	word	2203	I'll leave.	Я уйду́.		tatoeba:5890796
+w:вопрос	word	2204	Any other questions?	Ещё вопро́сы?		tatoeba:11781592
+w:поэтому	word	2205	That isn't why.	Не поэ́тому.		tatoeba:10009166
+w:прямой	word	2206	I'm direct.	Я прямо́й.		tatoeba:5927527
+w:сколько	word	2207	How old is she?	Ско́лько ей?		tatoeba:5875092
+w:снова	word	2208	You again?	Сно́ва вы?		tatoeba:9988762
+w:выйти	word	2209	I left.	Я вы́шла.		tatoeba:4990249
+w:черта	word	2210	Tomato, tomato.	Оди́н чёрт.		tatoeba:5394947
+w:тема	word	2211	All the more so.	Тем па́че.		tatoeba:2829921
+w:скорый	word	2212	I will be back soon.	Я ско́ро.		tatoeba:4234902
+w:узнать	word	2213	He'll know.	Он узна́ет.		tatoeba:6616393
+w:сын	word	2214	My son!	Сын мой!		tatoeba:6330198
+w:мать	word	2215	I'm a mother.	Я мать.		tatoeba:6998753
+w:минута	word	2216	Got a minute?	Есть мину́та?		tatoeba:12139862
+w:забыть	word	2217	I forgot it.	Я забы́л.		tatoeba:473280
+w:жить	word	2218	Live with us.	Живи́ у нас.		tatoeba:7244927
+w:вещь	word	2219	Here are their things.	Вот их ве́щи.		tatoeba:9171180
+w:быстрый	word	2220	I'll be quick.	Я бы́стро.		tatoeba:2554185
+w:позволить	word	2221	May I?	Вы позво́лите?		tatoeba:2940891
+w:кто-то	word	2222	somebody	кто́-то		openrussian
+w:семья	word	2223	We are a family.	Мы семья́.		tatoeba:6622770
+w:домыть	word	2224	I'm going home.	Я домо́й.		tatoeba:3294152
+w:позвонить	word	2225	I'll call.	Я позвоню́.		tatoeba:4678893
+w:вечер	word	2226	It was evening.	Был ве́чер.		tatoeba:6362598
+w:девушка	word	2227	I am a girl.	Я де́вушка.		tatoeba:5365771
+w:решить	word	2228	I'll decide.	Я решу́.		tatoeba:5499160
+w:конец	word	2229	He is done for.	Ему́ коне́ц.		tatoeba:13874446
+w:никакой	word	2230	No dogs!	Никаки́х соба́к!		tatoeba:7021033
+w:жена	word	2231	What about your wife?	А жена́?		tatoeba:13784318
+w:искать	word	2232	I'm looking.	Я ищу́.		tatoeba:4650773
+w:важный	word	2233	I'm important.	Я важна́.		tatoeba:2747158
+w:выглядеть	word	2234	How do I look?	Как я вы́гляжу?		tatoeba:2004905
+w:надеяться	word	2235	I hope.	Я наде́юсь.		tatoeba:6760318
+w:вид	word	2236	The view is lovely.	Вид прекра́сен.		tatoeba:13391589
+w:подождать	word	2237	I will wait.	Я подожду́.		tatoeba:1182446
+w:неделя	word	2238	Give me a week.	Дай мне неде́лю.		tatoeba:5769592
+w:происходить	word	2239	It's happening.	Э́то происходи́т.		tatoeba:11835088
+w:великий	word	2240	All the more so.	Тем бо́лее.		tatoeba:2806260
+w:разве	word	2241	Aren't these mine?	Э́то ра́зве не мои́?		tatoeba:14084982
+w:голова	word	2242	How's your headache?	Как голова́?		tatoeba:11017267
+w:лишь	word	2243	They're only rumours.	Э́то лишь слу́хи.		tatoeba:9788305
+w:рада	word	2244	I'm glad.	Я рад.		tatoeba:2501393
+w:ага	word	2245	cane toad	а́га		openrussian
+w:бояться	word	2246	I am afraid.	Я бою́сь.		tatoeba:3572512
+w:держать	word	2247	Keep this.	Держи́ э́то.		tatoeba:4930741
+w:послушать	word	2248	I will listen.	Я послу́шаю.		tatoeba:2606832
+w:что-нибудь	word	2249	anything	что́-нибудь		openrussian
+w:случай	word	2250	No way!	Ни в ко́ем слу́чае.		tatoeba:2767643
+w:добрый	word	2251	Tom is kind.	Том добр.		tatoeba:5154402
+w:играть	word	2252	I am playing.	Я игра́ю.		tatoeba:7821841
+w:прекрасный	word	2253	The view is lovely.	Вид прекра́сен.		tatoeba:13391589
+w:бог	word	2254	I'm God.	Я Бог.		tatoeba:10624811
+w:подумать	word	2255	We'll think it over.	Мы поду́маем.		tatoeba:11639821
+w:считать	word	2256	I'm counting the stars.	Я счита́ю звёзды.		tatoeba:13791745
+w:звать	word	2257	I called them.	Я их звал.		tatoeba:5207157
+w:пара	word	2258	It's steam.	Э́то пар.		tatoeba:13475500
+w:тереть	word	2259	He's three.	Ему́ три.		tatoeba:8675597
+w:верный	word	2260	I'm faithful.	Я ве́рная.		tatoeba:5948560
+w:совсем	word	2261	Not really.	Не совсе́м.		tatoeba:1006236
+w:смерть	word	2262	I am Death.	Я смерть.		tatoeba:5253666
+w:заниматься	word	2263	I was studying.	Я занима́лся.		tatoeba:5206825
+w:сильный	word	2264	I'm stronger.	Я сильне́е.		tatoeba:6689648
+w:глаз	word	2265	This is an eye.	Э́то глаз.		tatoeba:2394148
+w:маленький	word	2266	The shoes are too small.	Ту́фли малы́.		tatoeba:13936460
+w:увидеть	word	2267	I saw.	Я уви́дел.		tatoeba:9477983
+w:ж	word	2268	Well?	Что ж?		tatoeba:8881970
+w:несколько	word	2269	There are several entrances.	Вхо́дов не́сколько.		tatoeba:11769248
+w:показать	word	2270	Come let me show you.	Иди́ покажу́.		tatoeba:13242811
+w:про	word	2271	Are you talking about us?	Ты про нас?		tatoeba:10950904
+w:ребята	word	2272	Hey guys!	Приве́т, ребя́та!		tatoeba:6760159
+w:смог	word	2273	I succeeded!	Я смог!		tatoeba:7422086
+w:спать	word	2274	I was sleeping.	Я спал.		tatoeba:2558912
+w:дорога	word	2275	I know the way.	Доро́гу я зна́ю.		tatoeba:7256356
+w:помощь	word	2276	Help!	На по́мощь!		tatoeba:2052462
+w:жалить	word	2277	What a pity!	Как жаль!		tatoeba:582106
+w:туда	word	2278	Go there.	Иди́ туда́.		tatoeba:3374347
+w:действительный	word	2279	Is it really him?	Э́то действи́тельно он?		tatoeba:14024628
+w:любой	word	2280	Either is acceptable.	Любо́е годи́тся.		tatoeba:13999465
+w:завтра	word	2281	What about tomorrow?	А за́втра?		tatoeba:13473498
+w:мужчина	word	2282	I am a man.	Я мужчи́на.		tatoeba:445652
+w:старый	word	2283	I am old.	Я стар.		tatoeba:2468234
+w:оно	word	2284	Whose is it?	Оно́ чьё?		tatoeba:13919106
+w:полиция	word	2285	I'm at the police station.	Я в поли́ции.		tatoeba:6155282
+w:хватить	word	2286	I've had my fill.	Мне хва́тит.		tatoeba:6640890
+w:перед	word	2287	Before eating?	Пе́ред едо́й?		tatoeba:11112671
+w:отсюда	word	2288	We're from here.	Мы отсю́да.		tatoeba:3746330
+w:сторона	word	2289	Step aside.	В сто́рону.		tatoeba:426521
+w:спросить	word	2290	I'll ask.	Я спрошу́.		tatoeba:5986541
+w:господин	word	2291	I know the gentleman.	Я зна́ю господи́на.		tatoeba:5854864
+w:единственный	word	2292	You are unique.	Вы еди́нственная.		tatoeba:10930854
+w:история	word	2293	That's all she wrote.	Коне́ц исто́рии.		tatoeba:4657708
+w:нормальный	word	2294	I'm normal.	Я норма́льная.		tatoeba:2758564
+w:готовый	word	2295	Am I ready?	Я гото́ва?		tatoeba:4593325
+w:ранний	word	2296	He used to drink.	Он ра́ньше пил.		tatoeba:10177061
+w:месяц	word	2297	It's been a month.	Прошёл ме́сяц.		tatoeba:7913041
+w:использовать	word	2298	Use them.	Испо́льзуй их.		tatoeba:11771788
+w:ехать	word	2299	We are coming.	Мы е́дем.		tatoeba:3119595
+w:часть	word	2300	They're part of us.	Они́ часть нас.		tatoeba:8165032
+w:начать	word	2301	I'm going to start.	Я начну́.		tatoeba:4586206
+w:против	word	2302	I oppose it.	Я про́тив.		tatoeba:3007497
+w:пройти	word	2303	Everything's gone.	Всё прошло́.		tatoeba:5558578
+w:дверь	word	2304	Where's the door?	Где дверь?		tatoeba:3253800
+w:кое-что	word	2305	something	кое-что́		openrussian
+w:встречаться	word	2306	We're dating.	Мы встреча́емся.		tatoeba:4775793
+w:лицо	word	2307	Dry off your face.	Вы́три лицо́.		tatoeba:6359193
+w:долгий	word	2308	It takes a long time.	Э́то до́лго.		tatoeba:12425746
+w:уходить	word	2309	I'm leaving.	Я ухожу́.		tatoeba:468802
+w:странный	word	2310	Am I weird?	Я стра́нная?		tatoeba:12273856
+w:чём	word	2311	Prepositional of 'что'	чём		openrussian
+w:любовь	word	2312	My love!	Любо́вь моя́!		tatoeba:13483784
+w:потерять	word	2313	Keep this.	Не потеря́й.		tatoeba:3265801
+w:переть	word	2314	What has that to do with me?	А я при чём?		tatoeba:5456144
+w:сидеть	word	2315	I'm sitting.	Я сижу́.		tatoeba:13086833
+w:приехать	word	2316	I arrived.	Я прие́хал.		tatoeba:4461126
+w:комната	word	2317	There's a room.	Есть ко́мната.		tatoeba:13797247
+w:вообще	word	2318	Actually, yes.	Вообще́-то, да.		tatoeba:6758228
+w:убийство	word	2319	It's murder.	Э́то уби́йство.		tatoeba:8304281
+w:ходить	word	2320	I walk.	Я хожу́.		tatoeba:6891288
+w:нельзя	word	2321	No, you may not.	Нет, нельзя́.		tatoeba:2109570
+w:наверное	word	2322	Probably not.	Да нет наве́рное!		tatoeba:4700241
+w:начало	word	2323	Let's go back to the beginning.	Вернёмся к нача́лу.		tatoeba:7094772
+w:ясный	word	2324	It's clear.	Э́то я́сно.		tatoeba:5879767
+w:кровь	word	2325	Is that blood?	Э́то кровь?		tatoeba:4627840
+w:бросить	word	2326	I'll quit.	Я бро́шу.		tatoeba:4678952
+w:ради	word	2327	For God's sake!	Ра́ди бо́га!		tatoeba:2943500
+w:равный	word	2328	All are equal.	Все равны́.		tatoeba:12838551
+w:смысл	word	2329	What do you mean?	В смы́сле?		tatoeba:5169649
+w:игра	word	2330	How was the game?	Как игра́?		tatoeba:5153507
+w:счастливый	word	2331	I am happy.	Я сча́стлив.		tatoeba:991495
+w:номер	word	2332	There's a room.	Есть но́мер.		tatoeba:13797264
+w:сила	word	2333	I'm exhausted.	Я без сил.		tatoeba:5957695
+w:ужасный	word	2334	I'm horrible.	Я ужа́сна.		tatoeba:5948566
+w:ко	word	2335	Come!	Ко мне!		tatoeba:7020927
+w:живой	word	2336	I'm alive.	Я жив.		tatoeba:5927493
+w:купить	word	2337	Buy it!	Купи́ её.		tatoeba:6738899
+w:хотя	word	2338	At least you slept.	Ты хотя́ бы спал.		tatoeba:2964452
+w:никой	word	2339	There's no one here.	Здесь нико́го.		tatoeba:3683586
+w:тело	word	2340	Burn the body.	Сожги́ те́ло.		tatoeba:4477619
+w:идея	word	2341	Do you have an idea?	Есть иде́я?		tatoeba:13690569
+w:план	word	2342	Here's the plan.	Вот план.		tatoeba:3290314
+w:откуда	word	2343	Where am I from?	Отку́да я?		tatoeba:1006240
+w:путь	word	2344	I'm on my way.	Я в пути́.		tatoeba:2894814
+w:полный	word	2345	You're overweight.	Ты по́лный.		tatoeba:4555149
+w:муж	word	2346	How is your husband?	Как муж?		tatoeba:4790956
+w:поехать	word	2347	I'm going to go.	Я пое́ду.		tatoeba:5895318
+w:телефон	word	2348	Speaking.	У телефо́на.		tatoeba:1250355
+w:сердце	word	2349	The heart beats.	Се́рдце бьётся.		tatoeba:12194361
+w:момент	word	2350	Seize the moment.	Лови́ моме́нт.		tatoeba:636023
+w:сестра	word	2351	Are you sisters?	Вы сёстры?		tatoeba:3947222
+w:правильный	word	2352	How is it correct?	Как пра́вильно?		tatoeba:9152344
+w:девочка	word	2353	I am a girl.	Я де́вочка.		tatoeba:5365772
+w:принять	word	2354	Take a shower.	Прими́ душ.		tatoeba:3784779
+w:над	word	2355	Don't laugh at that.	Не сме́йся над э́тим.		tatoeba:14006895
+w:чёрт	word	2356	devil	чёрт		openrussian
+w:мисс	word	2357	This is Miss Curtis.	Э́то мисс Кёртис.		tatoeba:4617505
+w:будто	word	2358	He seems to be asleep.	Он как бу́дто усну́л.		tatoeba:14102554
+w:обычный	word	2359	He's normal.	Он обы́чный.		tatoeba:8669500
+w:дочь	word	2360	How is your daughter?	Как дочь?		tatoeba:5496047
+w:звонить	word	2361	I phoned.	Я звони́л.		tatoeba:2795609
+w:здоровый	word	2362	I'm healthy.	Я здоро́в.		tatoeba:1066033
+w:между	word	2363	Read between the lines.	Чита́й ме́жду строк.		tatoeba:5816210
+w:почесть	word	2364	It's almost over.	Почти́ всё.		tatoeba:12473027
+w:следующий	word	2365	Am I next?	Я сле́дующая?		tatoeba:12012379
+w:мальчик	word	2366	I am a boy.	Я ма́льчик.		tatoeba:575018
+w:проверить	word	2367	I'll look into it.	Я прове́рю.		tatoeba:3514468
+w:произойти	word	2368	Did this happen?	Э́то произошло́?		tatoeba:8620163
+w:продолжать	word	2369	Tom continued.	Том продолжа́л.		tatoeba:6333274
+w:причина	word	2370	There are many reasons.	Причи́н мно́го.		tatoeba:8405037
+w:закончить	word	2371	I'm finished.	Я зако́нчил.		tatoeba:2285484
+w:достаточный	word	2372	Get enough sleep.	Спи доста́точно.		tatoeba:12237223
+w:милый	word	2373	So cute!	Так ми́ло!		tatoeba:9478284
+w:земля	word	2374	Love the earth.	Люби́ Зе́млю.		tatoeba:4540775
+w:отношение	word	2375	I'm committed.	Я в отноше́ниях.		tatoeba:10363316
+w:красивый	word	2376	You are beautiful.	Ты краси́ва.		tatoeba:4921025
+w:ряд	word	2377	I'm nearby.	Я ря́дом.		tatoeba:5324119
+w:дорогой	word	2378	Is it expensive?	Оно́ дорого́е?		tatoeba:9291553
+w:весить	word	2379	I'm all yours.	Я весь твой.		tatoeba:5957747
+w:нога	word	2380	Ow, my leg!	Ай, нога́!		tatoeba:12951655
+w:хоть	word	2381	Did you get any sleep?	Ты хоть поспа́л?		tatoeba:8590583
+w:открыть	word	2382	I opened.	Я откры́л.		tatoeba:6162831
+w:интересный	word	2383	Not interested?	Не интере́сно?		tatoeba:8632834
+w:попробовать	word	2384	I will give it a try.	Я попро́бую.		tatoeba:618616
+w:здравствовать	word	2385	Hello, world!	Здра́вствуй, мир!		tatoeba:398748
+w:встреча	word	2386	So long.	До встре́чи.		tatoeba:7844133
+w:господи	word	2387	Oh my God!	О го́споди!		tatoeba:2573382
+w:прийтись	word	2388	She had to wait.	Ей пришло́сь ждать.		tatoeba:8650624
+w:отдать	word	2389	Give me that! It's mine!	Отда́й! Моё!		tatoeba:12987998
+w:пить	word	2390	I drink.	Я пью.		tatoeba:4853761
+w:принести	word	2391	Bring the banana.	Принеси́ бана́н.		tatoeba:13960885
+w:гот	word	2392	he is a goth	Он настоя́щий гот		model
+w:вернуть	word	2393	I'll give it back.	Я её верну́.		tatoeba:5607596
+w:шанс	word	2394	There's a chance.	Шанс есть.		tatoeba:8191608
+w:называть	word	2395	What do people call you?	Как вас называ́ют?		tatoeba:13542368
+w:обещать	word	2396	I promise!	Я обеща́ю!		tatoeba:5313863
+w:дальний	word	2397	Keep searching.	Ищи́ да́льше.		tatoeba:8041722
+w:пусть	word	2398	Let them sleep.	Пусть спят.		tatoeba:4483820
+w:волноваться	word	2399	I'm worried.	Я волну́юсь.		tatoeba:2501413
+w:многие	word	2400	Many people left.	Мно́гие ушли́.		tatoeba:5664494
+w:пять	word	2401	She's five.	Ей пять.		tatoeba:2764366
+w:свет	word	2402	The power's back.	Свет да́ли.		tatoeba:6852588
+w:команда	word	2403	We're a team.	Мы кома́нда.		tatoeba:11144709
+w:настоящий	word	2404	These are real.	Э́ти настоя́щие.		tatoeba:3013635
+w:заставить	word	2405	Force yourself!	Заста́вь себя́!		tatoeba:6760196
+w:следовать	word	2406	Follow her.	Сле́дуй за ней.		tatoeba:11695018
+w:поговорить	word	2407	I'll talk.	Я поговорю́.		tatoeba:4226699
+w:миссис	word	2408	Mrs. Smith is an elderly lady.	Ми́ссис Смит пожила́я же́нщина.		tatoeba:467148
+w:иногда	word	2409	Yes, sometimes.	Да, иногда́.		tatoeba:1451171
+w:приятный	word	2410	That feels good.	Так прия́тно.		tatoeba:9820040
+w:попасть	word	2411	Have I dialed the right number?	Я туда́ попа́л?		tatoeba:13307476
+w:вроде	word	2412	That's about all.	Вро́де всё.		tatoeba:14089106
+w:родитель	word	2413	I'm at my parents'.	Я у роди́телей.		tatoeba:6600607
+w:забрать	word	2414	Take that back.	Забери́ э́то!		tatoeba:2765197
+w:капитан	word	2415	I'm the captain.	Я капита́н.		tatoeba:4906256
+w:новость	word	2416	Do you have any news?	Но́вости есть?		tatoeba:5478679
+w:больной	word	2417	I am sick.	Я бо́лен.		tatoeba:1109406
+w:писать	word	2418	I'm writing.	Я пишу́.		tatoeba:11224005
+w:провести	word	2419	How did you spend your day?	Как провели́ день?		tatoeba:4267801
+w:прекратить	word	2420	I'll quit.	Я прекращу́.		tatoeba:3360809
+w:перестать	word	2421	I'll stop.	Я переста́ну.		tatoeba:5894248
+w:читать	word	2422	I was reading.	Я чита́л.		tatoeba:2522031
+w:уехать	word	2423	I'll leave.	Я уе́ду.		tatoeba:5066472
+w:спокойный	word	2424	I am calm.	Я споко́ен.		tatoeba:2241220
+w:ответить	word	2425	Answer her.	Отве́ть ей.		tatoeba:8265111
+w:вчера	word	2426	He drank yesterday.	Он вчера́ пил.		tatoeba:14077666
+w:книга	word	2427	Is this a book?	Э́то кни́га?		tatoeba:13865084
+w:нашить	word	2428	Our cat is missing.	Наше́й ко́шки нет.		tatoeba:4593999
+w:ненавидеть	word	2429	I hate it.	Ненави́жу её.		tatoeba:5131032
+w:оружие	word	2430	To arms!	К ору́жию!		tatoeba:579133
+w:ум	word	2431	Are you crazy?	С ума́ сошли́?		tatoeba:5511652
+w:остальное	word	2432	How are the others?	Как остальны́е?		tatoeba:2611265
+w:довольный	word	2433	I'm satisfied.	Я дово́лен.		tatoeba:659989
+w:оказаться	word	2434	My guess was right.	Я оказа́лся прав.		tatoeba:8063102
+w:милая	word	2435	Am I cute?	Я ми́лая?		tatoeba:8044180
+w:кроме	word	2436	No kidding!?	Кро́ме шу́ток?!		tatoeba:2005586
+w:честный	word	2437	I'm being honest.	Я честна́.		tatoeba:2608734
+w:личный	word	2438	She came in person.	Она́ пришла́ ли́чно.		tatoeba:10836951
+w:душа	word	2439	Where are the showers?	Где душ?		tatoeba:1866908
+w:внимание	word	2440	Attention, please!	Всем внима́ние!		tatoeba:2460777
+w:спасти	word	2441	Save her.	Спаси́ её.		tatoeba:8016450
+w:поверить	word	2442	Believe me.	Пове́рь мне!		tatoeba:5058862
+w:вино	word	2443	It's wine.	Э́то вино́.		tatoeba:7863435
+w:компания	word	2444	You're in!	Ты в компа́нии!		tatoeba:7920096
+w:свидание	word	2445	Goodbye.	До свида́ния.		tatoeba:2531419
+w:чувство	word	2446	I have no feelings.	У меня́ нет чувств.		tatoeba:4930939
+w:приходить	word	2447	Don't come.	Не приходи́.		tatoeba:1944770
+w:война	word	2448	No to war!	Нет войне́!		tatoeba:10713357
+w:захотеть	word	2449	I'm going to get hungry.	Я захочу́ есть.		tatoeba:2528317
+w:давно	word	2450	Since when?	Давно́ ли?		tatoeba:10355579
+w:жертва	word	2451	I'm a victim.	Я же́ртва.		tatoeba:11982190
+w:есть	word	2452	I eat.	Я ем.		tatoeba:658470
+w:убийца	word	2453	I'm the killer.	Уби́йца я.		tatoeba:5788153
+w:выбор	word	2454	There is no choice.	Вы́бора нет.		tatoeba:3096517
+w:также	word	2455	It's the same here.	Здесь та́кже.		tatoeba:5461702
+w:согласный	word	2456	I agree.	Я согла́сна.		tatoeba:469798
+w:опять	word	2457	You again?	Опя́ть Вы?		tatoeba:2354431
+w:вообще-то	word	2458	actually	вообще́-то		openrussian
+w:разговаривать	word	2459	I talked.	Я разгова́ривал.		tatoeba:6760226
+w:еда	word	2460	I am food.	Я еда́.		tatoeba:5969745
+w:начинать	word	2461	I'm starting.	Я начина́ю.		tatoeba:7124149
+w:крутой	word	2462	I'm cool.	Я крут.		tatoeba:2698098
+w:остановить	word	2463	Stop them!	Останови́ их!		tatoeba:6576860
+w:вечеринка	word	2464	How was the party?	Как вечери́нка?		tatoeba:5605469
+w:сначала	word	2465	You're first.	Снача́ла вы.		tatoeba:5879754
+w:получиться	word	2466	It succeeded!	Всё получи́лось!		tatoeba:9490257
+w:секунда	word	2467	I'll be back in a second.	Я на секу́нду.		tatoeba:5762338
+w:дама	word	2468	I'll give that to her.	Я ей её дам.		tatoeba:6591778
+w:собственный	word	2469	Do you have your own house?	У вас со́бственный дом?		tatoeba:9230353
+w:тип	word	2470	You're my type.	Вы мой тип.		tatoeba:583754
+w:улица	word	2471	We are outside.	Мы на у́лице.		tatoeba:13466911
+w:близкий	word	2472	It's close.	Он бли́зко.		tatoeba:5892289
+w:находиться	word	2473	Where are they located?	Где они́ нахо́дятся?		tatoeba:11006177
+w:связь	word	2474	Communications are down.	Свя́зи нет.		tatoeba:1603423
+w:прошлое	word	2475	Forget the past.	Забу́дь про́шлое.		tatoeba:13889578
+w:фильм	word	2476	How was the movie?	Как фильм?		tatoeba:3801255
+w:сразу	word	2477	We returned immediately.	Мы сра́зу верну́лись.		tatoeba:13906970
+w:страна	word	2478	What a country!	Что за страна́!		tatoeba:3089729
+w:тюрьма	word	2479	I'm in jail.	Я в тюрьме́.		tatoeba:2611148
+w:понравиться	word	2480	They'll be pleased.	Им понра́вится.		tatoeba:14114179
+w:бывать	word	2481	Yeah, it happens.	Да, быва́ет.		tatoeba:13825093
+w:бежать	word	2482	Don't run.	Не беги́.		tatoeba:2991714
+w:решение	word	2483	There is no solution.	Реше́ния нет.		tatoeba:8159490
+w:выбрать	word	2484	I've decided.	Я вы́брал.		tatoeba:2501419
+w:агент	word	2485	I'm an agent.	Я аге́нт.		tatoeba:3388035
+w:справиться	word	2486	I can do it.	Я спра́влюсь.		tatoeba:1738749
+w:тысяча	word	2487	Is one thousand yen enough?	Ты́сячи ие́н хва́тит?		tatoeba:3681523
+w:суд	word	2488	There was a trial.	Был суд.		tatoeba:11577987
+w:полагать	word	2489	I suppose so.	Полага́ю, что да.		tatoeba:10546541
+w:особенный	word	2490	I'm special.	Я осо́бенный.		tatoeba:5887898
+w:появиться	word	2491	He'll show up.	Он поя́вится.		tatoeba:13638792
+w:ком	word	2492	Whom are you speaking of?	О ком ты?		tatoeba:2814688
+w:способ	word	2493	I'll find a way.	Я найду́ спо́соб.		tatoeba:5696842
+w:объяснить	word	2494	I'll explain.	Я объясню́.		tatoeba:4586198
+w:остановиться	word	2495	I stopped.	Я останови́лся.		tatoeba:6006603
+w:группа	word	2496	Which group are you in?	В како́й вы гру́ппе?		tatoeba:13152545
+w:выходить	word	2497	go out	выходи́ть		openrussian
+w:ох	word	2498	Oh, that's silly.	Ох, э́то глу́по.		tatoeba:3710040
+w:снять	word	2499	Take it off.	Сними́ её.		tatoeba:8449863
+w:известный	word	2500	I'm famous.	Я изве́стна.		tatoeba:5927530
+w:кто-нибудь	word	2501	somebody	кто́-нибудь		openrussian
+w:попросить	word	2502	Ask them.	Попроси́ их.		tatoeba:3993600
+w:представить	word	2503	We were introduced.	Нас предста́вили.		tatoeba:2589081
+w:отпустить	word	2504	Let her leave.	Отпусти́ её.		tatoeba:5378442
+w:ответ	word	2505	Here's the answer.	Вот отве́т.		tatoeba:5594015
+w:отправить	word	2506	Send me.	Отпра́вь меня́.		tatoeba:13289438
+w:высокий	word	2507	Am I taller?	Я вы́ше?		tatoeba:13152657
+w:ошибка	word	2508	There is a mistake.	Тут оши́бка.		tatoeba:10366052
+w:понятный	word	2509	Ah, I see!	А, поня́тно!		tatoeba:13830809
+w:лучший	word	2510	I'm the best.	Я лу́чшая.		tatoeba:4755243
+w:дерьмо	word	2511	Shit!	Вот дерьмо́!		tatoeba:1718676
+w:президент	word	2512	Tom is the president.	Том — президе́нт.		tatoeba:5235516
+w:беспокоиться	word	2513	I'm worried!	Я беспоко́юсь!		tatoeba:10188892
+w:представлять	word	2514	Can you imagine?	Вы представля́ете?		tatoeba:4578716
+w:честь	word	2515	What an honour!	Кака́я честь!		tatoeba:6368280
+w:следить	word	2516	I'm watching.	Я слежу́.		tatoeba:5957681
+w:увидеться	word	2517	I'll see you again.	Ещё уви́димся.		tatoeba:5553800
+w:секс	word	2518	Sex sells.	Секс продаёт.		tatoeba:4045331
+w:платить	word	2519	He's paying.	Он пла́тит.		tatoeba:8670195
+w:больница	word	2520	This is a hospital.	Э́то больни́ца.		tatoeba:5587087
+w:столько	word	2521	There's so much to do.	Сто́лько дел!		tatoeba:11162876
+w:защищать	word	2522	Protect him.	Защища́й его́.		tatoeba:9477951
+w:хотеться	word	2523	I wish so.	Хоте́лось бы.		tatoeba:9822253
+w:лёгкий	word	2524	It's easy to sing.	Петь легко́.		tatoeba:5767631
+w:оба	word	2525	Take both.	Бери́ о́ба.		tatoeba:11665612
+w:познакомиться	word	2526	Let's get acquainted.	Дава́й познако́мимся.		tatoeba:5909418
+w:замечательный	word	2527	He is fantastic.	Он замеча́телен.		tatoeba:13790107
+w:безопасность	word	2528	I'm safe.	Я в безопа́сности.		tatoeba:4679036
+w:спрашивать	word	2529	Don't ask.	Не спра́шивай.		tatoeba:804016
+w:пол	word	2530	Where is Paul?	Где Пол?		tatoeba:3588594
+w:прежде	word	2531	I used to smoke.	Я пре́жде кури́л.		tatoeba:5190844
+w:возможность	word	2532	There are three possibilities.	Есть три возмо́жности.		tatoeba:8035443
+w:корабль	word	2533	Where is the ship?	Где кора́бль?		tatoeba:4590857
+w:передать	word	2534	Pass the salt.	Переда́й соль.		tatoeba:4000356
+w:тихий	word	2535	I'm quiet.	Я ти́хий.		tatoeba:4051636
+w:информация	word	2536	This is important information!	Э́то ва́жная информа́ция!		tatoeba:14096437
+w:камера	word	2537	Where the cameras at?	Где ка́меры?		tatoeba:13788140
+w:заметить	word	2538	I noticed.	Я заме́тил.		tatoeba:1944544
+w:мера	word	2539	Take action.	Прими́ ме́ры.		tatoeba:4921337
+w:затем	word	2540	What did Tom do then?	Что зате́м сде́лал Том?		tatoeba:4328774
+w:обо	word	2541	Are you talking about me?	Ты обо мне?		tatoeba:4689793
+w:трудный	word	2542	It's hard, isn't it?	Тру́дно, да?		tatoeba:5094278
+w:привести	word	2543	Bring a friend.	Приведи́ дру́га.		tatoeba:12023307
+w:целый	word	2544	I'm not hurt.	Я цел.		tatoeba:3385857
+w:чтоб	word	2545	I wish you'd die.	Чтоб ты сдох!		tatoeba:10524303
+w:глупый	word	2546	You are stupid.	Ты глуп.		tatoeba:1733518
+w:поймать	word	2547	Catch it!	Пойма́й её!		tatoeba:11243234
+w:сон	word	2548	This is a dream.	Э́то сон.		tatoeba:7142742
+w:поставить	word	2549	Put it down.	Поста́вь её.		tatoeba:5888928
+w:малыш	word	2550	The kids are sleeping.	Малыши́ спят.		tatoeba:4618306
+w:прошлый	word	2551	It's outdated.	Э́то про́шлый век.		tatoeba:2113076
+w:держаться	word	2552	Hold on, Tom.	Держи́сь, Том.		tatoeba:3958162
+w:сей	word	2553	C'est la vie.	Се ля ви.		tatoeba:12645237
+w:ой	word	2554	Ouch! My foot!	Ой, нога́!		tatoeba:11642233
+w:пожаловать	word	2555	Perhaps not.	Пожа́луй, нет.		tatoeba:2128923
+w:успокоиться	word	2556	I became calm.	Я успоко́ился.		tatoeba:2925381
+w:однажды	word	2557	Someday you will die.	Одна́жды вы умрёте.		tatoeba:13079269
+w:поздний	word	2558	I'll come later.	Я приду́ по́зже.		tatoeba:5910803
+w:миллион	word	2559	I've got a million things to do.	У меня́ миллио́н дел.		tatoeba:9549481
+w:мысль	word	2560	That's an idea.	Э́то мысль.		tatoeba:4915531
+w:адвокат	word	2561	I'm an attorney.	Я адвока́т.		tatoeba:2608166
+w:алло	word	2562	Hello? Who is this?	Алло́? Кто э́то?		tatoeba:14048702
+w:иначе	word	2563	I'll ask it differently.	Спрошу́ ина́че.		tatoeba:11150668
+w:брать	word	2564	Take it.	Бери́ её.		tatoeba:12021466
+w:страшный	word	2565	Are they afraid?	Им стра́шно?		tatoeba:11065299
+w:система	word	2566	I know the system.	Я зна́ю систе́му.		tatoeba:14010999
+w:немой	word	2567	I'm numb.	Я нема́я.		tatoeba:5927462
+w:изменить	word	2568	Change it.	Измени́ её.		tatoeba:11912494
+w:неплохой	word	2569	Not bad, eh?	Непло́хо, а?		tatoeba:5312480
+w:доверять	word	2570	Trust her.	Доверя́й ей.		tatoeba:9485298
+w:серьёзный	word	2571	serious	серьёзный		openrussian
+w:возвращаться	word	2572	I'm going back.	Я возвраща́юсь.		tatoeba:2012048
+w:стрелять	word	2573	I'm shooting.	Я стреля́ю.		tatoeba:4754129
+w:поступить	word	2574	Let's do it this way.	Посту́пим так.		tatoeba:2529963
+w:сообщение	word	2575	That's the message.	Э́то сообще́ние.		tatoeba:8165912
+w:цель	word	2576	What's the target?	Кака́я цель?		tatoeba:2780665
+w:детектив	word	2577	I'm a detective.	Я детекти́в.		tatoeba:5229409
+w:курс	word	2578	I'm aware of that.	Я в ку́рсе.		tatoeba:4551034
+w:мозг	word	2579	Turn on your brain!	Включи́ мозг!		tatoeba:8769360
+w:достать	word	2580	You ticked them off.	Ты их доста́л.		tatoeba:5498736
+w:обратно	word	2581	Go back.	Иди́ обра́тно.		tatoeba:7766854
+w:песня	word	2582	Sing a song.	Спой пе́сню!		tatoeba:10186969
+w:постоянный	word	2583	Tom is always eating.	Том постоя́нно ест.		tatoeba:5594882
+w:сложный	word	2584	Is it difficult?	Он сло́жный?		tatoeba:8917686
+w:написать	word	2585	I'll write.	Я напишу́.		tatoeba:6395390
+w:квартира	word	2586	Whose flat is this?	Э́то чья кварти́ра?		tatoeba:13536573
+w:правило	word	2587	rule	пра́вило		openrussian
+w:свободный	word	2588	I'm free!	Я свобо́ден!		tatoeba:1889078
+w:приятель	word	2589	We're buddies.	Мы прия́тели.		tatoeba:5902835
+w:подобный	word	2590	People are like trash.	Лю́ди подо́бны му́сору.		tatoeba:12316849
+w:совершенный	word	2591	You're perfect.	Ты соверше́нен.		tatoeba:13598099
+w:ключ	word	2592	Here's the key.	Вот ключ.		tatoeba:2589964
+w:оставаться	word	2593	I'm staying.	Я остаю́сь.		tatoeba:4282216
+w:насколько	word	2594	How complex?	Наско́лько сло́жно?		tatoeba:8998471
+w:письмо	word	2595	This is a letter.	Э́то письмо́.		tatoeba:5658631
+w:благодарить	word	2596	Do not thank me.	Не благодари́.		tatoeba:9172590
+w:поздно	word	2597	Is it that late?	Так по́здно?		tatoeba:5698641
+w:ситуация	word	2598	That's quite a situation.	Да уж, ситуа́ция.		tatoeba:13977942
+w:собака	word	2599	I'm a dog.	Я соба́ка.		tatoeba:3681529
+w:общий	word	2600	We have a common enemy.	У нас о́бщий враг.		tatoeba:11939440
+w:становиться	word	2601	I'm getting angrier.	Я становлю́сь зле́е.		tatoeba:7995789
+w:образ	word	2602	In what way?	Каки́м о́бразом?		tatoeba:2514067
+w:мёртвый	word	2603	I'm dead.	Я мертва́.		tatoeba:2724208
+w:смешной	word	2604	I am funny.	Я смешна́я.		tatoeba:12477590
+w:какой-то	word	2605	some	како́й-то		openrussian
+w:шутить	word	2606	I'm joking!	Я шучу́!		tatoeba:7158429
+w:магазин	word	2607	I'm going shopping!	Я в магази́н!		tatoeba:6750984
+w:боль	word	2608	What a pain!	Кака́я боль!		tatoeba:5248182
+w:доллар	word	2609	Give her a dollar.	Дай ей до́ллар.		tatoeba:4599475
+w:клиент	word	2610	I'm a client.	Я клие́нт.		tatoeba:2554251
+w:чистый	word	2611	The house is clean.	Дом чист.		tatoeba:3429966
+w:голос	word	2612	Do you recognise the voice?	Узнаёшь го́лос?		tatoeba:14096344
+w:разговор	word	2613	We have a conversation.	У нас разгово́р.		tatoeba:10700955
+w:устроить	word	2614	Tom will arrange everything.	Том всё устро́ит.		tatoeba:11274178
+w:будущее	word	2615	Is that the future?	Э́то бу́дущее?		tatoeba:5540711
+w:перевод	word	2616	This is a translation.	Э́то перево́д.		tatoeba:13364403
+w:положить	word	2617	Put it down.	Положи́ её.		tatoeba:5888931
+w:список	word	2618	Do you have the list?	Спи́сок у вас?		tatoeba:9270606
+w:учиться	word	2619	I am studying.	Я учу́сь.		tatoeba:419766
+w:добро	word	2620	Be kind.	Будь добра́.		tatoeba:9478266
+w:когда-нибудь	word	2621	some time	когда́-нибудь		openrussian
+w:уметь	word	2622	I know how to live.	Я уме́ю жить.		tatoeba:12348453
+w:погодить	word	2623	Oh, if I catch you!	Ну, погоди́!		tatoeba:1369220
+w:крайний	word	2624	Tom is dirt-poor.	Том кра́йне бе́ден.		tatoeba:13687089
+w:кофе	word	2625	More coffee?	Ещё ко́фе?		tatoeba:6764739
+w:операция	word	2626	Is Tom in surgery?	Том на опера́ции?		tatoeba:11289140
+w:звонок	word	2627	I'm expecting a call.	Я жду звонка́.		tatoeba:1996539
+w:заткнуться	word	2628	Shut up, will you?	Заткни́сь, а?		tatoeba:3775030
+w:врач	word	2629	I'm a doctor.	Я врач.		tatoeba:1006976
+w:звучать	word	2630	That sounds cool.	Звучи́т кру́то.		tatoeba:11634513
+w:преступление	word	2631	That's a crime.	Э́то преступле́ние.		tatoeba:3081565
+w:помогать	word	2632	Don't help.	Не помога́й.		tatoeba:11934908
+w:бабушка	word	2633	I'm a grandmother.	Я ба́бушка.		tatoeba:11636477
+w:ужин	word	2634	supper	у́жин		openrussian
+w:опасный	word	2635	I'm dangerous.	Я опа́сен.		tatoeba:2458321
+w:вести	word	2636	I'm driving.	Я веду́.		tatoeba:5948506
+w:король	word	2637	I killed the king.	Я уби́л короля́.		tatoeba:13639999
+w:закончиться	word	2638	Everything will end.	Всё зако́нчится.		tatoeba:12162499
+w:зайти	word	2639	I'll come over.	Я зайду́.		tatoeba:4693645
+w:полицейский	word	2640	I'm a cop.	Я полице́йская.		tatoeba:5927483
+w:четыре	word	2641	It's five to four.	Без пяти четы́ре.		tatoeba:4474348
+w:офис	word	2642	I'm at the office.	Я в о́фисе.		tatoeba:5929516
+w:штука	word	2643	This drink is very strong!	Забо́ристая шту́ка!		tatoeba:13650371
+w:понадобиться	word	2644	What will be needed?	Что пона́добится?		tatoeba:12358262
+w:выяснить	word	2645	We'll find out.	Мы вы́ясним.		tatoeba:5775805
+w:запись	word	2646	Keep notes.	Веди́те за́писи.		tatoeba:4475243
+w:мужик	word	2647	I'm a man.	Я мужи́к.		tatoeba:1997802
+w:где-то	word	2648	somewhere	где́-то		openrussian
+w:молодой	word	2649	I'm young.	Я мо́лод.		tatoeba:796416
+w:занятый	word	2650	I'm busy.	Я за́нят.		tatoeba:810240
+w:огромный	word	2651	He's huge.	Он огро́мный.		tatoeba:8666822
+w:задница	word	2652	Move your ass!	Шевели́ за́дницей!		tatoeba:4541929
+w:выиграть	word	2653	I'm the one who won.	Вы́играл я.		tatoeba:8753571
+w:небольшой	word	2654	It isn't big.	Он небольшо́й.		tatoeba:6395499
+w:сообщить	word	2655	Let her know.	Сообщи́ ей.		tatoeba:5378458
+w:взглянуть	word	2656	I'll take a look.	Я взгляну́.		tatoeba:3297687
+w:подарок	word	2657	Is this a present?	Э́то пода́рок?		tatoeba:5924349
+w:рождение	word	2658	Happy birthday to you!	С днём рожде́ния.		tatoeba:1849783
+w:закон	word	2659	The law is clear.	Зако́н я́сен.		tatoeba:8066473
+w:стол	word	2660	Here is a table.	Вот стол.		tatoeba:2282892
+w:разобраться	word	2661	I figured it out by myself.	Я сам разобра́лся.		tatoeba:11776749
+w:убивать	word	2662	Thou shalt not kill.	Не убива́й.		tatoeba:12112639
+w:главное	word	2663	That is essential.	Э́то гла́вное.		tatoeba:4461607
+w:убрать	word	2664	Turn the sound off.	Убери́ звук.		tatoeba:6478478
+w:сбежать	word	2665	I escaped.	Я сбежа́л.		tatoeba:6388537
+w:угодный	word	2666	As you wish.	Как уго́дно.		tatoeba:4549528
+w:как-то	word	2667	somehow	ка́к-то		openrussian
+w:вызвать	word	2668	Call the FBI.	Вы́зови ФБР.		tatoeba:2578166
+w:член	word	2669	I'm a member.	Я член.		tatoeba:5951189
+w:музыка	word	2670	Where's the music coming from?	Отку́да му́зыка?		tatoeba:14036246
+w:проходить	word	2671	Come forward.	Проходи́ вперёд.		tatoeba:8126490
+w:встретиться	word	2672	See you there.	Встре́тимся там.		tatoeba:3608944
+w:состояние	word	2673	I'm in a state of shock.	Я в состоя́нии шо́ка.		tatoeba:5640102
+w:измениться	word	2674	I'll change.	Я изменю́сь.		tatoeba:3267409
+w:совет	word	2675	Do you need some advice?	Сове́т ну́жен?		tatoeba:8626580
+w:прощение	word	2676	Apologize.	Проси́ проще́ния.		tatoeba:11042748
+w:хватать	word	2677	Grab it, Tom.	Хвата́й, Том.		tatoeba:5888855
+w:подруга	word	2678	You're a friend.	Ты подру́га.		tatoeba:13528455
+w:внутри	word	2679	I'm inside.	Я внутри́.		tatoeba:5891063
+w:свадьба	word	2680	I love weddings.	Обожа́ю сва́дьбы.		tatoeba:12852735
+w:осторожный	word	2681	I'm careful.	Я осторо́жна.		tatoeba:2606416
+w:класс	word	2682	I am in the classroom.	Я в кла́ссе.		tatoeba:646950
+w:босс	word	2683	She's the boss.	Она́ - босс.		tatoeba:2819332
+w:согласиться	word	2684	I agreed.	Я согласи́лся.		tatoeba:4472938
+w:предложить	word	2685	You were the one who suggested it.	Ты э́то предложи́л.		tatoeba:6740411
+w:встать	word	2686	I'm up.	Я встал.		tatoeba:2115625
+w:продать	word	2687	Will you sell them?	Ты их прода́шь?		tatoeba:10825613
+w:далёкий	word	2688	You're far.	Ты далеко́.		tatoeba:5324098
+w:готовить	word	2689	I'm cooking.	Я гото́влю.		tatoeba:5952341
+w:умный	word	2690	I'm bright.	Я умна́.		tatoeba:5927560
+w:украсть	word	2691	Thou shalt not steal.	Не укради́.		tatoeba:12112659
+w:придумать	word	2692	Who invented it?	Кто её приду́мал?		tatoeba:11563958
+w:пригласить	word	2693	She was invited.	Её пригласи́ли.		tatoeba:3503483
+w:встретить	word	2694	I met her.	Я её встре́тил.		tatoeba:12942773
+w:вокруг	word	2695	No one is around.	Вокру́г нико́го.		tatoeba:2934059
+w:пистолет	word	2696	Put down your pistol.	Положи́ пистоле́т.		tatoeba:12780254
+w:невозможный	word	2697	Isn't it possible?	Э́то невозмо́жно?		tatoeba:8627068
+w:повод	word	2698	They found a pretext.	Они́ нашли́ по́вод.		tatoeba:14068582
+w:вспомнить	word	2699	He remembered.	Он вспо́мнил.		tatoeba:8666678
+w:всякий	word	2700	Shit happens.	Вся́кое быва́ет.		tatoeba:2723670
+w:удача	word	2701	We wish you luck.	Уда́чи вам!		tatoeba:10825709
+w:войти	word	2702	I went in.	Я вошла́.		tatoeba:12635014
+w:двое	word	2703	Who are those two?	Кто те дво́е?		tatoeba:12401708
+w:речь	word	2704	What are you talking about?	О чём речь?		tatoeba:669031
+w:волос	word	2705	Am I going to lose my hair?	Я теря́ю во́лосы?		tatoeba:11881127
+w:фотография	word	2706	Here is a photo.	Вот фотогра́фия.		tatoeba:10227555
+w:след	word	2707	The tracks are fresh.	Следы́ све́жие.		tatoeba:11875588
+w:неужели	word	2708	You don't say.	Да неуже́ли?		tatoeba:1699544
+w:около	word	2709	I am near the station.	Я о́коло ста́нции.		tatoeba:7863240
+w:очевидный	word	2710	Everything is obvious.	Всё очеви́дно.		tatoeba:12583695
+w:принимать	word	2711	He's having a bath.	Он принима́ет ва́нну.		tatoeba:13854358
+w:исчезнуть	word	2712	He disappeared.	Он исче́з.		tatoeba:5539867
+w:стараться	word	2713	I try.	Я стара́юсь.		tatoeba:2657136
+w:скучать	word	2714	I was bored.	Я скуча́л.		tatoeba:2606359
+w:вдруг	word	2715	Tom stood up suddenly.	Том вдруг встал.		tatoeba:5555063
+w:красный	word	2716	Is it red?	Он кра́сный?		tatoeba:7108740
+w:рассказывать	word	2717	Don't tell them.	Не расска́зывай им.		tatoeba:2590138
+w:являться	word	2718	What is normal?	Что явля́ется но́рмой?		tatoeba:13088920
+w:стена	word	2719	What's behind the wall?	Что за стено́й?		tatoeba:3647593
+w:втора	word	2720	Vtora, come here	Вто́ра, иди́ сюда́		model
+w:идиот	word	2721	Are you guys idiots?	Вы идио́ты?		tatoeba:10957419
+w:садиться	word	2722	Sit down, Tom!	Сади́сь, Том!		tatoeba:6917325
+w:минутка	word	2723	Do you have a minute?	Есть мину́тка?		tatoeba:3473196
+w:заплатить	word	2724	I paid.	Я заплати́л.		tatoeba:6006594
+w:палец	word	2725	Watch your fingers!	Береги́ па́льцы!		tatoeba:12427245
+w:тяжёлый	word	2726	They're having a hard time.	Им тяжело́.		tatoeba:8655805
+w:носить	word	2727	Don't wear that.	Не носи́ э́то.		tatoeba:13217552
+w:правый	word	2728	Good God!	Бо́же пра́вый!		tatoeba:3517908
+w:предложение	word	2729	I'm a sentence.	Я предложе́ние.		tatoeba:13387959
+w:существовать	word	2730	I exist.	Я существу́ю.		tatoeba:4737020
+w:получать	word	2731	Get everything.	Получа́й всё.		tatoeba:2606937
+w:бывший	word	2732	He's her ex.	Он её бы́вший.		tatoeba:8694675
+w:дядя	word	2733	He's her uncle.	Он её дя́дя.		tatoeba:8694633
+w:например	word	2734	For example, this is a pen.	Э́то, наприме́р, ру́чка.		tatoeba:10205651
+w:заботиться	word	2735	I was taking care of her.	Я о ней забо́тился.		tatoeba:8735975
+w:народ	word	2736	We are the people.	Мы - наро́д.		tatoeba:1778589
+w:назвать	word	2737	Say his name.	Назови́те его́ и́мя.		tatoeba:11656564
+w:карта	word	2738	Where's the map?	Где ка́рта?		tatoeba:4722472
+w:частый	word	2739	How often?	Как ча́сто?		tatoeba:6760342
+w:огонь	word	2740	Where's the fire?	Где ого́нь?		tatoeba:14073660
+w:отказаться	word	2741	I refused.	Я отказа́лся.		tatoeba:10932835
+w:виноватый	word	2742	I am to blame.	Я винова́т.		tatoeba:1670767
+w:означать	word	2743	What does this mean?	Что э́то означа́ет?		tatoeba:11733099
+w:услышать	word	2744	We heard.	Мы услы́шали.		tatoeba:4549383
+w:заходить	word	2745	We're coming in.	Мы захо́дим.		tatoeba:4647117
+w:необходимый	word	2746	You're necessary.	Ты необходи́м.		tatoeba:8999039
+w:полностью	word	2747	I completely approve of this.	По́лностью одобря́ю.		tatoeba:8285027
+w:одежда	word	2748	These are clothes.	Э́то оде́жда.		tatoeba:12832985
+w:леди	word	2749	I listen to Lady Gaga.	Я слу́шаю Ле́ди Га́гу.		tatoeba:13100387
+w:лежать	word	2750	I'm lying.	Я лежу́.		tatoeba:4479350
+w:подходить	word	2751	Stay back.	Не подходи́.		tatoeba:3294730
+w:желать	word	2752	Would you like more?	Ещё жела́ете?		tatoeba:5079134
+w:результат	word	2753	These are the results.	Вот результа́ты.		tatoeba:4746646
+w:ожидать	word	2754	I've been waiting.	Я ожида́л.		tatoeba:3015803
+w:пропустить	word	2755	I won't let them pass.	Я их не пропущу́.		tatoeba:7632825
+w:отвечать	word	2756	Answer her.	Отвеча́й ей.		tatoeba:12993426
+w:клуб	word	2757	Where's this club?	Где э́тот клуб?		tatoeba:10094931
+w:послать	word	2758	Who sent her?	Кто её посла́л?		tatoeba:8964007
+w:чуть	word	2759	A little lower.	Чуть ни́же.		tatoeba:9975545
+w:дух	word	2760	Are you a spirit?	Вы дух?		tatoeba:6581548
+w:подойти	word	2761	Come over here.	Подойди́ сюда́.		tatoeba:5794100
+w:понятие	word	2762	No idea!	Без поня́тия!		tatoeba:10630664
+w:пациент	word	2763	Tom is with a patient.	Том с пацие́нтом.		tatoeba:5547692
+w:питер	word	2764	You live in St. Petersburg.	Ты живёшь в Пи́тере.		tatoeba:8084686
+w:повезти	word	2765	They were lucky.	Им повезло́.		tatoeba:4073464
+w:обсуждать	word	2766	What was discussed?	Что обсужда́ли?		tatoeba:5539678
+w:секрет	word	2767	Is that a secret?	Э́то секре́т?		tatoeba:2649386
+w:выход	word	2768	Here is the exit!	Вот вы́ход!		tatoeba:12958933
+w:шесть	word	2769	I am six years old.	Мне шесть лет.		tatoeba:7851116
+w:второй	word	2770	Where is the other one?	Где втора́я?		tatoeba:6471150
+w:абсолютный	word	2771	That's absolutely right.	Абсолю́тно ве́рно.		tatoeba:4381673
+w:банк	word	2772	Where is the bank?	Где банк?		tatoeba:507332
+w:уничтожить	word	2773	Destroy them.	Уничто́жь их.		tatoeba:6764672
+w:поднять	word	2774	Pick it up.	Подними́ её.		tatoeba:5893860
+w:офицер	word	2775	I'm an officer.	Я офице́р.		tatoeba:6107960
+w:свидетель	word	2776	I'm a witness.	Я свиде́тель.		tatoeba:4264914
+w:начаться	word	2777	The race began.	Го́нка начала́сь.		tatoeba:13246481
+w:настоящее	word	2778	Is that genuine?	Оно́ настоя́щее?		tatoeba:4791364
+w:клясться	word	2779	I swear.	Я кляну́сь.		tatoeba:6760256
+w:идеальный	word	2780	You're perfect!	Ты идеа́лен!		tatoeba:11129945
+w:невероятный	word	2781	You're unbelievable!	Ты невероя́тен!		tatoeba:9027680
+w:сделка	word	2782	Did you clinch the deal?	Вы заключи́ли сде́лку?		tatoeba:13650917
+w:насчёт	word	2783	as regards	насчёт		openrussian
+w:проводить	word	2784	I'll walk you out.	Я провожу́ вас.		tatoeba:5080508
+w:вместо	word	2785	I'll go in your place.	Я пое́ду вме́сто вас.		tatoeba:11223983
+w:удар	word	2786	I'm in the zone.	Я в уда́ре.		tatoeba:5957788
+w:настолько	word	2787	Are you that stupid?	Ты насто́лько глуп?		tatoeba:11819381
+w:погибнуть	word	2788	He died.	Он поги́б.		tatoeba:5281219
+w:окно	word	2789	The window's over there.	Окно́ там.		tatoeba:12692533
+w:здание	word	2790	Is Tom in the building?	Том в зда́нии?		tatoeba:12088861
+w:отправиться	word	2791	I went to the beach.	Я отпра́вился на пляж.		tatoeba:5879861
+w:умирать	word	2792	Was I about to die?	Я умира́л?		tatoeba:5569048
+w:убираться	word	2793	I was cleaning.	Я убира́лся.		tatoeba:4682155
+w:переводчик	word	2794	I'm a translator.	Я перево́дчик.		tatoeba:1186777
+w:либо	word	2795	Ask something.	Спроси́ что-ли́бо.		tatoeba:13289445
+w:обед	word	2796	How was lunch?	Как обе́д?		tatoeba:3892293
+w:гость	word	2797	You're the guest.	Ты гость.		tatoeba:5670491
+w:куча	word	2798	There is a lot left to do.	Ещё ку́ча дел.		tatoeba:13765383
+w:шутка	word	2799	That's a joke.	Э́то шу́тка.		tatoeba:2358278
+w:сохранить	word	2800	God forbid.	Бо́же сохрани́.		tatoeba:11559181
+w:реальный	word	2801	Dreams are not real.	Сны не реа́льны.		tatoeba:7920653
+w:плакать	word	2802	Don't cry.	Не плачь.		tatoeba:806010
+w:половина	word	2803	It’s a half.	Э́то полови́на.		tatoeba:11165318
+w:доказательство	word	2804	There's no evidence.	Доказа́тельств нет.		tatoeba:2743742
+w:бизнес	word	2805	It's business.	Э́то би́знес.		tatoeba:7124148
+w:язык	word	2806	That's my language.	Э́то мой язы́к.		tatoeba:13797811
+w:разный	word	2807	We're different.	Мы ра́зные.		tatoeba:4775736
+w:род	word	2808	From where do you hail?	Отку́да вы ро́дом?		tatoeba:10992644
+w:великолепный	word	2809	He is fantastic.	Он великоле́пен.		tatoeba:13736978
+w:доказать	word	2810	I'll demonstrate.	Я докажу́.		tatoeba:3277760
+w:весёлый	word	2811	They're enjoying themselves.	Им ве́село.		tatoeba:3070876
+w:обязательный	word	2812	Shoes are required.	О́бувь обяза́тельна.		tatoeba:13700744
+w:стоить	word	2813	Was it worth it?	Сто́ило оно́ того́?		tatoeba:11771813
+w:отель	word	2814	Where is the hotel?	Где оте́ль?		tatoeba:5676630
+w:немедленный	word	2815	Leave at once.	Неме́дленно уезжа́й.		tatoeba:12849002
+w:форма	word	2816	I'm fit.	Я в фо́рме.		tatoeba:4486500
+w:шаг	word	2817	Slow down your pace.	Сбавь шаг.		tatoeba:2590770
+w:мадам	word	2818	Hello Madam!	Здра́вствуйте, мада́м!		tatoeba:9478162
+w:сесть	word	2819	I sat down.	Я сел.		tatoeba:2527521
+w:небо	word	2820	I'm painting the sky.	Я рису́ю не́бо.		tatoeba:13702164
+w:учитель	word	2821	I teach teachers.	Я учу́ учителе́й.		tatoeba:11406470
+w:признать	word	2822	Admit it.	Призна́й э́то.		tatoeba:11580100
+w:вытащить	word	2823	Tom pulled out a knife.	Том вы́тащил нож.		tatoeba:3782634
+w:создать	word	2824	I created this.	Я со́здал э́то.		tatoeba:8103920
+w:удовольствие	word	2825	It will be my pleasure.	С удово́льствием.		tatoeba:4262085
+w:молодец	word	2826	You're good!	Ты молоде́ц!		tatoeba:13380437
+w:способный	word	2827	I'm capable of doing that.	Я спосо́бен на э́то.		tatoeba:14000271
+w:служба	word	2828	Tom is on duty.	Том на слу́жбе.		tatoeba:5646445
+w:счёт	word	2829	Who'll pay the bills?	Кто опла́тит счета́?		tatoeba:13318662
+w:наконец	word	2830	Finally!	Ну наконе́ц-то!		tatoeba:4771598
+w:девчонка	word	2831	Where are the girls?	Где девчонки?		tatoeba:3501858
+w:защита	word	2832	I need protection.	Мне нужна́ защи́та.		tatoeba:5281984
+w:штат	word	2833	We're downsizing.	Мы сокраща́ем штат.		tatoeba:3716952
+w:слава	word	2834	Thank God.	Сла́ва Бо́гу!		tatoeba:5823690
+w:документ	word	2835	Do you have the document?	Докуме́нт у вас?		tatoeba:12225555
+w:петь	word	2836	I was singing.	Я пел.		tatoeba:3266282
+w:весть	word	2837	Spread the word.	Разнеси́ весть.		tatoeba:8083631
+w:особый	word	2838	Nothing special.	Ничего́ осо́бого.		tatoeba:446827
+w:упасть	word	2839	I fell.	Я упа́л.		tatoeba:3876952
+w:враг	word	2840	You're the enemy.	Ты враг.		tatoeba:2668628
+w:каковой	word	2841	How do you like that?	Каково́, а?		tatoeba:3615739
+w:главный	word	2842	I'm in charge.	Я гла́вный.		tatoeba:8107244
+w:учить	word	2843	I am studying.	Я учу́.		tatoeba:1284637
+w:покой	word	2844	Leave them alone!	Оста́вь их в поко́е!		tatoeba:13002759
+w:желание	word	2845	That's her desire.	Вот её жела́ние.		tatoeba:14078525
+w:связаться	word	2846	Contact her.	Свяжи́сь с ней.		tatoeba:4589880
+w:добраться	word	2847	I reached my kitchen.	Я добра́лся до ку́хни.		tatoeba:12586757
+w:жениться	word	2848	I'm getting married.	Я женю́сь.		tatoeba:1723632
+w:данные	word	2849	I saw the data.	Я ви́дел да́нные.		tatoeba:12424512
+w:расследование	word	2850	There's going to be an investigation.	Бу́дет рассле́дование.		tatoeba:9476908
+w:роль	word	2851	What's my role?	Какова́ моя́ роль?		tatoeba:12284004
+w:уровень	word	2852	We're not in their league.	Мы не на их у́ровне.		tatoeba:12069188
+w:извиняться	word	2853	I'm sorry.	Я извиня́юсь.		tatoeba:610283
+w:собрать	word	2854	Did you pack everything?	Ты всё собра́л?		tatoeba:6310759
+w:неправильный	word	2855	Everything's wrong.	Всё непра́вильно.		tatoeba:5563724
+w:окей	word	2856	Oh, OK.	О, оке́й.		tatoeba:9478144
+w:мнение	word	2857	Give your opinion.	Скажи́ своё мне́ние.		tatoeba:13389052
+w:потрясающий	word	2858	He is fantastic.	Он потряса́ющий.		tatoeba:10379340
+w:власть	word	2859	I am devoid of power.	Я лишён вла́сти.		tatoeba:12811209
+w:действовать	word	2860	Tom is acting.	Том де́йствует.		tatoeba:6775903
+w:белый	word	2861	It's white.	Он бе́лый.		tatoeba:4465514
+w:сомневаться	word	2862	I'm doubtful.	Я сомнева́юсь.		tatoeba:5957668
+w:счастье	word	2863	It's a happy thing.	Э́то сча́стье.		tatoeba:1182087
+w:поиск	word	2864	The search function doesn't work.	По́иск не рабо́тает.		tatoeba:8596229
+w:директор	word	2865	Where's the director?	Где дире́ктор?		tatoeba:3667561
+w:животное	word	2866	I'm an animal.	Я живо́тное.		tatoeba:3539778
+w:выпить	word	2867	I drank.	Я вы́пил.		tatoeba:3570020
+w:танцевать	word	2868	I'm dancing.	Я танцу́ю.		tatoeba:3438557
+w:десять	word	2869	It's ten years old.	Ей де́сять лет.		tatoeba:11694569
+w:называться	word	2870	What are they called?	Как они́ называ́ются?		tatoeba:10302424
+w:забавный	word	2871	I am funny.	Я заба́вная.		tatoeba:12477593
+w:приказ	word	2872	Is that an order?	Э́то прика́з?		tatoeba:4914163
+w:факт	word	2873	Is that a fact?	Э́то факт?		tatoeba:3972508
+w:предлагать	word	2874	What do you suggest?	Что Вы предлага́ете?		tatoeba:12558296
+w:блин	word	2875	These are pancakes.	Э́то блины́.		tatoeba:12796377
+w:пользоваться	word	2876	I use it.	Я ей по́льзуюсь.		tatoeba:5897972
+w:свобода	word	2877	Free Israel!	Свобо́ду Изра́илю!		tatoeba:14113153
+w:мечта	word	2878	You're a dream.	Вы мечта́.		tatoeba:14010164
+w:договориться	word	2879	We agreed.	Мы договори́лись.		tatoeba:9441804
+w:покинуть	word	2880	I'm going to leave you.	Я вас поки́ну.		tatoeba:11531101
+w:костюм	word	2881	He is wearing a suit.	Он в костю́ме.		tatoeba:10537806
+w:очередь	word	2882	It's my turn.	Моя́ о́чередь.		tatoeba:2803124
+w:победить	word	2883	I'm the winner.	Победи́л я.		tatoeba:8753572
+w:сексуальный	word	2884	I'm very sexy.	Я о́чень сексуа́льная.		tatoeba:11575518
+w:рано	word	2885	I'm early.	Я ра́но.		tatoeba:5895644
+w:знак	word	2886	Is this a sign?	Э́то знак?		tatoeba:4148059
+w:словно	word	2887	We are like brothers.	Мы сло́вно бра́тья.		tatoeba:2710471
+w:спина	word	2888	Take care of your back.	Береги́ спи́ну.		tatoeba:14020168
+w:дурак	word	2889	Am I stupid?	Я дура́к?		tatoeba:3948772
+w:устать	word	2890	I'm tired.	Я уста́л!		tatoeba:2651902
+w:герой	word	2891	I'm a hero.	Я геро́й.		tatoeba:2772282
+w:трогать	word	2892	Don't touch.	Не тро́гай.		tatoeba:1017057
+w:гора	word	2893	Are you in the mountains?	Ты в гора́х?		tatoeba:11903327
+w:холодный	word	2894	Does she feel cold?	Ей хо́лодно?		tatoeba:12072277
+w:заставлять	word	2895	Are you being coerced?	Тебя́ заставля́ют?		tatoeba:5684231
+w:сумасшедший	word	2896	I'm crazy.	Я сумасше́дшая.		tatoeba:5895782
+w:разница	word	2897	There's no difference.	Ра́зницы нет.		tatoeba:4486085
+w:знакомый	word	2898	Do you know each other?	Вы знако́мы?		tatoeba:2983952
+w:серия	word	2899	I saw that episode.	Я ви́дел э́ту се́рию.		tatoeba:12133957
+w:планета	word	2900	Pluto is not a planet.	Плуто́н не плане́та.		tatoeba:12907536
+w:шеф	word	2901	He is my boss.	Он мой шеф.		tatoeba:471677
+w:обнаружить	word	2902	I discovered them.	Я их обнару́жил.		tatoeba:12914662
+w:ввиду	word	2903	Owing to bad weather, I didn't go.	Ввиду́ плохо́й пого́ды я не пошёл.		tatoeba:4735074
+w:по-моему	word	2904	in my opinon	по-мо́ему		openrussian
+w:пропасть	word	2905	I'm done for.	Я пропа́л.		tatoeba:5948590
+w:открытый	word	2906	It's open.	Он откры́т.		tatoeba:5895410
+w:принадлежать	word	2907	I belong to God.	Я принадлежу́ Бо́гу.		tatoeba:14107778
+w:поле	word	2908	Water the garden.	Поле́й сад.		tatoeba:8428086
+w:старик	word	2909	The old man is hard to please.	Старику́ не угоди́шь.		tatoeba:11817458
+w:америка	word	2910	I'm in the United States.	Я в Аме́рике.		tatoeba:12848464
+w:глубокий	word	2911	Is the brook deep?	Руче́й глубо́кий?		tatoeba:12030439
+w:обвинение	word	2912	The accusation was false.	Обвине́ние бы́ло ло́жным.		tatoeba:12914496
+w:программа	word	2913	Exit the program.	Вы́йди из програ́ммы.		tatoeba:13454283
+w:точка	word	2914	Off with the dots!	К чёрту то́чки!		tatoeba:10063697
+w:ударить	word	2915	Hit him.	Уда́рь его́.		tatoeba:8993095
+w:намного	word	2916	He's much younger than you.	Он намно́го моло́же вас.		tatoeba:13913807
+w:вечный	word	2917	Diamonds are forever.	Алма́зы ве́чны.		tatoeba:11260289
+w:избавиться	word	2918	Get rid of her.	Изба́вься от неё.		tatoeba:9297119
+w:попытаться	word	2919	I'll try.	Я попыта́юсь.		tatoeba:3957473
+w:дерево	word	2920	That's a tree.	Э́то де́рево.		tatoeba:2341021
+w:пиво	word	2921	Here is beer.	Вот пи́во.		tatoeba:3452565
+w:врать	word	2922	I'm lying.	Я вру.		tatoeba:5927471
+w:воздух	word	2923	The air is clean.	Во́здух чист.		tatoeba:4946829
+w:кричать	word	2924	I'm screaming.	Я кричу́.		tatoeba:3846263
+w:звезда	word	2925	He's a star.	Он звезда́.		tatoeba:10259983
+w:течение	word	2926	Go with the flow.	Плыви́ по тече́нию.		tatoeba:3739701
+w:следующее	word	2927	Tom was next.	Том был сле́дующим.		tatoeba:4790411
+w:судьба	word	2928	It is your destiny!	Э́то твоя́ судьба́!		tatoeba:12317886
+w:сработать	word	2929	That didn't work.	Не срабо́тало.		tatoeba:5687387
+w:долг	word	2930	Duty calls.	Долг зовёт.		tatoeba:3873668
+w:бедный	word	2931	I'm poor.	Я бе́ден.		tatoeba:2077088
+w:отдел	word	2932	That's your department.	Э́то ваш отде́л.		tatoeba:4121716
+w:лекарство	word	2933	medicine	лека́рство		openrussian
+w:армия	word	2934	I'm in the army.	Я в а́рмии.		tatoeba:3159597
+w:двигаться	word	2935	They were moving.	Они́ дви́гались.		tatoeba:5892101
+w:убитый	word	2936	He was killed.	Он был уби́т.		tatoeba:5281217
+w:вероятный	word	2937	You are probably wrong.	Ты, вероя́тно, не прав.		tatoeba:13928724
+w:среди	word	2938	He's in our midst.	Он среди́ нас.		tatoeba:8558675
+w:принц	word	2939	He's a prince.	Он принц.		tatoeba:8914307
+w:церковь	word	2940	He is near a church.	Он у це́ркви.		tatoeba:10944405
+w:поздравлять	word	2941	I congratulate you!	Поздравля́ю вас!		tatoeba:4353574
+w:генри	word	2942	My name is Henry.	Меня́ зову́т Ге́нри.		tatoeba:1678396
+w:брак	word	2943	Are you married?	Ты в бра́ке?		tatoeba:503417
+w:дышать	word	2944	I was breathing.	Я дыша́л.		tatoeba:3465138
+w:случайный	word	2945	I didn't mean to!	Я случа́йно!		tatoeba:395241
+w:память	word	2946	What a memory!	Ну и па́мять!		tatoeba:13570813
+w:рождество	word	2947	I wish you a Merry Christmas.	С Рождество́м.		tatoeba:806019
+w:чудесный	word	2948	How wonderful!	Как чуде́сно!		tatoeba:5877263
+w:неважный	word	2949	Anybody will do.	Нева́жно кто.		tatoeba:5714236
+w:действие	word	2950	There are side effects.	Есть побо́чные де́йствия.		tatoeba:14018873
+w:успеть	word	2951	I was on time.	Я успе́л.		tatoeba:9492787
+w:сожалеть	word	2952	I'm sorry.	Я сожале́ю.		tatoeba:4327425
+w:цена	word	2953	The price decreased.	Цена́ сни́зилась.		tatoeba:13247011
+w:касаться	word	2954	This concerns you.	Э́то каса́ется Вас.		tatoeba:13896867
+w:ублюдок	word	2955	You lying bastard!	Ты лжи́вый ублю́док!		tatoeba:5509085
+w:колледж	word	2956	college	ко́лледж		openrussian
+w:камень	word	2957	The stones are white.	Ка́мни бе́лые.		tatoeba:11695044
+w:надежда	word	2958	There's no hope.	Наде́жды нет.		tatoeba:4060708
+w:переживать	word	2959	Don't worry.	Не пережива́й.		tatoeba:3257757
+w:позаботиться	word	2960	Take care of them.	Позабо́ться о них.		tatoeba:8735987
+w:арестовать	word	2961	Am I going to be arrested?	Меня́ аресту́ют?		tatoeba:13810960
+w:жила	word	2962	I have lived here.	Я тут жил.		tatoeba:6484124
+w:солдат	word	2963	I'm a soldier.	Я солда́т.		tatoeba:6009096
+w:платье	word	2964	What about this dress?	А э́то пла́тье?		tatoeba:8311301
+w:отойти	word	2965	Back away from her.	Отойди́ от неё.		tatoeba:4813880
+w:урок	word	2966	I have homework.	У меня́ уро́ки.		tatoeba:6366169
+w:вниз	word	2967	I'm heading down.	Я иду́ вниз.		tatoeba:13143475
+w:компьютер	word	2968	This is a computer.	Э́то компью́тер.		tatoeba:8406371
+w:убедиться	word	2969	Let's make sure.	Дава́йте убеди́мся.		tatoeba:5783012
+w:судья	word	2970	Where is the judge?	Где судья́?		tatoeba:2744960
+w:наверняка	word	2971	That's for sure.	Э́то наверняка́.		tatoeba:5698599
+w:сталь	word	2972	You have become different.	Вы ста́ли други́ми.		tatoeba:13141603
+w:нечего	word	2973	There's nothing to drink.	Пить не́чего.		tatoeba:7496981
+w:поддерживать	word	2974	I'm supporting you.	Я вас подде́рживаю.		tatoeba:5419667
+w:собраться	word	2975	Pull yourself together, Tom.	Собери́сь, Том.		tatoeba:3958158
+w:кровать	word	2976	This is a bed.	Э́то крова́ть.		tatoeba:4045878
+w:военный	word	2977	He's not a soldier.	Он не вое́нный.		tatoeba:14025326
+w:сосед	word	2978	What about the neighbors?	А сосе́ди?		tatoeba:6365142
+w:скрывать	word	2979	What did you hide?	Что ты скрыва́л?		tatoeba:5636326
+w:бороться	word	2980	I'm fighting.	Я борю́сь.		tatoeba:4857605
+w:закрыть	word	2981	I closed it.	Я закры́л её.		tatoeba:5113282
+w:смеяться	word	2982	Don't laugh.	Не сме́йся.		tatoeba:6796151
+w:видеться	word	2983	Did you see her?	Ты с ней ви́делся?		tatoeba:5893434
+w:постараться	word	2984	I will try.	Я постара́юсь.		tatoeba:2206477
+w:гораздо	word	2985	We're getting a lot better.	Нам гора́здо лу́чше.		tatoeba:12011575
+w:расслабиться	word	2986	Just take it easy.	Да рассла́бься.		tatoeba:11822140
+w:солнце	word	2987	It is the sun.	Э́то со́лнце.		tatoeba:13142286
+w:впервые	word	2988	This is my first time here.	Я тут впервы́е.		tatoeba:9020032
+w:входить	word	2989	I'm coming in.	Я вхожу́.		tatoeba:7924204
+w:барин	word	2990	Where is the bar?	Где бар?		tatoeba:5156406
+w:горячий	word	2991	It's hot.	Он горя́чий.		tatoeba:8193013
+w:бумага	word	2992	It's paper.	Э́то бума́га.		tatoeba:12093342
+w:специальный	word	2993	You did this on purpose!	Вы специа́льно!		tatoeba:8545745
+w:качество	word	2994	This is potato.	Ка́чество ла́жа.		tatoeba:13360526
+w:выжить	word	2995	I survived.	Я вы́жил.		tatoeba:4465067
+w:опоздать	word	2996	Have I arrived too late?	Я опозда́л?		tatoeba:4256825
+w:яйцо	word	2997	This is an egg.	Э́то яйцо́.		tatoeba:2842225
+w:получаться	word	2998	Do you have a problem with this?	Что-то не получа́ется?		tatoeba:2034977
+w:выбраться	word	2999	How did you all escape?	Как вы все вы́брались?		tatoeba:12588936
+w:местный	word	3000	Are you from around here?	Вы ме́стные?		tatoeba:4067684

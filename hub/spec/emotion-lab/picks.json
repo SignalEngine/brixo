@@ -1,0 +1,158 @@
+{
+ "emotions": {
+  "angry": {
+   "enter": "glitch",
+   "exit": "veryslow",
+   "hold": 2.5,
+   "keep": true,
+   "then": "sulk"
+  },
+  "bored": {
+   "enter": "slow",
+   "exit": "slow",
+   "hold": 4,
+   "keep": true,
+   "then": "unfocused"
+  },
+  "curious": {
+   "enter": "smooth",
+   "exit": "slow",
+   "hold": 3,
+   "keep": true,
+   "then": "rest"
+  },
+  "doze": {
+   "enter": "slow",
+   "exit": "blink",
+   "hold": 6,
+   "keep": true,
+   "then": "rest"
+  },
+  "eyeroll": {
+   "enter": "quick",
+   "exit": "slow",
+   "hold": 1.6,
+   "keep": true,
+   "then": "rest"
+  },
+  "giggle": {
+   "enter": "snap",
+   "exit": "lookaway",
+   "hold": 1.6,
+   "keep": true,
+   "then": "rest"
+  },
+  "glitch": {
+   "enter": "snap",
+   "exit": "blink",
+   "hold": 0.6,
+   "keep": true,
+   "then": "rest"
+  },
+  "greet": {
+   "enter": "smooth",
+   "exit": "slow",
+   "hold": 2.5,
+   "keep": true,
+   "then": "rest"
+  },
+  "listening": {
+   "enter": "quick",
+   "exit": "slow",
+   "hold": 3,
+   "keep": true,
+   "then": "rest"
+  },
+  "plotting": {
+   "enter": "smooth",
+   "exit": "slow",
+   "hold": 3,
+   "keep": true,
+   "then": "rest"
+  },
+  "proud": {
+   "enter": "smooth",
+   "exit": "blink",
+   "hold": 3,
+   "keep": true,
+   "then": "rest"
+  },
+  "sad": {
+   "enter": "slow",
+   "exit": "veryslow",
+   "hold": 4,
+   "keep": true,
+   "then": "rest"
+  },
+  "smirk": {
+   "enter": "smooth",
+   "exit": "veryslow",
+   "hold": 3,
+   "keep": true,
+   "then": "rest"
+  },
+  "sulk": {
+   "enter": "smooth",
+   "exit": "veryslow",
+   "hold": 4,
+   "keep": true,
+   "then": "doze"
+  },
+  "surprised": {
+   "enter": "snap",
+   "exit": "slow",
+   "hold": 1.5,
+   "keep": true,
+   "then": "rest"
+  },
+  "thinking": {
+   "enter": "smooth",
+   "exit": "lookaway",
+   "hold": 4,
+   "keep": true,
+   "then": "unfocused"
+  },
+  "tickled": {
+   "enter": "snap",
+   "exit": "blink",
+   "hold": 1.9,
+   "keep": true,
+   "then": "rest"
+  },
+  "unfocused": {
+   "enter": "slow",
+   "exit": "blink",
+   "hold": 4,
+   "keep": true,
+   "then": "rest"
+  },
+  "unimpressed": {
+   "enter": "smooth",
+   "exit": "slow",
+   "hold": 3,
+   "keep": true,
+   "then": "rest"
+  },
+  "yawn": {
+   "enter": "slow",
+   "exit": "veryslow",
+   "hold": 2.4,
+   "keep": true,
+   "then": "doze"
+  }
+ },
+ "note": "",
+ "restAway": {
+  "dozeoff": true,
+  "look": true,
+  "stare": true
+ },
+ "restHere": {
+  "breathe": true,
+  "glance": true,
+  "hum": true,
+  "nod": true,
+  "smirk": true
+ },
+ "updated": "2026-11-30T18:32:05.396Z"
+}

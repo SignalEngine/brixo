@@ -1,0 +1,76 @@
+# The optional parts of Brixo. Everything here starts off. The owner picks which to switch on:
+#   hub config set HUB_FEATURES <comma list of ids>      (none = all off)
+# id: the name used in HUB_FEATURES. does / needs: one plain line each.
+# keys: the questions.yaml keys this extra asks for (those questions carry feature: <id>).
+# row: the `hub doctor` rows that prove it, or none (then why_none says why).
+# cost: free, paid account, or a note when the price is the provider's to say.
+- id: lights
+  does: Switches and colours your Govee lamps.
+  needs: Govee lamps and a Govee API key.
+  keys: [GOVEE_API_KEY]
+  row: [Govee key]
+  cost: free
+- id: hoover
+  does: Starts, pauses and sends home a Tuya robot hoover, room by room.
+  needs: A Tuya robot hoover, a Tuya cloud project, and Python with the packages in hoover/requirements.txt.
+  keys: [HOOVER_PYTHON]
+  row: [Hoover and heater tools]
+  cost: check the provider's price
+- id: heaters
+  does: Turns Tuya panel heaters on and off and sets their temperature.
+  needs: Tuya panel heaters, a Tuya cloud project, and Python with the packages in hoover/requirements.txt.
+  keys: [HEATER_PYTHON]
+  row: [Hoover and heater tools]
+  cost: check the provider's price
+- id: mail
+  does: Reads your Gmail and Google Calendar, sorts the mail, and drafts replies for you to approve.
+  needs: A Google account, a Google OAuth client (ID and secret), and a TypeSafe key.
+  keys: [GMAIL_ADDRESS, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TYPESAFE_API_KEY]
+  row: [Mail address, Mail sorting key, Google sign-in]
+  cost: check the provider's price (TypeSafe)
+- id: health
+  does: Tracks food and calories, and pulls steps, sleep and heart records from your phone.
+  needs: The phone health link app on your Android phone (its address and token).
+  keys: [HC_MCP_URL, HC_MCP_TOKEN, BODY_SEX]
+  row: [Health link address, Health link token]
+  cost: free
+- id: gym
+  does: Shows your gym days and sessions from your own gym workout app.
+  needs: Your own gym workout app and its Convex project on this computer.
+  keys: []
+  row: none
+  why_none: No question sets it up yet and doctor has no row for it, so setup cannot prove it. Leave it off unless you run such an app.
+  cost: free
+- id: language
+  does: Daily Russian practice with speech, spelling and pronunciation scores.
+  needs: Nothing for the practice. An Azure Speech key is optional and adds pronunciation scores.
+  keys: [AZURE_SPEECH_KEY, AZURE_SPEECH_REGION]
+  row: [Azure key]
+  cost: free (Azure scores need an Azure account)
+- id: reading
+  does: Keeps your book list, reading progress and book notes.
+  needs: Nothing.
+  keys: []
+  row: none
+  why_none: It needs no key, so doctor has no row for it.
+  cost: free
+- id: takeaway
+  does: Finds food near your home or order place and adds it to an Uber Eats basket.
+  needs: A home or order place, and an Uber Eats login cookie. The cookie has no setup question yet.
+  keys: [UBER_LAT, UBER_LNG]
+  row: [Order place]
+  cost: check the provider's price
+- id: work
+  does: Starts and watches coding-agent jobs on this computer.
+  needs: Claude Code on this computer.
+  keys: []
+  row: none
+  why_none: It needs no key, so doctor has no row for it.
+  cost: free
+- id: music
+  does: Plays, pauses and skips Spotify from the Hub.
+  needs: A Spotify Premium account and a Spotify developer app. The client ID has no setup question yet.
+  keys: []
+  row: none
+  why_none: No question sets it up yet and doctor has no row for it, so setup cannot prove it.
+  cost: paid account

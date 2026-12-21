@@ -1,0 +1,102 @@
+{
+ "status": "success",
+ "data": {
+  "uuid": "83fa5491-dfe9-51f8-bb17-e9a376aa94da",
+  "title": "Cheese & Tomato",
+  "price": 1000.0000000000002,
+  "sectionUuid": "912f1cf9-df11-5ed0-be04-a88180819eeb",
+  "subsectionUuid": "215cc69d-2250-543c-a88c-c42196845f27",
+  "hasCustomizations": true,
+  "isSoldOut": false,
+  "customizationsList": [
+   {
+    "uuid": "5be3cb63-cc58-51e5-b156-3ae18146a974",
+    "title": "Please choose",
+    "minPermitted": 1,
+    "maxPermitted": 1,
+    "options": [
+     {
+      "uuid": "b245de51-bc76-5cbb-bbfe-1f96a000bd62",
+      "title": "Small Original",
+      "price": 0,
+      "defaultQuantity": 0,
+      "minPermitted": 0,
+      "maxPermitted": 1
+     },
+     {
+      "uuid": "7a638817-d34e-5688-834a-1c0cb8300406",
+      "title": "Medium Original",
+      "price": 200,
+      "defaultQuantity": 0,
+      "minPermitted": 0,
+      "maxPermitted": 1
+     },
+     {
+      "uuid": "c47997c1-eb9e-502d-8d85-b109715948aa",
+      "title": "Large Original",
+      "price": 400,
+      "defaultQuantity": 0,
+      "minPermitted": 0,
+      "maxPermitted": 1
+     },
+     {
+      "uuid": "4531d472-df7a-530f-9d82-1f64503495cd",
+      "title": "Medium Authentic Thin Crust",
+      "price": 200,
+      "defaultQuantity": 0,
+      "minPermitted": 0,
+      "maxPermitted": 1
+     },
+     {
+      "uuid": "8b98fb31-42e9-5e0b-9362-77d725e1f072",
+      "title": "Large Authentic Thin Crust",
+      "price": 400,
+      "defaultQuantity": 0,
+      "minPermitted": 0,
+      "maxPermitted": 1
+     },
+     {
+      "uuid": "0291f0d1-8e88-5234-b21b-d661e29ddcba",
+      "title": "Medium Stuffed Crust",
+      "price": 499,
+      "defaultQuantity": 0,
+      "minPermitted": 0,
+      "maxPermitted": 1
+     },
+     {
+      "uuid": "2aa7412a-a59d-565d-b60d-79bcc867f451",
+      "title": "Large Stuffed Crust",
+      "price": 699,
+      "defaultQuantity": 0,
+      "minPermitted": 0,
+      "maxPermitted": 1
+     },
+     {
+      "uuid": "ab718ea9-47c3-5569-ae07-3d68c1428dc3",
+      "title": "Wheat Free Stonebaked Base",
+      "price": 200,
+      "defaultQuantity": 0,
+      "minPermitted": 0,
+      "maxPermitted": 1
+     },
+     {
+      "uuid": "ce58e213-f963-59e9-93bd-e89e6f134758",
+      "title": "Medium Cheddar Stuffed Crust",
+      "price": 499,
+      "defaultQuantity": 0,
+      "minPermitted": 0,
+      "maxPermitted": 1
+     },
+     {
+      "uuid": "d6a717b7-5d4c-569c-9de9-94d12fcddf10",
+      "title": "Large Cheddar Stuffed Crust",
+      "price": 699,
+      "defaultQuantity": 0,
+      "minPermitted": 0,
+      "maxPermitted": 1
+     }
+    ]
+   }
+  ]
+ }
+}

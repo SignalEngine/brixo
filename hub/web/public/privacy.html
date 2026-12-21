@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hub privacy</title>
+<body style="font:16px/1.5 system-ui;max-width:40rem;margin:2rem auto;padding:0 16px">
+<h1>Hub privacy</h1>
+<p>This Hub is a private app used by one person, its owner. It reads the owner's own Gmail. It sorts and labels mail, adds meetings to the calendar, and writes draft replies. It never sends a draft. The owner sends it.</p>
+<h2>What leaves the owner's server</h2>
+<p>The Hub keeps its database on the owner's own server. Some mail text still goes to other services:</p>
+<ul>
+<li>Mail bodies, senders and subjects go to the AI services the owner sets up. That is Claude, and the classifier service (TypeSafe) when its key is set.</li>
+<li>When Telegram is on, mail alerts and the daily digest go to Telegram. They hold senders, subjects and short summaries.</li>
+<li>With the classifier key set, your spoken and typed lines (including follow-ups), the owner name, and lamp and room names go to the classifier service. Pasted text and links are checked there too.</li>
+<li>When Telegram is on, a Telegram draft carries the full draft.</li>
+<li>Calendar and meeting titles can go to Claude and to the push service in reminders. The push service is ntfy.sh unless the owner sets another.</li>
+<li>Voice: with a Deepgram key, what the microphone hears is sent to Deepgram to turn it into text. With an ElevenLabs key, reply text is sent to ElevenLabs to make speech. With an Azure Speech key, your Russian practice recordings go to Azure for scoring.</li>
+<li>If Claude hits its usage limit and a Gemini key is set, the same request goes to Google Gemini instead. With an OpenAI key, picture requests and any picture you give go to OpenAI.</li>
+<li>Lamps: with a Govee key, lamp names and commands go to Govee.</li>
+<li>Weather uses the home place you set and sends it to Open-Meteo. Uber Eats gets the order place when you look for food.</li>
+<li>Tuya (the hoover and heater cloud): with Tuya keys set, the hoover and heater device IDs and the commands you give them go to Tuya.</li>
+<li>Phone health: the Hub asks the phone health endpoint the owner sets for these records: steps, sleep, heart rate, resting heart rate, heart-rate variability, oxygen saturation, respiratory rate, skin temperature and exercise. It sends the health types and the dates it wants, with the owner's token.</li>
+<li>Links: when you paste a link, the Hub opens that page itself to read it, and sends the page text to Claude. The page's owner can see the request. With the classifier key set, the link check sends the page title, an excerpt and the site name to the classifier service. Book fill sends the fetched book pages to Claude. A self-hosted Firecrawl, if the owner sets one, fetches book pages the same way. The Hub also downloads recipe photos and desk card pictures straight from the sites they come from.</li>
+<li>Look-ups send only the words looked up: food names to Open Food Facts, book titles to Open Library and Audible, and card questions to Wikipedia.</li>
+<li>Google Calendar and Gmail get the events and labels the Hub writes. With music set up, Spotify gets your play requests.</li>
+<li>The Hub also sends the text of a mail to the AI to find meetings, parcels, bills and books, and to write drafts.</li>
+</ul>
+<p>Those services have their own privacy rules. The Hub does not control them. If the owner does not set one up, nothing goes to it.</p>
+<p>Nothing is sold or used for advertising.</p>
+<h2>Revoke access</h2>
+<p>Remove Hub at myaccount.google.com/permissions.</p>
+</body>

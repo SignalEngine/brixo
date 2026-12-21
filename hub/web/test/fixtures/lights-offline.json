@@ -1,0 +1,75 @@
+{
+  "configured": true,
+  "lamps": [
+    {
+      "device": "AA:01",
+      "name": "Floor Lamp",
+      "online": true,
+      "on": true,
+      "brightness": 80,
+      "rgb": 255,
+      "kelvin": null,
+      "can": {
+        "brightness": true,
+        "colour": true,
+        "white": true
+      }
+    },
+    {
+      "device": "AA:02",
+      "name": "bedroom lamp",
+      "online": true,
+      "on": true,
+      "brightness": 40,
+      "rgb": 16777215,
+      "kelvin": 2700,
+      "can": {
+        "brightness": true,
+        "colour": true,
+        "white": true
+      }
+    },
+    {
+      "device": "AA:03",
+      "name": "Wall light",
+      "online": true,
+      "on": false,
+      "brightness": 60,
+      "rgb": 16711680,
+      "kelvin": null,
+      "can": {
+        "brightness": true,
+        "colour": true,
+        "white": true
+      }
+    },
+    {
+      "device": "AA:04",
+      "name": "Rope Light",
+      "online": false,
+      "on": false,
+      "brightness": null,
+      "rgb": null,
+      "kelvin": null,
+      "can": {
+        "brightness": true,
+        "colour": true,
+        "white": true
+      }
+    },
+    {
+      "device": "AA:05",
+      "name": "TV Backlight 3",
+      "online": true,
+      "on": false,
+      "brightness": 50,
+      "rgb": 16742912,
+      "kelvin": null,
+      "can": {
+        "brightness": true,
+        "colour": true,
+        "white": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+[
+  { "asin": "B000000001", "title": "Dungeons and Dragons: A Short History", "authors": "A. Writer", "series_title": null, "series_sequence": null, "percent_complete": 100, "is_finished": true },
+  { "asin": "B000000002", "title": "Brigands & Breadknives", "authors": "Travis Baldree", "series_title": "Legends & Lattes", "series_sequence": "3", "percent_complete": 42.5, "is_finished": false },
+  { "asin": "B000000003", "title": "Not Started Yet", "authors": "N. Author", "series_title": null, "series_sequence": null, "percent_complete": 0, "is_finished": "False" }
+]

@@ -1,0 +1,87 @@
+{
+ "status": "success",
+ "data": {
+  "draftOrders": [
+   {
+    "uuid": "00000000-0000-4000-8000-000000000100",
+    "restaurantUUID": "00000000-0000-4000-8000-000000000200",
+    "state": "UNORDERED",
+    "shoppingCart": {
+     "cartUUID": "00000000-0000-4000-8000-000000000300",
+     "items": [
+      {
+       "title": "Margherita Medium",
+       "skuUUID": "00000000-0000-4000-8000-000000000400",
+       "quantity": 1
+      }
+     ]
+    }
+   },
+   {
+    "uuid": "dc51fe6d-0000-4000-8000-000000000001",
+    "restaurantUUID": "df8f9cc5-3db4-59e2-9983-d3b8560c967c",
+    "state": "UNORDERED",
+    "shoppingCart": {
+     "cartUUID": "d56fa845-0000-4000-8000-000000000002",
+     "items": [
+      {
+       "title": "Potato Tots",
+       "skuUUID": "00000000-0000-4000-8000-000000000003",
+       "quantity": 2
+      },
+      {
+       "title": "Cheese & Tomato",
+       "skuUUID": "83fa5491-dfe9-51f8-bb17-e9a376aa94da",
+       "quantity": 1
+      }
+     ]
+    }
+   },
+   {
+    "uuid": "00000000-0000-4000-8000-000000000102",
+    "restaurantUUID": "00000000-0000-4000-8000-000000000202",
+    "state": "UNORDERED",
+    "shoppingCart": {
+     "cartUUID": "00000000-0000-4000-8000-000000000302",
+     "items": [
+      {
+       "title": "Test Combo",
+       "skuUUID": "00000000-0000-4000-8000-000000000402",
+       "quantity": 1
+      }
+     ]
+    }
+   },
+   {
+    "uuid": "00000000-0000-4000-8000-000000000103",
+    "restaurantUUID": "00000000-0000-4000-8000-000000000203",
+    "state": "UNORDERED",
+    "shoppingCart": {
+     "cartUUID": "00000000-0000-4000-8000-000000000303",
+     "items": [
+      {
+       "title": "Garden Bowl",
+       "skuUUID": "00000000-0000-4000-8000-000000000403",
+       "quantity": 1
+      }
+     ]
+    }
+   },
+   {
+    "uuid": "00000000-0000-4000-8000-000000000104",
+    "restaurantUUID": "00000000-0000-4000-8000-000000000204",
+    "state": "UNORDERED",
+    "shoppingCart": {
+     "cartUUID": "00000000-0000-4000-8000-000000000304",
+     "items": [
+      {
+       "title": "Margherita Medium",
+       "skuUUID": "00000000-0000-4000-8000-000000000404",
+       "quantity": 1
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

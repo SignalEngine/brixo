@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_face">Learn a face</string>
+    <string name="teach_jarvis">Teach Brixo</string>
+    <string name="mic_test">Test my mic</string>
+    <string name="pair">Pair with a computer</string>
+    <string name="face_style">Face style</string>
+    <string name="connect_health">Connect Health</string>
+</resources>

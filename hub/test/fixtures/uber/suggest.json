@@ -1,0 +1,25 @@
+{
+ "status": "success",
+ "data": [
+  {
+   "type": "store",
+   "title": "Papa Johns Pizza",
+   "store": {
+    "uuid": "df8f9cc5-3db4-59e2-9983-d3b8560c967c",
+    "title": "Papa Johns Pizza",
+    "slug": "papa-johns-pizza-oxford-street",
+    "isOrderable": true
+   }
+  },
+  {
+   "type": "textV2",
+   "title": "papa johns pizza testville",
+   "store": null
+  },
+  {
+   "type": "searchTextV2",
+   "title": "Search for \u2018papa johns\u2019",
+   "store": null
+  }
+ ]
+}

@@ -1,0 +1,263 @@
+{
+  "guide": {
+    "now": "an action happening in the chapter's present",
+    "place": "describes or names where it happens",
+    "thought": "inner thought, fear, wondering, or a habitual fact someone worries about",
+    "mood": "atmosphere, weather, time-of-day colour",
+    "past": "memory, backstory, something reported as already happened",
+    "future": "threat, order, plan, prediction",
+    "trait": "who someone is or how they usually act"
+  },
+  "sentences": [
+    {
+      "id": "5148.1",
+      "text": "[Loc 850-863 · 20-21%] Monday 6:30am, already hot.",
+      "tags": [
+        "mood"
+      ]
+    },
+    {
+      "id": "5148.2",
+      "text": "Big Mal sets out the tea hut sandwich board and ignores Dale.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5148.3",
+      "text": "Dale spent Sunday walking the docks as a birdwatcher and in Pike's bar; no sign of Corin or the Courier.",
+      "tags": [
+        "past"
+      ]
+    },
+    {
+      "id": "5148.4",
+      "text": "At the Gate E barrier Dale meets Lenny, a sour retired harbour policeman on nights.",
+      "tags": [
+        "now",
+        "place"
+      ]
+    },
+    {
+      "id": "5149.1",
+      "text": "[Loc 864-880 · 21%] The bearded forklift driver blinds Dale with full beam and steals his bay; a small round man in cargo shorts and a cartoon T-shirt sends him to the far car park.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5149.2",
+      "text": "Nell the dispatch computer at the Welcome Cabin has him lock his phone in a drawer.",
+      "tags": [
+        "now",
+        "place"
+      ]
+    },
+    {
+      "id": "5150.1",
+      "text": "[Loc 881-896 · 21-22%] Nell scans Dale's handprints.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5150.2",
+      "text": "In the canteen the forklift man ignores Dale's apology.",
+      "tags": [
+        "now",
+        "place"
+      ]
+    },
+    {
+      "id": "5150.3",
+      "text": "In the security office Joss and Tariq introduce Ibby, a Glaswegian, and Sleepy Pete from nights.",
+      "tags": [
+        "now",
+        "place"
+      ]
+    },
+    {
+      "id": "5150.4",
+      "text": "Joss needles Dale about the dock strike he walked out of.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5151.1",
+      "text": "[Loc 897-914 · 22%] Radio codes and banter; Lenny moans over the radio about being relieved.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5151.2",
+      "text": "Dale changes into the grey Harbour Watch uniform with cuffs, belt and torch and feels like a policeman again.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5151.3",
+      "text": "Tariq jokes Dale has shoulders and arms.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5152.1",
+      "text": "[Loc 915-948 · 22-23%] Tariq shows the CCTV, then a tour: flat open-plan offices where nobody talks, a gym where the forklift man walks a treadmill desk - he is Gideon Marsh, the new depot manager.",
+      "tags": [
+        "now",
+        "place"
+      ]
+    },
+    {
+      "id": "5152.2",
+      "text": "Warehouse A's cold room sits behind glass, black freezers with blinking red and green lights.",
+      "tags": [
+        "place"
+      ]
+    },
+    {
+      "id": "5153.1",
+      "text": "[Loc 949-965 · 23-24%] The airlock 'defrosting', Warehouses B and C with fire-break gaps.",
+      "tags": [
+        "place"
+      ]
+    },
+    {
+      "id": "5153.2",
+      "text": "Wendell warns Dale that Marsh complained about the parking and the canteen and doesn't want security gawping at him on the treadmill.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5154.1",
+      "text": "[Loc 966-981 · 24%] Wendell and Tariq take Dale out in the marked Tesla past the old Land Rover.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5154.2",
+      "text": "They drive the razor-wire fence with NO ENTRY signs.",
+      "tags": [
+        "now",
+        "place"
+      ]
+    },
+    {
+      "id": "5154.3",
+      "text": "The weak point is the reeds over the old tram line where 'dockers' hide.",
+      "tags": [
+        "place"
+      ]
+    },
+    {
+      "id": "5155.1",
+      "text": "[Loc 982-1016 · 24-25%] Kids throw stones at the cameras, but Wendell fears protesters.",
+      "tags": [
+        "thought"
+      ]
+    },
+    {
+      "id": "5155.2",
+      "text": "Joss says they're gearing up for a raid: the Heron hit Depot B on a Kent quay and beat its security head Frances with a mallet; flares and bottles of petrol.",
+      "tags": [
+        "now",
+        "past",
+        "future"
+      ]
+    },
+    {
+      "id": "5155.3",
+      "text": "Joss rants about fuel duty.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5156.1",
+      "text": "[Loc 1017-1050 · 25-26%] Afternoon with Joss: ANPR and facial recognition at the gates.",
+      "tags": [
+        "now",
+        "place"
+      ]
+    },
+    {
+      "id": "5156.2",
+      "text": "At midday Tariq takes over; Wendell's call sign is Sierra Echo 3.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5156.3",
+      "text": "Dale takes the marked Land Rover on patrol; Marsh glares at him in the canteen.",
+      "tags": [
+        "now",
+        "place"
+      ]
+    },
+    {
+      "id": "5157.1",
+      "text": "[Loc 1051-1067 · 26%] Dale patrols the fence and finds the weak spot, wondering how any of this finds Jonah Fitch.",
+      "tags": [
+        "now",
+        "thought"
+      ]
+    },
+    {
+      "id": "5157.2",
+      "text": "Storm pressure builds.",
+      "tags": [
+        "mood"
+      ]
+    },
+    {
+      "id": "5157.3",
+      "text": "Gate duty and CCTV till the night shift at 6:45; Nell returns the phones, Tariq laughs at Dale's old Nokia.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5157.4",
+      "text": "Day one over.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5158.1",
+      "text": "[Loc 1068-1087 · 26-27%] 'Dad' texts: call me.",
+      "tags": [
+        "now"
+      ]
+    },
+    {
+      "id": "5158.2",
+      "text": "Dale's handler says Cardiff Rhys went to hospital with chest pains, no clinic records.",
+      "tags": [
+        "now",
+        "past"
+      ]
+    },
+    {
+      "id": "5158.3",
+      "text": "Rhys's phone pings in Saltmarsh Reeds on the disused tram line, where people camp.",
+      "tags": [
+        "place"
+      ]
+    },
+    {
+      "id": "5158.4",
+      "text": "Orders: go now, detain him, call in.",
+      "tags": [
+        "future"
+      ]
+    }
+  ]
+}

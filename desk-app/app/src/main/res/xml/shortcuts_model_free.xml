@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Model-free export: microphone test, face style, and pairing only. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="mic_test" android:enabled="true" android:shortcutShortLabel="@string/mic_test">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/shortcut_target_package" android:targetClass="app.hub.desk.MicTestActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="face_style" android:enabled="true" android:shortcutShortLabel="@string/face_style">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/shortcut_target_package" android:targetClass="app.hub.desk.FaceStyleActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="pair" android:enabled="true" android:shortcutShortLabel="@string/pair">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/shortcut_target_package" android:targetClass="app.hub.desk.PairActivity" />
+    </shortcut>
+</shortcuts>

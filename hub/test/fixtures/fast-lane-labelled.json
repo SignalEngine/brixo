@@ -1,0 +1,282 @@
+{
+ "about": "Made-up labelled set for the two fast lanes (this copy). shop: the line must add exactly these items by code. cal: the line must show the calendar card for that day. near: must not take either fast lane.",
+ "shop": [
+  {
+   "text": "milk to the shopping list.",
+   "items": [
+    "milk"
+   ],
+   "source": "made up"
+  },
+  {
+   "text": "add milk to the shopping list",
+   "items": [
+    "milk"
+   ],
+   "source": "made up"
+  },
+  {
+   "text": "put bread on the shopping list",
+   "items": [
+    "bread"
+   ],
+   "source": "made up"
+  },
+  {
+   "text": "add eggs to my shopping list",
+   "items": [
+    "eggs"
+   ],
+   "source": "made up"
+  },
+  {
+   "text": "Uh, onion powder on the shopping list.",
+   "items": [
+    "onion powder"
+   ],
+   "source": "made up"
+  },
+  {
+   "text": "add milk and bread to my shopping list",
+   "items": [
+    "milk",
+    "bread"
+   ],
+   "source": "made up"
+  },
+  {
+   "text": "add eggs, milk and bread to the shopping list",
+   "items": [
+    "eggs",
+    "milk",
+    "bread"
+   ],
+   "source": "made up"
+  },
+  {
+   "text": "put eggs on the shopping list",
+   "items": [
+    "eggs"
+   ],
+   "source": "made up"
+  },
+  {
+   "text": "add bread to the shopping list",
+   "items": [
+    "bread"
+   ],
+   "source": "made up"
+  },
+  {
+   "text": "onion powder to the shopping list",
+   "items": [
+    "onion powder"
+   ],
+   "source": "made up"
+  }
+ ],
+ "cal": [
+  {
+   "text": "Tell me about my day.",
+   "day": "today",
+   "source": "made up"
+  },
+  {
+   "text": "what's on my calendar tomorrow",
+   "day": "tomorrow",
+   "source": "made up"
+  },
+  {
+   "text": "what's on today",
+   "day": "today",
+   "source": "made up"
+  },
+  {
+   "text": "what's on tomorrow",
+   "day": "tomorrow",
+   "source": "made up"
+  },
+  {
+   "text": "what's on my calendar today",
+   "day": "today",
+   "source": "made up"
+  },
+  {
+   "text": "what have I got on today",
+   "day": "today",
+   "source": "made up"
+  },
+  {
+   "text": "what have I got on tomorrow",
+   "day": "tomorrow",
+   "source": "made up"
+  },
+  {
+   "text": "show my calendar for tomorrow",
+   "day": "tomorrow",
+   "source": "made up"
+  },
+  {
+   "text": "show my calendar for today",
+   "day": "today",
+   "source": "made up"
+  },
+  {
+   "text": "what's on my calendar",
+   "day": "today",
+   "source": "made up"
+  }
+ ],
+ "near": [
+  {
+   "text": "remove milk from the shopping list",
+   "expect": "slow",
+   "source": "made up",
+   "why": "a remove"
+  },
+  {
+   "text": "add milk to the shopping list if we're out",
+   "expect": "slow",
+   "source": "made up",
+   "why": "a condition"
+  },
+  {
+   "text": "what's on the shopping list",
+   "expect": "card:shopping",
+   "source": "made up",
+   "why": "the existing shopping card"
+  },
+  {
+   "text": "move my meeting tomorrow",
+   "expect": "slow",
+   "source": "made up",
+   "why": "a calendar change"
+  },
+  {
+   "text": "add a meeting tomorrow",
+   "expect": "slow",
+   "source": "made up",
+   "why": "a calendar add"
+  },
+  {
+   "text": "is it on my calendar for Monday",
+   "expect": "slow",
+   "source": "made up",
+   "why": "another day"
+  },
+  {
+   "text": "add two onions to the shopping list",
+   "expect": "slow",
+   "source": "made up",
+   "why": "a quantity: the model parses it"
+  },
+  {
+   "text": "add a bottle of wine to the shopping list",
+   "expect": "slow",
+   "source": "made up",
+   "why": "a quantity"
+  },
+  {
+   "text": "is milk on the shopping list",
+   "expect": "slow",
+   "source": "made up",
+   "why": "a question"
+  },
+  {
+   "text": "milk's on the shopping list",
+   "expect": "slow",
+   "source": "made up",
+   "why": "a statement"
+  },
+  {
+   "text": "I put milk on the shopping list",
+   "expect": "slow",
+   "source": "made up",
+   "why": "a statement"
+  },
+  {
+   "text": "add it to the shopping list",
+   "expect": "slow",
+   "source": "made up",
+   "why": "needs context"
+  },
+  {
+   "text": "don't add milk to the shopping list",
+   "expect": "slow",
+   "source": "made up",
+   "why": "a negation"
+  },
+  {
+   "text": "add milk to my tasks",
+   "expect": "slow",
+   "source": "made up",
+   "why": "another list"
+  },
+  {
+   "text": "take eggs off the shopping list",
+   "expect": "slow",
+   "source": "made up",
+   "why": "a remove"
+  },
+  {
+   "text": "add milk to the shopping list and remind me tomorrow",
+   "expect": "slow",
+   "source": "made up",
+   "why": "two asks"
+  },
+  {
+   "text": "add the ingredients to the shopping list",
+   "expect": "slow",
+   "source": "made up",
+   "why": "needs context"
+  },
+  {
+   "text": "what's on my calendar on Monday",
+   "expect": "slow",
+   "source": "made up",
+   "why": "another day"
+  },
+  {
+   "text": "what's on my calendar this week",
+   "expect": "slow",
+   "source": "made up",
+   "why": "a week"
+  },
+  {
+   "text": "what's on today and tomorrow",
+   "expect": "slow",
+   "source": "made up",
+   "why": "two days"
+  },
+  {
+   "text": "what a day",
+   "expect": "slow",
+   "source": "made up",
+   "why": "chat"
+  },
+  {
+   "text": "what's on tv tonight",
+   "expect": "slow",
+   "source": "made up",
+   "why": "not the calendar"
+  },
+  {
+   "text": "am I free tomorrow",
+   "expect": "slow",
+   "source": "made up",
+   "why": "needs thinking"
+  },
+  {
+   "text": "tomorrow",
+   "expect": "slow",
+   "source": "made up",
+   "why": "a bare day word"
+  },
+  {
+   "text": "Can you tell me about if I have any calendar events on Monday?",
+   "expect": "slow",
+   "source": "made up",
+   "why": "another day"
+  }
+ ]
+}

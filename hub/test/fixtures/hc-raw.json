@@ -1,0 +1,171 @@
+{
+ "timestamp": "2026-10-29T08:05:00Z",
+ "app_version": "1.9.31",
+ "timezone": "Europe/London",
+ "sleep": [
+  {
+   "session_end_time": "2026-10-29T07:05:00Z",
+   "start_time": "2026-10-28T23:40:00Z",
+   "duration_seconds": 26700,
+   "stages": [
+    {
+     "stage": "awake",
+     "start_time": "2026-10-28T23:40:00Z",
+     "end_time": "2026-10-28T23:50:00Z",
+     "duration_seconds": 600
+    },
+    {
+     "stage": "light",
+     "start_time": "2026-10-28T23:50:00Z",
+     "end_time": "2026-10-29T02:00:00Z",
+     "duration_seconds": 7800
+    },
+    {
+     "stage": "deep",
+     "start_time": "2026-10-29T02:00:00Z",
+     "end_time": "2026-10-29T03:05:00Z",
+     "duration_seconds": 3900
+    },
+    {
+     "stage": "rem",
+     "start_time": "2026-10-29T03:05:00Z",
+     "end_time": "2026-10-29T04:35:00Z",
+     "duration_seconds": 5400
+    },
+    {
+     "stage": "light",
+     "start_time": "2026-10-29T04:35:00Z",
+     "end_time": "2026-10-29T06:45:00Z",
+     "duration_seconds": 7800
+    },
+    {
+     "stage": "awake",
+     "start_time": "2026-10-29T06:45:00Z",
+     "end_time": "2026-10-29T07:05:00Z",
+     "duration_seconds": 1200
+    }
+   ]
+  }
+ ],
+ "heart_rate": [
+  {
+   "time": "2026-10-29T01:00:00Z",
+   "bpm": 62
+  },
+  {
+   "time": "2026-10-29T01:01:00Z",
+   "bpm": 60
+  },
+  {
+   "time": "2026-10-29T01:02:00Z",
+   "bpm": 58
+  },
+  {
+   "time": "2026-10-29T01:03:00Z",
+   "bpm": 56
+  },
+  {
+   "time": "2026-10-29T01:04:00Z",
+   "bpm": 57
+  },
+  {
+   "time": "2026-10-29T01:05:00Z",
+   "bpm": 59
+  },
+  {
+   "time": "2026-10-29T01:06:00Z",
+   "bpm": 61
+  },
+  {
+   "time": "2026-10-29T01:07:00Z",
+   "bpm": 60
+  },
+  {
+   "time": "2026-10-29T01:08:00Z",
+   "bpm": 62
+  },
+  {
+   "time": "2026-10-29T01:09:00Z",
+   "bpm": 63
+  },
+  {
+   "time": "2026-10-29T03:00:00Z",
+   "bpm": 70
+  }
+ ],
+ "heart_rate_variability": [
+  {
+   "time": "2026-10-29T03:00:00Z",
+   "rmssd_millis": 40
+  },
+  {
+   "time": "2026-10-29T04:00:00Z",
+   "rmssd_millis": 44
+  }
+ ],
+ "oxygen_saturation": [
+  {
+   "time": "2026-10-29T02:00:00Z",
+   "percentage": 95
+  },
+  {
+   "time": "2026-10-29T02:10:00Z",
+   "percentage": 88
+  },
+  {
+   "time": "2026-10-29T02:11:00Z",
+   "percentage": 89
+  },
+  {
+   "time": "2026-10-29T02:12:00Z",
+   "percentage": 85
+  },
+  {
+   "time": "2026-10-29T02:13:00Z",
+   "percentage": 88
+  },
+  {
+   "time": "2026-10-29T02:14:00Z",
+   "percentage": 89
+  },
+  {
+   "time": "2026-10-29T02:15:00Z",
+   "percentage": 88
+  }
+ ],
+ "respiratory_rate": [
+  {
+   "time": "2026-10-29T03:00:00Z",
+   "rate": 15
+  },
+  {
+   "time": "2026-10-29T04:00:00Z",
+   "rate": 17
+  }
+ ],
+ "skin_temperature": [
+  {
+   "time": "2026-10-29T03:00:00Z",
+   "delta_celsius": 0.1
+  },
+  {
+   "time": "2026-10-29T04:00:00Z",
+   "delta_celsius": 0.3
+  }
+ ],
+ "resting_heart_rate": [
+  {
+   "time": "2026-10-29T08:00:00Z",
+   "bpm": 58
+  }
+ ],
+ "exercise": [
+  {
+   "type": "running",
+   "title": "Morning run",
+   "start_time": "2026-10-29T08:30:00Z",
+   "end_time": "2026-10-29T09:02:00Z",
+   "duration_seconds": 1920
+  }
+ ]
+}

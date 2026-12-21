@@ -1,0 +1,1145 @@
+/* The desk robot's face (/?desk=1). Every size is --u (1vmin), so it holds on the Fold open and on a phone.
+   Lit eyes, black lids: lids, brows and mouth morph between looks. Motion table: hub/spec/desk-motion-table.md.
+   JS writes only data-face, data-mood, data-mouth, data-flip, data-tick, data-move, data-card, data-emo (the emotion director is writing the face), --gx, --gy, --level and the classes blink, blink2, perk, yawn, wink, hum, daydream, sigh, doze, doze-snap, greet, tap, snap, joy, ko, freeze, wakeup, wk-open, wk-left, wk-right, tickle, chev, glitch, turned,
+   sip, sip-drink (the water sip), desk-quiet (the quiet-mode badge), desk-hint (the clap hint), desk-game and desk-game-start (rock paper scissors), desk-ttt (noughts and crosses), desk-c4 (connect 4), desk-menu (the game menu), desk-edge (Edge Spot, with data-phase), desk-dots (Join the Dots, with data-phase), desk-cd (Countdown, with data-phase), desk--timer, desk--countdown (a running timer and its last 10 s), party (the timer's end).
+   No canvas, no per-frame JS but Edge Spot's flash clock (edgeLoop.ts), which runs only while a game is played, and the emotion director's loop (emotionLoop.ts), on the idle and listening faces; filters, shadows and gradients are static and only move with transform. */
+.desk {
+  position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; overflow: hidden;
+  background: var(--black); color: var(--lcd-fg); font: 600 4vmin/1.3 'Figtree', system-ui, sans-serif; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  touch-action: none; /* a swipe is the page's own gesture: the WebView must not take the pointer away mid-swipe */
+}
+.desk:focus-visible { outline: none; }
+.desk:focus-visible::after { content: ""; position: fixed; inset: 1vmin; border: 1vmin solid var(--lcd-fg); border-radius: 3vmin; pointer-events: none; z-index: 50; } /* on top of the face and any panel, all four sides (design-gate 11-27: the outline was cut by the eyes and hidden under the menu) */
+.desk-stage { position: absolute; inset: 0; display: block; transform-origin: 50% 0; transition: transform 150ms var(--ease), scale 240ms ease-in-out, translate 240ms ease-in-out; }
+/* first paint: the face fades in instead of jumping from black (off under reduced motion) */
+.desk-stage { animation: desk-in 260ms cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes desk-in { from { opacity: 0; } }
+.desk-symbols { position: absolute; width: 0; height: 0; }
+.desk-breath, .desk-fx, .desk-glass, .desk-breath *, .desk-fx * { position: absolute; display: block; }
+
+/* ---- the face (ported from face-design/expressions.html; every look is a set of unitless numbers on .desk[data-mood]) ----
+   The layout is "big eyes" (layout D): --u0 fits a block 123.7 wide into the screen, 4vmin below its top edge, either way up.
+   The block is 98.4 tall: 46.4 above the eye centres (the highest a brow reaches, the curious one) and 52 below them.
+   Eyes and mouth are 1.35 times the face unit, so their parts take 1.35 --u0 as their own --u. */
+.desk {
+  --u0: min(calc((100vh - 4vmin) / 98.4), calc(100vw / 123.7)); --u: var(--u0);
+  --eyey: calc((100vh + 4vmin - 98.4 * var(--u0)) / 2 + 46.4 * var(--u0)); --mouthy: calc(var(--eyey) + 30 * var(--u0));
+  --t: 220ms; --e: cubic-bezier(.2, .8, .2, 1);
+  /* gaze: written by JS (idle loop / desk-seen), -5..5 and -3..3 */
+  --gx: 0; --gy: 0;
+  /* expression parameters (defaults = calm) */
+  --mx: 0; --my: 0;        /* gaze bias of the expression */
+  --ey: 0; --es: 1;        /* eye lift (u) and eye scale */
+  --er: 7.5;               /* eye corner radius (u); 11 = capsule */
+  --lt: 0; --lr: 0;        /* top lid: drop (u, 0..27) and slant (deg, + = outer end down) */
+  --lb: 0;                 /* bottom lid: rise (u) */
+  --bo: 0; --by: 0; --br: 0; /* brow: opacity, drop (u), rotation (deg, + = inner end down) */
+  --bd: path("M3 6 Q12 6 21 6");
+  --ss: 1;                 /* specular highlight scale */
+  --tilt: 0deg; --lift: 0; /* head tilt and lift (u) */
+  --bob: 0;                /* talking: eyes bob with the mouth (u) */
+  --face-dim: 1;           /* whole face brightness */
+  --eye: var(--ink); --glowc: var(--ink-rgb); --glow: 1;
+  /* Robin 2026-11-15: the face's colour accent is teal, not the app's orange */
+  --teal: var(--bezel); --tealc: var(--accent-rgb);
+  --blush: 0;
+  --sd: path("M5 4 C11 8.5 21 8.5 27 4"); --sf: 0; --mo: 1; --ro: 0; --mox: 0;
+}
+/* upright the two are spread ("T2", plan A7): eyes at 24vh (lower if a brow would come within 4vmin of the top), mouth at 72vh.
+   Eyes only: the eyes in the middle, either way up. */
+@media (orientation: portrait) { .desk { --eyey: max(24vh, calc(46.4 * var(--u0) + 4vmin)); --mouthy: 72vh; } }
+.desk[data-style='eyes'] { --eyey: 50vh; }
+.desk-eye, .desk-mouth, .desk-blush, .desk-cup { --u: calc(var(--u0) * 1.35); }
+.desk-breath { inset: 0; opacity: var(--face-dim); transition: opacity 300ms ease-out; }
+.desk-head { inset: 0; transform-origin: 50% 50%;
+  transform: translateY(calc(var(--lift) * var(--u))) rotate(var(--tilt)); transition: transform var(--t) var(--e); }
+.desk-eyes { left: 50%; top: var(--eyey); width: 0; height: 0;
+  transform: translateY(calc(var(--bob) * var(--u))); transition: transform 120ms ease-out, opacity 250ms ease-out; }
+
+/* one eye: 22 x 27 of its own u, centres 60 --u0 apart */
+.desk-eye { top: calc(-13.5 * var(--u)); width: calc(22 * var(--u)); height: calc(27 * var(--u));
+  /* gaze + perspective: the eye on the side it looks towards gets narrower, like a head turning */
+  transform: translate(calc((var(--gx) + var(--mx)) * var(--u)), calc((var(--gy) + var(--my) + var(--ey)) * var(--u)))
+             scaleX(calc(1 + (var(--gx) + var(--mx)) * var(--s) * .012));
+  transition: transform var(--t) var(--e); }
+.desk-eye.l { left: calc(-30 * var(--u0) - 11 * var(--u)); --s: 1; }
+.desk-eye.r { left: calc(30 * var(--u0) - 11 * var(--u)); --s: -1; }
+.desk-eye-in { inset: 0; transform: scale(var(--es)); transition: transform var(--t) var(--e); }
+/* the lit screen: bright core, darker rim, inner shadow at the bottom, thin rim light */
+.desk-ball { inset: 0; border-radius: calc(var(--er) * var(--u)); background-color: var(--eye);
+  background-image: radial-gradient(ellipse 75% 65% at 50% 40%, color-mix(in srgb, var(--white) 95%, transparent) 0%, color-mix(in srgb, var(--white) 0%, transparent) 70%),
+                    radial-gradient(ellipse 100% 100% at 50% 45%, transparent 55%, color-mix(in srgb, var(--black) 34%, transparent) 100%);
+  box-shadow: inset 0 calc(-1.8 * var(--u)) calc(2.6 * var(--u)) var(--shadow), inset 0 0 0 calc(.3 * var(--u)) color-mix(in srgb, var(--white) 22%, transparent);
+  transition: border-radius var(--t) var(--e), background-color var(--t) linear; }
+/* glass reflections: they stay with the glass, so they slide against the gaze */
+.desk-spec { left: calc(2.6 * var(--u)); top: calc(2.6 * var(--u)); width: calc(7 * var(--u)); height: calc(3.6 * var(--u)); border-radius: 50%;
+  background: radial-gradient(closest-side, var(--white) 55%, color-mix(in srgb, var(--white) 0%, transparent) 100%);
+  transform: translate(calc((var(--gx) + var(--mx)) * -.3 * var(--u)), calc((var(--gy) + var(--my)) * -.3 * var(--u))) rotate(-24deg) scale(var(--ss));
+  transition: transform var(--t) var(--e); }
+.desk-spec2 { right: calc(3 * var(--u)); bottom: calc(3.4 * var(--u)); width: calc(2.2 * var(--u)); height: calc(2.2 * var(--u)); border-radius: 50%; background: color-mix(in srgb, var(--white) 55%, transparent);
+  transform: translate(calc((var(--gx) + var(--mx)) * -.18 * var(--u)), calc((var(--gy) + var(--my)) * -.18 * var(--u))) scale(var(--ss));
+  transition: transform var(--t) var(--e); }
+/* lids are black on a black screen: they cut the eye shape. The top lid drops a soft shadow on the eye. */
+.desk-lid { background: var(--black); transition: transform var(--t) var(--e); }
+.desk-lid.t { left: -50%; width: 200%; height: 130%; bottom: 100%; transform-origin: 50% 100%;
+  transform: translateY(calc(var(--lt) * var(--u))) rotate(calc(var(--lr) * var(--s) * -1deg));
+  box-shadow: 0 calc(1.2 * var(--u)) calc(2.2 * var(--u)) var(--shadow); }
+.desk-lid.b { left: calc(-9 * var(--u)); width: calc(40 * var(--u)); height: calc(40 * var(--u)); top: 100%;
+  border-radius: 50% 50% 0 0 / 80% 80% 0 0; transform: translateY(calc(var(--lb) * -1 * var(--u))); }
+/* bloom: a static soft gradient above the lids, moved and squashed to sit on the visible part of the eye */
+.desk-bloom { inset: calc(-14 * var(--u)); border-radius: 50%; opacity: var(--glow);
+  background: radial-gradient(closest-side, rgba(var(--glowc), .26) 0%, rgba(var(--glowc), .12) 50%, rgba(var(--glowc), 0) 100%);
+  transform: translateY(calc((var(--lt) - var(--lb)) / 2 * var(--u))) scaleY(calc(1 - (var(--lt) + var(--lb)) / 30));
+  transition: transform var(--t) var(--e), opacity var(--t) linear; }
+/* brow: one path, drawn for the left eye and mirrored for the right */
+.desk-brow { left: calc(-2 * var(--u)); top: calc(-15 * var(--u)); width: calc(26 * var(--u)); height: calc(13 * var(--u)); overflow: visible; opacity: var(--bo);
+  transform: translate(calc((var(--gx) + var(--mx)) * -.4 * var(--u)), calc((var(--by) + (var(--gy) + var(--my)) * -.4) * var(--u))) scaleX(var(--s)) rotate(calc(var(--br) * 1deg));
+  transition: transform var(--t) var(--e), opacity var(--t) linear; }
+.desk-brow path { position: static; fill: none; stroke: var(--eye); stroke-width: 2.5; stroke-linecap: round; d: var(--bd); transition: d var(--t) var(--e), stroke var(--t) linear; }
+
+/* cheeks: static pink glow under the outer eye corners */
+.desk-blush { top: calc(var(--eyey) + 13 * var(--u)); width: calc(18 * var(--u)); height: calc(10 * var(--u)); border-radius: 50%; opacity: var(--blush);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--bad) 60%, transparent), color-mix(in srgb, var(--bad) 22%, transparent) 55%, transparent); transition: opacity 300ms ease-out; }
+.desk-blush.l { left: calc(50% - 30 * var(--u0) - 20.5 * var(--u)); } .desk-blush.r { left: calc(50% + 30 * var(--u0) + 2.5 * var(--u)); }
+
+/* mouth: a curve when quiet, one rect when talking (R10) */
+.desk-mouth { left: 50%; top: var(--mouthy); width: 0; height: 0;
+  transform: translate(calc(((var(--gx) + var(--mx)) * .35 + var(--mox)) * var(--u)), calc((var(--gy) + var(--my)) * .3 * var(--u)));
+  transition: transform var(--t) var(--e); }
+.desk-mouth svg { overflow: visible; }
+.desk-smile { left: calc(-16 * var(--u)); top: calc(-6 * var(--u)); width: calc(32 * var(--u)); height: calc(12 * var(--u)); opacity: var(--mo); transition: opacity 150ms linear;
+  /* the same light as the eyes: a soft bloom in the eye glow colour */
+  filter: drop-shadow(0 0 calc(1.6 * var(--u)) rgba(var(--glowc), calc(.55 * var(--glow)))); }
+.desk-smile path { position: static; fill: var(--eye); fill-opacity: var(--sf); stroke: var(--eye); stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; d: var(--sd); transition: d var(--t) var(--e), fill-opacity var(--t) linear, fill var(--t) linear, stroke var(--t) linear; }
+/* gloss: a short white highlight on the upper-left of the stroke, like the eye's top-left reflection.
+   Full length it read as a second line (design gate 2026-11-14). pathLength=100 on the path makes the dash a share of the curve. */
+.desk-smile path.desk-sgloss { fill: none; stroke: color-mix(in srgb, var(--white) 85%, transparent); stroke-width: .8; transform: translateY(-.35px); stroke-dasharray: 0 12 20 100; }
+.desk-talk { left: calc(-16 * var(--u)); top: calc(-7 * var(--u)); width: calc(32 * var(--u)); height: calc(14 * var(--u)); opacity: var(--ro); transition: opacity 150ms linear; }
+.desk-talk rect { position: static; fill: var(--lcd-fg); x: -11px; y: -1px; width: 22px; height: 2px; rx: 1px; transition: x 90ms ease-out, y 90ms ease-out, width 90ms ease-out, height 90ms ease-out, rx 90ms ease-out, transform 70ms ease-out; }
+.desk-mglow { left: calc(-19 * var(--u)); top: calc(-9 * var(--u)); width: calc(38 * var(--u)); height: calc(18 * var(--u)); border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, rgba(var(--tealc), .5), rgba(var(--tealc), 0)); transform: scale(.6, .4); transition: transform 120ms ease-out, opacity 150ms linear; }
+
+/* talking: teal mouth and glow, eyes bob with the syllables */
+.desk[data-face="talking"] { --mo: 0; --ro: 1; }
+.desk[data-face="talking"] .desk-talk rect { fill: var(--teal); }
+.desk[data-face="talking"] .desk-mglow { opacity: 1; }
+.desk[data-mouth="open"] .desk-talk rect  { x: -11px; y: -6px; width: 22px; height: 12px; rx: 5px; }
+.desk[data-mouth="wide"] .desk-talk rect  { x: -15px; y: -3px; width: 30px; height: 6px; rx: 3px; }
+.desk[data-mouth="round"] .desk-talk rect { x: -6px; y: -6.5px; width: 12px; height: 13px; rx: 6px; }
+/* the jaw: how far it drops on this syllable (0-1, auto-gained), on top of the shape */
+.desk[data-face="talking"][data-mouth] .desk-talk rect { transform-box: fill-box; transform-origin: center; transform: scaleY(calc(.55 + var(--jaw, .7) * .65)); }
+.desk[data-mouth="open"] .desk-mglow { transform: scale(.85, .9); }
+.desk[data-mouth="wide"] .desk-mglow { transform: scale(1, .7); }
+.desk[data-mouth="round"] .desk-mglow { transform: scale(.5, 1); }
+.desk[data-face="talking"][data-mouth="open"] { --bob: -.5; }
+.desk[data-face="talking"][data-mouth="wide"] { --bob: -.9; }
+.desk[data-face="talking"][data-mouth="round"] { --bob: .3; }
+/* visemes: the shapes of the real letters, timed by the app (hub/spec/desk-motion-table.md) */
+.desk[data-mouth="mbp"] .desk-talk rect { x: -10px; y: -1px; width: 20px; height: 2px; rx: 1px; }
+.desk[data-mouth="fv"] .desk-talk rect { x: -9px; y: -1.5px; width: 18px; height: 3px; rx: 1.5px; }
+.desk[data-mouth="o"] .desk-talk rect { x: -6px; y: -6.5px; width: 12px; height: 13px; rx: 6px; }
+.desk[data-mouth="u"] .desk-talk rect { x: -4px; y: -4.5px; width: 8px; height: 9px; rx: 4px; }
+.desk[data-mouth="e"] .desk-talk rect { x: -15px; y: -3px; width: 30px; height: 6px; rx: 3px; }
+.desk[data-mouth="ai"] .desk-talk rect { x: -11px; y: -6px; width: 22px; height: 12px; rx: 5px; }
+.desk[data-mouth="l"] .desk-talk rect { x: -9px; y: -4px; width: 18px; height: 8px; rx: 4px; }
+/* shut lips and lip-on-teeth take no jaw; o and u stay round */
+.desk[data-face="talking"][data-mouth="mbp"] .desk-talk rect, .desk[data-face="talking"][data-mouth="fv"] .desk-talk rect { transform: scaleY(1); }
+.desk[data-face="talking"][data-mouth="o"] .desk-talk rect, .desk[data-face="talking"][data-mouth="u"] .desk-talk rect { transform: scaleY(clamp(.85, calc(.55 + var(--jaw, .7) * .65), 1.1)); }
+.desk[data-mouth="mbp"] .desk-mglow { transform: scale(.9, .3); }
+.desk[data-mouth="fv"] .desk-mglow { transform: scale(.85, .4); }
+.desk[data-mouth="o"] .desk-mglow { transform: scale(.5, 1); }
+.desk[data-mouth="u"] .desk-mglow { transform: scale(.4, .8); }
+.desk[data-mouth="e"] .desk-mglow { transform: scale(1, .7); }
+.desk[data-mouth="ai"] .desk-mglow { transform: scale(.85, .9); }
+.desk[data-mouth="l"] .desk-mglow { transform: scale(.7, .8); }
+.desk[data-face="talking"][data-mouth="mbp"] { --bob: 0; }
+.desk[data-face="talking"][data-mouth="fv"] { --bob: -.2; }
+.desk[data-face="talking"][data-mouth="o"] { --bob: .3; }
+.desk[data-face="talking"][data-mouth="u"] { --bob: .3; }
+.desk[data-face="talking"][data-mouth="e"] { --bob: -.9; }
+.desk[data-face="talking"][data-mouth="ai"] { --bob: -.5; }
+.desk[data-face="talking"][data-mouth="l"] { --bob: -.4; }
+
+/* ---------- the 11 moods ---------- */
+.desk[data-mood="happy"] { --lb: 18; --ey: -2; --es: 1.08; --blush: .55; --sd: path("M3 3 C9 11.5 23 11.5 29 3"); --tilt: 3deg; }
+.desk[data-mood="proud"] { --lb: 8; --lt: 4; --lift: -3; --bo: 1; --by: -2; --br: 9; --bd: path("M3 7 Q12 4 21 6"); --blush: .3; --sd: path("M5 4 C11 9 21 9.5 27 3"); --tilt: -2deg; }
+.desk[data-mood="excited"] { --es: 1.2; --lb: 6; --er: 9; --ss: 1.6; --blush: .6; --sd: path("M4 2 C8 14 24 14 28 2"); --sf: 1; --tilt: 4deg; }
+.desk[data-mood="excited"][data-move="wave"] { --sd: path("M3 3 C9 11.5 23 11.5 29 3"); --sf: 0; } /* the wave keeps the plain happy smile: no filled grin (Robin 2026-11-15) */
+.desk[data-mood="thinking"] { --eye: var(--teal); --glowc: var(--tealc); --mx: -4; --my: -4; --mox: 4; --sd: path("M10 6 C14 6 18 5.5 22 5"); --tilt: -3deg; }
+.desk[data-mood="thinking"] .desk-eye.r { --lt: 8; --lr: -5; }
+.desk[data-mood="thinking"] .desk-eye.l { --bo: 1; --by: -4; --bd: path("M3 7 Q11 1 21 5"); }
+.desk[data-mood="curious"] { --tilt: -5deg; --mo: 0; --ro: 1; --mox: 3; }
+.desk[data-mood="curious"] .desk-eye.r { --es: 1.22; --bo: 1; --by: -6; --bd: path("M3 5 Q13 0 21 7"); --ss: 1.3; }
+.desk[data-mood="curious"] .desk-eye.l { --lt: 4; --es: .92; }
+.desk[data-mood="surprised"] { --er: 11; --es: 1.12; --ss: 1.5; --bo: 1; --by: -6; --bd: path("M3 9 Q12 0 21 9"); --mo: 0; --ro: 1; }
+.desk[data-mood="sorry"] { --lt: 9; --lr: 15; --my: 3; --es: .96; --bo: 1; --by: 3; --br: -13; --glow: .6; --glowc: 150, 185, 235; --sd: path("M8 8 C13 3.5 19 3.5 24 8"); --tilt: -4deg; }
+.desk[data-mood="worried"] { --es: .92; --lt: 2; --lr: 9; --lb: 3; --my: 1; --bo: 1; --by: -3; --br: -22; --glowc: 170, 200, 240; --sd: path("M6 6 C11 1.5 21 10.5 26 6"); --tilt: 3deg; }
+.desk[data-mood="sleepy"]:not([data-emo]) { --lt: 16; --lr: 4; --lb: 2; --ey: 2; --face-dim: .55; --glow: .6; --sd: path("M11 6 C14 7 18 7 21 6"); --tilt: 4deg; }
+/* dead: the X X eyes are a 1500 ms burst (.ko), then the mood keeps its tilt, lift and wavy mouth with normal eyes. The glow stays on: no glow and a flat mouth is the Hub-offline look. */
+.desk[data-mood="dead"] { --tilt: 7deg; --lift: 2; --sd: path("M7 6 C10 3 13 9 16 6 C19 3 22 9 25 6"); }
+.desk.ko .desk-ball, .desk.ko .desk-lid, .desk.ko .desk-bloom { opacity: 0; }
+.desk.ko .g-dead { opacity: 1; }
+/* symbol eyes swap on one frame: the bloom drops at once too, not over its 220 ms fade */
+.desk:is(.ko, .joy) .desk-bloom, .desk[data-face="idle"]:not([data-mood]):not([data-card]).hum .desk-bloom { transition: none; }
+/* quiet-face mouths that are an "o": reuse the talk rect, lit like the eyes (eye colour, glow, a spec dot) */
+.desk:not([data-face="talking"]) .desk-talk { filter: drop-shadow(0 0 calc(1.6 * var(--u)) rgba(var(--glowc), calc(.55 * var(--glow)))); }
+.desk:not([data-face="talking"]) .desk-talk rect { fill: var(--eye); }
+.desk-talk circle.desk-tspec { position: static; fill: color-mix(in srgb, var(--white) 75%, transparent); r: 0; opacity: 0; transition: opacity 150ms linear; }
+.desk:not([data-face="talking"])[data-mood="curious"] .desk-tspec { cx: -1.1px; cy: -1.2px; r: .8px; opacity: 1; }
+.desk:not([data-face="talking"])[data-mood="surprised"] .desk-tspec { cx: -1.8px; cy: -2.9px; r: 1.1px; opacity: 1; }
+.desk.yawn:not([data-face="talking"]) .desk-tspec { cx: -2px; cy: -2px; r: 1px; opacity: 1; }
+.desk:not([data-face="talking"])[data-mood="curious"] .desk-talk rect { x: -3px; y: -3px; width: 6px; height: 6px; rx: 3px; }
+.desk:not([data-face="talking"])[data-mood="surprised"] .desk-talk rect { x: -4.5px; y: -5.5px; width: 9px; height: 11px; rx: 4.5px; }
+
+/* ---------- heard nothing: the "really?" look (client-side, same attribute) ---------- */
+.desk[data-mood="really"] { --tilt: 3deg; --mox: -2; --sd: path("M8 7 C13 7 20 6.5 25 4"); }
+.desk[data-mood="really"] .desk-eye.l { --lt: 11; --lb: 7; --bo: 1; --by: 8; --br: 9; }
+.desk[data-mood="really"] .desk-eye.r { --lt: 5; --bo: 1; --by: -5; --br: 5; --bd: path("M3 5 Q13 0 21 7"); }
+
+/* ---------- motion ---------- */
+/* snap: a new mood lands in 120 ms with an overshoot, and the eyes squash once. scale, not transform: the talk bob owns transform on .desk-eyes.
+   Not on the thinking face (its look-around animation stays), and no squash for sorry and worried. */
+.desk.snap { --t: 120ms; --e: cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes desk-squash { 0% { scale: 1 1; } 30% { scale: 1.08 .9; } 65% { scale: .97 1.04; } 100% { scale: 1 1; } }
+.desk.snap:not([data-face='thinking']):not([data-mood='sorry']):not([data-mood='worried']) .desk-eyes { animation: desk-squash 260ms ease-out; }
+/* joy: the ^ ^ eyes for the first 1200 ms of excited (the excited mouth stays) */
+.desk.joy .desk-ball, .desk.joy .desk-lid, .desk.joy .desk-bloom { opacity: 0; }
+.desk.joy .g-joy { opacity: 1; }
+@keyframes desk-blink { 0%, 100% { transform: scale(var(--es)); } 35%, 45% { transform: scale(calc(var(--es) * 1.04), calc(var(--es) * .06)); } }
+.desk.blink .desk-eye-in { animation: desk-blink 200ms ease-in-out; }
+.desk.blink2 .desk-eye-in { animation: desk-blink 190ms ease-in-out 2; }
+@keyframes desk-breathe { from { transform: translateY(0) scale(1); } to { transform: translateY(calc(-.5 * var(--u))) scale(1.012); } }
+.desk.breathing .desk-breath { animation: desk-breathe 2600ms ease-in-out infinite alternate; }
+.desk.breathing[data-mood="sleepy"]:not([data-emo]) .desk-breath { animation-duration: 3800ms; }
+@keyframes desk-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(calc(-2 * var(--u))); } }
+.desk[data-mood="excited"] .desk-breath { animation: desk-hop 400ms cubic-bezier(.3, 1.6, .5, 1); }
+.desk.perk { --es: 1.07; --ey: -1.2; }
+.desk.yawn { --lt: 13; --mo: 0; --ro: 1; }
+.desk.yawn:not([data-face="talking"]) .desk-talk rect { x: -5px; y: -5px; width: 10px; height: 10px; rx: 5px; }
+/* ---------- emotion idle moves: only on the calm idle face with no card, so a talk, a mood or a card that starts mid-move wins at once.
+   Held poses are variables set by the class (the 300 ms calm morph below moves them); fast beats are keyframes on transform. No mouth changes. ---------- */
+@keyframes desk-wink { 0%, 100% { transform: scale(var(--es)); } 30%, 60% { transform: scale(calc(var(--es) * 1.04), calc(var(--es) * .06)); } }
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).wink { --tilt: 2deg; }
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).wink .desk-eye.l .desk-eye-in { animation: desk-wink 500ms ease-in-out; }
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).hum .desk-ball,
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).hum .desk-lid,
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).hum .desk-bloom { opacity: 0; }
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).hum .g-hum { opacity: 1; }
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).daydream { --mx: 6; --my: -4; }
+/* eyes only: the mouth ignores --mx/--my while daydreaming */
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).daydream .desk-mouth { transform: translate(calc(var(--gx) * .35 * var(--u)), calc(var(--gy) * .3 * var(--u))); }
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).sigh { --lt: 9; --lift: 1.5; }
+/* doze: lids sink slowly (1600 ms, slow start and slow settle) and hold, then doze-snap: the lids jump open in 80 ms and the eyes overshoot to 1.12 and settle. */
+@keyframes desk-doze-snap { 0%, 33% { transform: scale(calc(var(--es) * 1.12)); } 100% { transform: scale(var(--es)); } }
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).doze { --lt: 22; }
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).doze .desk-lid { transition-duration: 1600ms; transition-timing-function: cubic-bezier(.45,0,.55,1); }
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).doze-snap .desk-lid { transition-duration: 80ms; transition-timing-function: linear; }
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).doze-snap .desk-eye-in { animation: desk-doze-snap 240ms ease-out; }
+/* ---------- the water sip (2200 ms): a cup dips, rises to the mouth, tips while she drinks, lowers and fades. Calm idle face only, like the moves above.
+   The cup rests 30u under its place, invisible. sip-drink (600 to 1500 ms): the eyes half close. No mouth change (a rect morph animates layout properties). ---------- */
+.desk-cup { position: absolute; display: block; left: calc(50% - 4.5 * var(--u)); top: calc(var(--mouthy) - 10 * var(--u)); width: calc(9 * var(--u)); height: calc(12 * var(--u));
+  border-radius: 0 0 calc(2 * var(--u)) calc(2 * var(--u)); outline: calc(.6 * var(--u)) solid var(--lcd-fg); background: color-mix(in srgb, var(--blue) 70%, transparent);
+  transform-origin: 50% 100%; transform: translateY(calc(30 * var(--u))); opacity: 0; pointer-events: none; }
+@keyframes desk-sip {
+  0% { opacity: 0; transform: translateY(calc(30 * var(--u))); animation-timing-function: ease-out; }
+  9.09% { opacity: 1; transform: translateY(calc(32 * var(--u))); animation-timing-function: cubic-bezier(.2, .8, .2, 1); } /* 200 ms: the dip before the rise */
+  27.27% { opacity: 1; transform: translateY(calc(8 * var(--u))) rotate(0deg); animation-timing-function: ease-out; } /* 600 ms: at the mouth */
+  36.36%, 61.36% { opacity: 1; transform: translateY(calc(8 * var(--u))) rotate(-18deg); animation-timing-function: ease-in-out; } /* tipped, 800 to 1350 ms */
+  68.18% { opacity: 1; transform: translateY(calc(8 * var(--u))) rotate(0deg); animation-timing-function: ease-in; } /* 1500 ms: upright again */
+  86.36% { opacity: 1; transform: translateY(calc(30 * var(--u))); animation-timing-function: linear; } /* 1900 ms: lowered */
+  100% { opacity: 0; transform: translateY(calc(30 * var(--u))); }
+}
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).sip .desk-cup { animation: desk-sip 2200ms both; }
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).sip-drink { --lt: 7; }
+/* ---------- excited as a move (a timer's end, ?move=excited): on top of the excited look, the head crouches, wiggles 3 times and settles. 1600 ms. ---------- */
+@keyframes desk-wiggle {
+  0% { transform: translateY(0) scaleY(1) rotate(0deg); animation-timing-function: cubic-bezier(.2, 0, .38, .9); }
+  7.5% { transform: translateY(calc(1.5 * var(--u))) scaleY(.94) rotate(0deg); animation-timing-function: ease-in-out; } /* 120 ms: the crouch */
+  16.875%, 35.625%, 54.375% { transform: translateY(0) scaleY(1) rotate(6deg); animation-timing-function: ease-in-out; } /* 270, 570, 870 ms */
+  26.25%, 45% { transform: translateY(0) scaleY(1) rotate(-6deg); animation-timing-function: ease-in-out; } /* 420, 720 ms */
+  63.75% { transform: translateY(0) scaleY(1) rotate(-6deg); animation-timing-function: cubic-bezier(.3, 1.6, .5, 1); } /* 1020 ms: the settle starts */
+  82.5%, 100% { transform: translateY(0) scaleY(1) rotate(var(--tilt)); } /* 1320 ms: at rest, held to 1600 */
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk[data-mood="excited"][data-move="excited"] .desk-head, .desk[data-mood="excited"][data-move="wave"] .desk-head { animation: desk-wiggle 1600ms both; }
+}
+/* wave: he woke from the dim and saw movement */
+@keyframes desk-p-wave { 0% { opacity: 0; transform: scale(.4) rotate(0deg); } 15% { opacity: 1; transform: scale(1) rotate(0deg); } 30% { transform: rotate(18deg); } 45% { transform: rotate(-14deg); } 60% { transform: rotate(18deg); } 75% { opacity: 1; transform: rotate(-14deg); } 100% { opacity: 0; transform: scale(.9) rotate(0deg); } }
+.desk[data-move="wave"] .desk-p.hand { display: block; --pc: var(--teal); --pg: color-mix(in srgb, var(--teal) 80%, transparent); /* teal, not gold (Robin 2026-11-15) */ transform-origin: 40% 100%; animation: desk-p-wave 1800ms ease-in-out both; }
+/* salute: he saluted at the camera. A flat hand comes up to the brow with an overshoot, holds, and drops; the head nods once.
+   The static transform is the held pose: it shows when reduced motion stops the keyframes. */
+@keyframes desk-p-salute {
+  0% { opacity: 0; transform: translateY(calc(6 * var(--u))) rotate(-50deg) scale(.5); animation-timing-function: cubic-bezier(.3, 1.6, .5, 1); }
+  20% { opacity: 1; transform: translateY(0) rotate(-6deg) scale(1); animation-timing-function: ease-in-out; }
+  30%, 80% { opacity: 1; transform: translateY(0) rotate(-12deg) scale(1); animation-timing-function: ease-out; }
+  100% { opacity: 0; transform: translateY(calc(6 * var(--u))) rotate(-50deg) scale(.9); }
+}
+.desk[data-move="salute"] .desk-p.salute { display: block; --pc: var(--teal); --pg: color-mix(in srgb, var(--teal) 80%, transparent); transform-origin: 100% 60%; transform: rotate(-12deg); animation: desk-p-salute 1600ms both; }
+/* the nod takes the place of the breathing for the move; breathing starts again when data-move goes */
+@keyframes desk-salute-nod { 0%, 25% { transform: translateY(0); animation-timing-function: ease-out; } 35%, 45% { transform: translateY(calc(3 * var(--u))); animation-timing-function: ease-in-out; } 60%, 100% { transform: translateY(0); } }
+.desk[data-move="salute"] .desk-breath { animation: desk-salute-nod 1600ms both; }
+.desk[data-mood="calm"] *, .desk:not([data-mood]) * { transition-duration: 300ms; transition-timing-function: ease-out; }
+.desk[data-mood="calm"] .desk-talk rect, .desk:not([data-mood]) .desk-talk rect { transition-duration: 90ms, 90ms, 90ms, 90ms, 90ms, 70ms; } /* same as the base rect: the mouth keeps up with her words in a calm mood too */
+/* the emotion director writes these parts every frame: any CSS easing would lag it, and a blink would never shut (brain decision 1). After the calm rule above. */
+.desk[data-emo] .desk-head, .desk[data-emo] .desk-eye, .desk[data-emo] .desk-eye-in, .desk[data-emo] .desk-lid, .desk[data-emo] .desk-bloom, .desk[data-emo] .desk-brow, .desk[data-emo] .desk-brow path, .desk[data-emo] .desk-mouth, .desk[data-emo] .desk-smile path, .desk[data-emo] .desk-glyph { transition: none; }
+
+/* ---------- the wake-up story (4500 ms): the eyes open from thin bars with the wake fade, then yawn and blink2 (above), then he looks round: the eyes jump in
+   120 ms and the head follows 150 ms later. ---------- */
+@keyframes desk-open { from { transform: scale(var(--es), calc(var(--es) * .08)); } }
+.desk.wk-open .desk-eye-in { animation: desk-open 600ms ease-out both; }
+.desk.wk-open .desk-head { animation: desk-wake 600ms ease-out both; }
+.desk.wakeup :is(.desk-eye, .desk-spec, .desk-spec2) { transition-duration: 120ms; transition-timing-function: ease-out; }
+.desk.wk-left .desk-head { transform: translateX(calc(-4 * var(--u))) rotate(-4deg); transition: transform 400ms ease-in-out; }
+.desk.wk-right .desk-head { transform: translateX(calc(4 * var(--u))) rotate(4deg); transition: transform 400ms ease-in-out; }
+/* ---------- a swipe: > < eyes (chev) and a wiggle of the head, 2 swings each way in 500 ms. rotate, not transform: the tilt keeps transform. ---------- */
+.desk.chev .desk-ball, .desk.chev .desk-lid, .desk.chev .desk-bloom { opacity: 0; transition: none; }
+.desk.chev .g-err { opacity: 1; stroke: var(--eye); transition: none; } /* no glow filter: on this path it painted a faint square round each chevron */
+.desk:not([data-face='error']) .g-err { transition: none; } /* off the error face the chevrons only come from a swipe: gone at once, or the 150 ms fade ghosts them inside the reopening eyes (recorded 2026-11-30) */
+/* the way out of the symbol eyes: the director squashes them flat before it drops them (brain decision 2 = B) */
+.desk:is(.joy, .chev) .desk-glyph { transform: scaleY(var(--sqy, 1)); }
+/* ---------- glitch (350 ms): the eyes jump in 4 steps (about 12 Hz) with a red and a cyan copy 1u to each side, then snap clean. translate: the talk bob owns transform. ---------- */
+@keyframes desk-glitch { 0% { translate: calc(-2 * var(--u)) 0; } 25% { translate: calc(3 * var(--u)) calc(-1 * var(--u)); } 50% { translate: calc(-3 * var(--u)) calc(1 * var(--u)); } 75% { translate: calc(1 * var(--u)) calc(-2 * var(--u)); } 100% { translate: 0 0; } }
+.desk.glitch .desk-eyes { animation: desk-glitch 350ms steps(1, end) both; }
+/* the split is on the lit eye only (the lids above it cut the copies too): on the whole eye box it outlined the black lids */
+.desk.glitch .desk-ball { filter: drop-shadow(calc(-1 * var(--u)) 0 0 var(--bad)) drop-shadow(calc(1 * var(--u)) 0 0 var(--blue)); }
+
+/* ---------- particles: one layer, slides against the gaze (parallax) ---------- */
+.desk-fx { left: 50%; top: calc(var(--eyey) - 38 * var(--u0)); width: 0; height: 0; transform: translate(calc(var(--gx) * -.5 * var(--u)), calc(var(--gy) * -.5 * var(--u))); transition: transform var(--t) var(--e); }
+.desk-p { display: none; overflow: visible; will-change: transform, opacity; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--w) * var(--u));
+  color: var(--pc, var(--white)); filter: drop-shadow(0 0 calc(1.3 * var(--u)) var(--pg, color-mix(in srgb, var(--white) 80%, transparent))); }
+.desk-p * { position: static; }
+@keyframes desk-p-dot { 0%, 100% { opacity: 0; transform: scale(.4); } 25%, 75% { opacity: 1; transform: scale(1); } }
+@keyframes desk-p-pop { 0% { opacity: 0; transform: scale(.2) rotate(-18deg); } 60% { opacity: 1; transform: scale(1.18) rotate(8deg); } 100% { opacity: 1; transform: scale(1) rotate(0deg); } }
+@keyframes desk-p-sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg) translateY(calc(-1 * var(--u))); } }
+@keyframes desk-p-drop { 0% { opacity: 0; transform: translateY(calc(-2 * var(--u))) scale(.5); } 20% { opacity: 1; transform: translateY(0) scale(1); } 75% { opacity: 1; transform: translateY(calc(9 * var(--u))) scale(1); } 100% { opacity: 0; transform: translateY(calc(12 * var(--u))) scale(.8, 1.15); } }
+@keyframes desk-p-zzz { 0% { opacity: 0; transform: translate(calc(-2 * var(--u)), calc(6 * var(--u))) scale(.5) rotate(-10deg); } 25% { opacity: 1; } 70% { opacity: .85; } 100% { opacity: 0; transform: translate(calc(2 * var(--u)), calc(-6 * var(--u))) scale(1.1) rotate(6deg); } }
+.desk[data-mood="thinking"] .desk-p.dot { display: block; animation: desk-p-dot 2400ms ease-in-out var(--d, 0ms) infinite both; }
+.desk[data-mood="curious"] .desk-p.q { display: block; transform-origin: 50% 100%; animation: desk-p-pop 420ms cubic-bezier(.3, 1.6, .5, 1) both, desk-p-sway 1700ms ease-in-out 420ms infinite alternate; }
+.desk[data-mood="surprised"] .desk-p.tick { display: block; transform-origin: 50% 100%; animation: desk-p-pop 320ms cubic-bezier(.3, 1.6, .5, 1) both; }
+.desk[data-mood="worried"] .desk-p.drop { display: block; animation: desk-p-drop 2400ms ease-in 300ms infinite both; }
+/* dim grey, under the eyes' brightness: the sleeping eyes stay the focal point */
+.desk[data-mood="sleepy"]:not([data-emo]) .desk-p.z { display: block; --pc: var(--dim); --pg: color-mix(in srgb, var(--ink) 22%, transparent); animation: desk-p-zzz 4200ms linear var(--d, 0ms) infinite both; }
+/* the "..." fade out over 140 ms when the look ends, not in one frame (design-gate 2026-11-30) */
+/* thought puffs (daydream): in the page all the time, invisible until their move */
+.desk-p.puff { display: block; opacity: 0; --pc: var(--eye); }
+@keyframes desk-p-puff { 0% { opacity: 0; transform: scale(.3); } 25%, 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.08); } }
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).daydream .desk-p.puff { animation: desk-p-puff 2600ms ease-out both; }
+
+/* glass: faint lit plate + sheen + edge vignette, one static layer on top of everything */
+.desk-glass { inset: 0; pointer-events: none; display: none;
+  background: radial-gradient(ellipse 62% 74% at 50% 44%, rgba(var(--glowc), .055), rgba(var(--glowc), 0) 72%),
+              radial-gradient(ellipse 75% 75% at 50% 50%, transparent 60%, color-mix(in srgb, var(--black) 70%, transparent) 100%); }
+.desk.plate .desk-glass { display: block; }
+
+/* ---- the v1 states on the new face ---- */
+/* every state but idle and talking has a flat mouth, as v1's bar */
+.desk:is([data-face='listening'], [data-face='thinking']:where(:not([data-mood])), [data-face='error'], [data-face='offline'], [data-face='muted']) { --sd: path("M6 6 C12 6 20 6 26 6"); }
+.desk-ring, .desk-ping { inset: calc(-2.5 * var(--u)); border: calc(1.2 * var(--u)) solid var(--teal); border-radius: calc((var(--er) + 2.5) * var(--u)); opacity: 0; transition: opacity 150ms linear; }
+.desk-glyph { inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.desk-glyph path { position: static; opacity: 0; transition: opacity 150ms linear; }
+.g-err { stroke: var(--teal); }
+.g-off { stroke: var(--lcd-fg); }
+/* symbol eyes (^ joy, - hum, X dead): lit like the eyes. No fade: ball and lids have no opacity transition, so the symbol swaps on the same frame. */
+.g-joy, .g-hum, .g-dead { stroke: var(--eye); }
+.g-hum { stroke-width: 3.2; } /* thicker than the mute mark */
+.desk .desk-glyph :is(.g-joy, .g-hum, .g-dead) { transition: none; filter: drop-shadow(0 0 calc(1.6 * var(--u)) rgba(var(--glowc), .55)); }
+
+/* listening: calm eyes inside a teal ring, the head tilted, nodding slowly as he talks (Robin 2026-11-15: no surprised tall eyes) */
+.desk[data-face='listening'] { --tilt: 5deg; }
+@keyframes desk-listen-nod { 0%, 55%, 100% { transform: translateY(0); } 70% { transform: translateY(calc(2.5 * var(--u))); } 85% { transform: translateY(calc(.5 * var(--u))); } }
+.desk[data-face='listening'] .desk-breath { animation: desk-listen-nod 2600ms ease-in-out infinite; }
+.desk[data-emo][data-face='listening'] .desk-breath { animation: none; } /* the director's listen life does the nod */
+.desk[data-face='listening'] .desk-ring { opacity: 1; }
+.desk[data-face='listening'] .desk-ping { animation: talk-ping 1400ms ease-out infinite; }
+
+/* thinking: teal eyes up and to the left, looking around. A mood that arrives while thinking draws as it does when talking (:where adds no weight) */
+.desk[data-face='thinking']:where(:not([data-mood])) { --eye: var(--teal); --glowc: var(--tealc); --mx: -3; --my: -3; }
+.desk[data-face='thinking']:where(:not([data-mood])) .desk-eyes { animation: desk-look 2400ms var(--ease) infinite; }
+@keyframes desk-look { 0%, 100% { transform: translate(0, 0); } 35% { transform: translate(calc(6 * var(--u)), 0); } 70% { transform: translate(calc(3 * var(--u)), calc(-2 * var(--u))); } }
+
+/* error: > < eyes in teal. offline: x eyes and "Hub offline" */
+.desk:is([data-face='error'], [data-face='offline']) { --glow: 0; }
+.desk:is([data-face='error'], [data-face='offline']) .desk-ball { opacity: 0; }
+.desk[data-face='error'] .g-err, .desk[data-face='offline'] .g-off { opacity: 1; }
+
+/* muted: flat-line eyes and the "Muted" caption */
+/* muted keeps the sleepy lids and squashes the eye inside the open band (16..25u), so muting from sleep only closes, never widens */
+.desk[data-face='muted'] { --lt: 16; --lr: 4; --lb: 2; }
+.desk[data-face='muted'] .desk-eye-in { transform-origin: 50% 76%; transform: scale(var(--es), calc(var(--es) * .11)); }
+.desk[data-face='muted'] .desk-eyes { opacity: .4; }
+.desk[data-face='muted'] .desk-smile { opacity: .4; }
+/* muted = low-power sleep: nothing moves, so the WebView stops redrawing */
+.desk[data-face='muted'] .desk-breath { animation: none; }
+.desk[data-face='muted'] * { animation-play-state: paused; }
+.desk[data-face='muted'] .desk-stage { animation-play-state: running; } /* the paused desk-in fade froze the face at opacity 0 (Brixo item 6) */
+/* the flat muted mouth matches the eye hairlines, not the full-weight smile */
+.desk[data-face='muted'] .desk-smile path:not(.desk-sgloss) { stroke-width: 1.5; }
+.desk[data-face='muted'] .desk-sgloss { stroke-width: .5; }
+
+/* talking with no mouth shapes from the app (an older app): the v1 level mouth */
+.desk[data-face='talking']:not([data-mouth]) .desk-talk rect { transform-box: fill-box; transform-origin: center; transform: scaleY(calc(1 + var(--level, 0) * 6)); transition: transform 80ms linear; }
+
+/* a tap: the eyes squint for 120 ms, then open again */
+.desk.tap .desk-eye-in { transform: scale(var(--es), calc(var(--es) * .6)); transition: transform 120ms ease-out; }
+
+/* ---- words on the face ---- */
+/* as far under the mouth as before, and never past the screen's edge (two lines fit in 12vmin) */
+.desk-caption { position: absolute; left: 50%; top: min(calc(var(--mouthy) + 14 * var(--u0)), calc(100vh - 12vmin)); width: 84vmin; margin-left: -42vmin; display: flex; justify-content: center; text-align: center; }
+.desk-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* the calm '*' rule transitions all properties; caption text must not slide its font-size */
+.desk .desk-caption, .desk .desk-caption * { transition-property: color, opacity; }
+.desk { --mic: max(56px, 12vmin); --edge: 20px; }
+
+/* ---- cards: the face shrinks to the top of the screen and the card takes the bottom 62% ---- */
+/* The plan's translateY(-31vh) is left out: with the scale's origin at the top it moves the face off the screen (STOP in the build report). */
+.desk[data-card] .desk-stage { scale: .38; transition: transform 150ms var(--ease), scale 280ms cubic-bezier(.2, .8, .2, 1), translate 280ms cubic-bezier(.2, .8, .2, 1); }
+.desk[data-card] .desk-fx { display: none; }
+.desk[data-card] .desk-caption { opacity: 0; }
+/* present: an app card is up. Two hands under the small face point down at it. Keyed off data-card, not data-move (a state change clears data-move). */
+.desk[data-card="app"] .desk-fx { display: block; }
+.desk[data-card="app"] .desk-p { display: none !important; }
+.desk[data-card="app"] .desk-p.pointl, .desk[data-card="app"] .desk-p.pointr { display: block !important; --pc: var(--teal); --pg: color-mix(in srgb, var(--teal) 80%, transparent); rotate: 180deg; animation: desk-p-point 280ms ease-out both; }
+.desk[data-card="app"] .desk-p.pointl { scale: -1 1; }
+/* next to the card: upright just above it (its top is the stage's bottom edge at .38), sideways at its left edge, beside the eyes, turned to the right */
+@media (orientation: portrait) { .desk[data-card="app"] .desk-p:is(.pointl, .pointr) { top: calc(100vh - var(--eyey) + 20 * var(--u)); } }
+@media (orientation: landscape) {
+  .desk[data-card="app"] .desk-p:is(.pointl, .pointr) { left: calc(25vw / var(--s) - 12.2 * var(--u)); width: calc(10 * var(--u)); height: calc(10 * var(--u)); rotate: 90deg; } /* the gap to the card takes the burn-in drift; 10 units wide so a gaze right (up to 6.75 units) keeps the eye off the hand */
+  .desk[data-card="app"] .desk-p.pointl { top: calc(42 * var(--u)); }
+  .desk[data-card="app"] .desk-p.pointr { top: calc(60 * var(--u)); }
+}
+@keyframes desk-p-point { 0% { opacity: 0; transform: translateY(calc(4 * var(--u))); } 100% { opacity: 1; transform: translateY(0); } }
+/* cooking: the same small face, top right, over the recipe: eyes and mouth only, about 14vmin wide, and every tap goes to what is under it.
+   Its own compact layout, the same either way up: the big-eyes face at .8vmin, mouth close under the eyes, so it stays out of the recipe. */
+.desk[data-card="cook"] { z-index: 3; background: transparent; pointer-events: none; --u0: .8vmin; --eyey: 38vmin; --mouthy: 62vmin; }
+.desk[data-card="cook"] > :not(.desk-stage, .sr, .desk-symbols), .desk[data-card="cook"] .desk-glass { display: none; }
+.desk[data-card="cook"] .desk-stage { scale: .2; translate: calc(50vw - 11.2vmin) 0; }
+/* sideways with a card: the card in the right half, the same face layout scaled into the left half (tan(atan2()) is the ratio of the two units).
+   Game panels keep their own layout. */
+@media (orientation: landscape) {
+  .desk { --uh: min(calc((100vh - 4vmin) / 98.4), calc(50vw / 123.7)); }
+  .desk[data-card]:not([data-game], [data-card="cook"]) .desk-stage { --s: tan(atan2(var(--uh), var(--u0))); scale: var(--s); translate: -25vw calc(50vh - 50vh * var(--s)); }
+  .desk ~ .desk-card { left: 50%; top: 0; height: auto; } /* two classes: the card's own rule comes later and would win */
+  .desk[data-card]:not([data-card="cook"]) ~ .desk-bubble { display: none; }
+}
+@media (orientation: landscape) and (prefers-reduced-motion: no-preference) { /* closing takes the card's 280 ms too (the calm rule's 300 ms would win) */
+  .desk .desk-stage { transition: transform 150ms var(--ease), scale 280ms cubic-bezier(.2, .8, .2, 1), translate 280ms cubic-bezier(.2, .8, .2, 1); }
+}
+.desk.rotating .desk-stage { transition: none !important; }
+.desk[data-style='eyes'] .desk-mouth { display: none; }
+@media (orientation: landscape) {
+  .desk[data-card]:not([data-game], [data-card="cook"]) ~ .desk-retry { left: 75%; }
+  .desk[data-card]:not([data-game], [data-card="cook"]) .desk-askline { left: 3vmin; right: calc(50% + 3vmin); bottom: 1vmin; } /* under the face, in its half */
+}
+/* Stop, drawn while he listens, thinks or talks: in a corner of the face's area. Sideways top left (the left half; the bottom holds the asked words),
+   upright top left (the card has the bottom). On the recipe, either way up, it takes the voice hint's place: the rail's right end, left of the small face. */
+.desk-stoplisten { position: fixed; left: 3vmin; top: 3vmin; z-index: 30; min-width: 48px; min-height: 48px; width: max(48px, 16vmin); height: max(48px, 8vmin); padding: 0; border: .5vmin solid var(--lcd-muted); border-radius: 99px; background: var(--black); color: var(--lcd-fg); font: 600 max(14px, 3.6vmin)/1 'Figtree', system-ui, sans-serif; cursor: pointer; opacity: 0; visibility: hidden; -webkit-tap-highlight-color: transparent; transition: opacity 150ms ease, visibility 0s 150ms; }
+/* right: the recipe's padding (5vmin) and the face's corner (16vmin); top: centred on the rail */
+.desk ~ .desk-cook ~ .desk-stoplisten { left: auto; right: 21vmin; top: calc(10.5vmin - max(48px, 8vmin) / 2); }
+.desk-cook:has(~ .desk-stoplisten[data-on]) .desk-cook-live { display: none; }
+.desk-cook:has(~ .desk-stoplisten[data-on]) .desk-cook-rail { margin-right: calc(18.5 * var(--cu) + max(48px, 16vmin)); } /* chips and the title stop short of the key */
+.desk:has(~ .desk-stoplisten[data-on]) :is(.desk-quiet, .desk-hint) { left: calc(6vmin + max(48px, 16vmin)); } /* the corner badges start right of the key (its left gap, its width, the same gap) */
+.desk-stoplisten[data-on] { z-index: 36; /* above the chat (35) while a talk is live or a timer rings */ opacity: 1; visibility: visible; transition: opacity 150ms ease; }
+.desk-stoplisten:active { background: var(--lcd-fg); color: var(--black); }
+.desk-stoplisten:focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .desk-stoplisten, .desk-stoplisten[data-on] { transition: opacity 150ms ease; } }
+.desk-timer { position: absolute; right: 4vmin; top: 4vmin; font-size: 5vmin; line-height: 1; font-variant-numeric: tabular-nums; }
+.desk-timer::after { content: 'timer'; display: block; margin-top: .8vmin; font-size: 2.6vmin; letter-spacing: .08em; text-align: right; color: var(--lcd-muted); }
+.desk-digits { display: inline-block; }
+/* quiet mode is on (he answers on the screen, not aloud): the mode and the way out, small, top left, opposite the corner timer. Its inline transform is the burn-in shift. */
+.desk-quiet { position: absolute; left: 4vmin; top: 4vmin; font-size: 4vmin; line-height: 1; letter-spacing: .08em; color: var(--lcd-fg); opacity: .75; }
+/* a clap that was not loud enough: one short line in the badge's place for 3 s (the app sets and clears it) */
+.desk-hint { position: absolute; left: 4vmin; top: 4vmin; font-size: 4vmin; line-height: 1; letter-spacing: .08em; color: var(--lcd-fg); opacity: .75; }
+/* ---- the timer show (desk--timer: a plain awake face, no card): the face steps back and down, the timer is big at the top, the eyes look up at it (JS gaze).
+   The timer's inline transform centres it and carries the burn-in shift. ---- */
+.desk--timer .desk-stage { scale: .8; translate: 0 8vmin; }
+.desk--timer .desk-timer { left: 50%; right: auto; top: 6vmin; font-size: 16vmin; }
+.desk--timer .desk-timer::after { text-align: center; }
+/* the last 10 s (desk--countdown): amber digits; each second the digits tick (their key restarts it) and the face hops once (data-tick flips between two equal keyframes) */
+.desk--countdown .desk-timer { color: var(--alert); }
+@keyframes desk-tick { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+.desk--countdown .desk-digits { animation: desk-tick 220ms cubic-bezier(.3, 1.6, .5, 1); }
+/* the countdown hop is big (-6u with a squash on landing) so it reads across the room; -a/-b are equal so the flip restarts it */
+@keyframes desk-count-a { 0%, 100% { transform: translateY(0) scale(1); } 35% { transform: translateY(calc(-6 * var(--u))) scale(.96, 1.05); } 75% { transform: translateY(0) scale(1.06, .94); } }
+@keyframes desk-count-b { 0%, 100% { transform: translateY(0) scale(1); } 35% { transform: translateY(calc(-6 * var(--u))) scale(.96, 1.05); } 75% { transform: translateY(0) scale(1.06, .94); } }
+.desk.desk--countdown[data-tick="0"] .desk-breath { animation: desk-count-a 450ms cubic-bezier(.3, 1.4, .5, 1); }
+.desk.desk--countdown[data-tick="1"] .desk-breath { animation: desk-count-b 450ms cubic-bezier(.3, 1.4, .5, 1); }
+.desk-askline { position: absolute; left: 6vmin; right: 6vmin; bottom: calc(62% + 2vmin); font-size: 5vmin; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.desk-card {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 62%; margin: 0; padding: 4vmin 6vmin; border: 0; border-top: 1px solid var(--lcd-muted);
+  display: flex; flex-direction: column; gap: 1.5vmin; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; text-align: left; cursor: pointer;
+  background: var(--black); color: var(--lcd-fg); font: 600 5.5vmin/1.2 'Figtree', system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  animation: desk-card-in 280ms cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes desk-card-in { from { opacity: 0; transform: translateY(6vh); } }
+@keyframes desk-card-fade { from { opacity: 0; } }
+/* a closing card, and loading dots being replaced, fade out (opacity only, so it also runs under reduced motion); DeskScreen drops the node after CARD_FADE_MS */
+@keyframes desk-card-out { to { opacity: 0; } }
+.desk-card[data-leaving] { animation: desk-card-out 200ms ease-out both; background: transparent; border-color: transparent; pointer-events: none; } /* a closing card's box hid an eye while the face grew back (Brixo item 6) */
+.desk-card:focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: -3px; }
+.desk-card > * { display: block; flex: none; }
+.desk-card-heading { font-size: 7vmin; line-height: 1.2; }
+.desk-card-heading, .desk-card-line, .desk-card-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* one row each: the server clips, this is the backstop */
+.desk-card-line, .desk-card-row, .desk-card-img, .desk-card-count, .desk-card-note { animation: desk-card-fade 180ms ease-out both; }
+.desk-card-note { color: var(--lcd-muted); }
+.desk-card > .desk-card-row { display: grid; grid-template-columns: repeat(3, 1fr); font-variant-numeric: tabular-nums; }
+.desk-card-img { width: 100%; height: 34vh; object-fit: contain; }
+.desk-card-count { align-self: center; margin-top: 4vmin; font-size: 22vmin; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.desk-card[data-sticky] .desk-card-heading { align-self: center; margin-top: 8vmin; font-size: 14vmin; }
+.desk-card > .desk-card-dots { display: flex; gap: 2vmin; padding: 2vmin 0; }
+.desk-card-dots i { width: 2.4vmin; height: 2.4vmin; border-radius: 50%; background: var(--lcd-fg); animation: desk-card-dot 1200ms ease-in-out infinite; }
+/* leaving dots are taken out of the flow so the new lines do not jump: top = card padding 4 + heading 7.7 + gap 1.5 */
+.desk-card > .desk-card-dots[data-leaving] { position: absolute; left: 6vmin; top: 13.9vmin; animation: desk-card-out 200ms ease-out both; }
+.desk-card-dots i:nth-child(2) { animation-delay: 200ms; } .desk-card-dots i:nth-child(3) { animation-delay: 400ms; }
+@keyframes desk-card-dot { 0%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+/* "Camera is off": the Settings path is the content, so it is not muted; Retry sits at the bottom of the card */
+.desk-card[data-kind='camera'] .desk-card-note { color: var(--lcd-fg); }
+/* quiet mode: the reply itself. One block of text that wraps, no heading; Hub clips it to 240 characters (8 rows at this size on the Fold) */
+.desk-card[data-kind='reply'] .desk-card-heading { display: none; }
+.desk-card[data-kind='reply'] .desk-card-line { white-space: normal; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; }
+/* an app card: the real Hub app component, scaled to the frame. The frame stays black; the component keeps the app's own surface, colours and type. */
+/* a menu tile's own card ("Opening Spa…", "Couldn't open Spa…"): the words wrap, they are the whole card */
+.desk-card[data-kind='menu'] :is(.desk-card-heading, .desk-card-note) { white-space: normal; overflow: visible; }
+.desk-card[data-kind='menu'] .desk-card-note { color: var(--lcd-fg); }
+/* a card from a menu tile: one line under it (how to ask, how to leave), read from 1 m; the card ends above it */
+.desk-card:has(+ .desk-menuline) { bottom: max(13vmin, calc(max(48px, 8vmin) + 4vmin)); height: calc(62% - max(13vmin, calc(max(48px, 8vmin) + 4vmin))); }
+.desk-menuline { position: fixed; left: 0; right: 0; bottom: 0; height: max(13vmin, calc(max(48px, 8vmin) + 4vmin)); box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 0 4vmin; background: var(--black); color: var(--lcd-fg); font: 600 4.8vmin/1.2 'Figtree', system-ui, sans-serif; text-align: center; text-wrap: balance; pointer-events: none; }
+@media (orientation: landscape) { /* sideways the screen is short: a thinner line and a tighter card, so the weather's third row stays in */
+  .desk-card:has(+ .desk-menuline) { bottom: max(10vmin, calc(max(48px, 8vmin) + 4vmin)); height: calc(62% - max(10vmin, calc(max(48px, 8vmin) + 4vmin))); padding-block: 2vmin; gap: .6vmin; }
+  .desk-menuline { height: max(10vmin, calc(max(48px, 8vmin) + 4vmin)); }
+  .desk-card.desk-app:has(+ .desk-menuline) { padding-block: 2vmin; } /* the app card's 4% is of the width: sideways that ate the room its fit counts on */
+  .desk-card:has(+ .desk-menuline) { height: auto; } /* the right half: from the top down to the line */
+  .desk-menuline { left: 50%; }
+}
+/* Menu, at the right of the line under a menu card. The line itself takes no taps; the button does. */
+.desk-menuline > span { flex: 1; min-width: 0; }
+.desk-menuline > button { position: static; flex: none; height: max(48px, 8vmin); margin-left: 3vmin; padding: 0 5vmin; border: .5vmin solid var(--lcd-muted); border-radius: 99px; pointer-events: auto; }
+/* Menu goes teal and sinks a little under the finger */
+.desk-menuline > button, .desk-cook-dotrow > button { transition: transform 120ms ease-out; }
+.desk-menuline > button:active, .desk-cook-dotrow > button:active { background: var(--teal); border-color: var(--teal); color: var(--black); transform: scale(.95); }
+@media (prefers-reduced-motion: reduce) { .desk-menuline > button, .desk-cook-dotrow > button { transition: none; } .desk-menuline > button:active, .desk-cook-dotrow > button:active { transform: none; } }
+.desk-card.desk-app { padding: 4% 4%; cursor: default; }
+/* the Health card: its name, then one row for each thing: a short label, and the value bigger than it (read from 1 m). The calories keep the food card's big number. */
+.desk-health h3 { margin: 0 0 4px; font-size: .875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.desk-health-row { display: grid; grid-template-columns: 76px 1fr; column-gap: 10px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--track); }
+.desk-health-col:first-of-type > .desk-health-row:first-child, .desk-health[data-wide] .desk-health-row:first-child { border-top: 0; padding-top: 0; }
+.desk-health:not([data-wide]) > .desk-health-col { display: contents; } /* tall: one column, the rows evenly spaced */
+.card.desk-health { row-gap: 0; } /* the rows have their own padding: the food card's gap between them made 7 rows too tall for the screen */
+/* a wide screen: two columns under the name */
+.desk-health[data-wide] { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; align-content: start; }
+.desk-health[data-wide] > h3 { grid-column: 1 / -1; }
+.desk-health-more { grid-column: 1 / -1; display: grid; gap: 8px; margin-top: 8px; }
+.desk-health-label { font-size: .875rem; color: var(--muted); font-weight: 600; }
+.desk-health-value { min-width: 0; }
+.desk-health-value > p:first-child { margin: 0; font-size: 1.25rem; line-height: 1.25; font-weight: 600; color: var(--fg); }
+.desk-health .food-bar { margin-top: 5px; }
+.desk-health .food-sub { color: var(--fg); }
+.desk-app-fit { width: 400px; transform-origin: 0 0; color: var(--fg); font: 400 16px/1.45 'Figtree', system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
+.desk-app:is([data-app='habits'], [data-app='tasks']) .desk-app-fit .row.daily { pointer-events: auto; cursor: pointer; }
+.desk-app[data-app='water'] .desk-app-fit .water-keys { pointer-events: auto; } /* the +Glass key */
+.desk-app[data-app='water'] .desk-app-fit .water-undo { pointer-events: auto; }
+.desk-app .water-big, .desk-app .recovery .big, .desk-app .digits { line-height: 1.2; } /* water, sleep, work: at 1 to 1.1 the digits are taller than their box */
+.desk-app:is([data-app='music'], [data-app='heaters'], [data-app='reminders'], [data-app='reading'], [data-app='health']) .desk-app-fit { pointer-events: auto; } /* their keys; a tap on anything else still closes */
+.desk-app[data-app='history'] .hweek-title { color: var(--lcd-fg); } /* the date sits on the black face, not on a card */
+/* tasks: Morning / Work tabs pinned at the top; the list scrolls under them (a drag on the card scrolls it, a tap closes it) */
+.desk-app:is([data-app='tasks'], [data-scroll]) { overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; padding-top: 0; } /* a tick must not move the list */
+.desk-app:is([data-app='tasks'], [data-scroll]) .desk-app-fit { flex-shrink: 0; align-self: center; padding-bottom: 24px; }
+.desk-tab-body .list > * { animation: desk-card-fade 160ms cubic-bezier(.23, 1, .32, 1) both; }
+.desk-tabs { position: sticky; top: 0; z-index: 1; padding: 12px 0 8px; background: var(--black); pointer-events: auto; }
+.desk-retry {
+  position: fixed; left: 50%; bottom: 6vmin; transform: translateX(-50%); min-width: 40vmin; min-height: 14vmin; padding: 0 8vmin;
+  border: .5vmin solid var(--lcd-fg); border-radius: 7vmin; background: var(--black); color: var(--lcd-fg); font: 600 5.5vmin/1 'Figtree', system-ui, sans-serif; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; animation: desk-card-fade 180ms ease-out both;
+}
+.desk-retry:active { background: var(--lcd-fg); color: var(--black); }
+.desk-retry:focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: 3px; }
+
+/* ---- rock paper scissors (.desk-game): the face is small at the top as for a card (data-card is set too); the panel takes the bottom 62%.
+   --gu is the panel's unit: 1vmin, or less on a wide screen, so 70 units always fit the panel's height. One thing to read per state.
+   Every line is 8 units (read from 1 m) and at most 20 characters. --teal is the face's own teal (.desk --teal). Stop is the noughts and crosses button (.desk-ttt-stop) in the panel's top right corner; a tap on the panel stops the game too. ---- */
+.desk-game {
+  --gu: min(1vmin, .885vh); --teal: var(--bezel);
+  position: fixed; left: 0; right: 0; bottom: 0; height: 62%; margin: 0; padding: calc(3 * var(--gu)) 6vmin; border: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2 * var(--gu)); overflow: hidden; text-align: center; cursor: pointer;
+  background: var(--black); color: var(--lcd-fg); font: 600 calc(8 * var(--gu))/1.2 'Figtree', system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  animation: desk-card-in 180ms cubic-bezier(.2, .8, .2, 1) backwards; /* backwards, not both: a held end transform would make the panel the box for the fixed Stop corner */
+}
+.desk-game:focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: -3px; }
+.desk-game > * { flex: none; max-width: 100%; }
+.desk-game-big, .desk-game-line, .desk-game-sub, .desk-game-top, .desk-game-score { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.desk-game-sub, .desk-game-top { font-size: calc(8 * var(--gu)); color: var(--lcd-muted); font-variant-numeric: tabular-nums; }
+.desk-game-big, .desk-game-score { font-size: calc(14 * var(--gu)); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.desk-game-big { animation: desk-game-pop 180ms cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes desk-game-pop { from { transform: scale(.8); opacity: 0; } }
+.desk-game-dots { display: flex; gap: calc(3 * var(--gu)); }
+.desk-game-dots i { width: calc(6 * var(--gu)); height: calc(6 * var(--gu)); border-radius: 50%; background: var(--lcd-muted); opacity: .35; }
+.desk-game-dots i[data-on] { background: var(--teal); opacity: 1; }
+.desk-game-hands { display: flex; gap: calc(12 * var(--gu)); }
+.desk-game-slot { display: flex; }
+.desk-game-slot[data-dim] { opacity: .4; }
+.desk-game-hand, .desk-game-fist { display: block; width: calc(20 * var(--gu)); height: calc(20 * var(--gu)); color: var(--p1); }
+.desk-game-jarvis .desk-game-hand { color: var(--p2); }
+.desk-game-slot[data-wait] .desk-game-hand { color: var(--lcd-muted); }
+/* the ready picture shows what to do: the fist pumps */
+.desk-game-fist { animation: desk-game-pump 800ms ease-in-out infinite; }
+@keyframes desk-game-pump { 0%, 100% { transform: translateY(calc(-2 * var(--gu))); } 50% { transform: translateY(calc(2 * var(--gu))); } }
+/* "Shoot!": Jarvis's closed fist shakes. The reveal: it turns into his pick in 180 ms. */
+.desk-game-slot[data-fist] .desk-game-hand { animation: desk-game-shake 240ms ease-in-out infinite; }
+@keyframes desk-game-shake { 0%, 100% { transform: translateY(calc(-1 * var(--gu))); } 50% { transform: translateY(calc(1 * var(--gu))); } }
+.desk-game[data-state='reveal'] .desk-game-jarvis .desk-game-hand { animation: desk-game-flip 180ms ease-out both; }
+@keyframes desk-game-flip { from { transform: scaleX(0); } }
+/* landscape: the small extra line goes, so the lines stay 8 units and the picture fits the panel */
+@media (orientation: landscape) { .desk-game-sub { display: none; } }
+/* portrait has room: the hands are read from 1 m, so they are big there */
+@media (orientation: portrait) { .desk-game-hand, .desk-game-fist { width: calc(30 * var(--gu)); height: calc(30 * var(--gu)); } }
+/* a game's panel comes in 180 ms, and the face goes small in the same time (a card takes 280) */
+.desk[data-card][data-game] .desk-stage { transition-duration: 150ms, 180ms, 180ms; }
+/* start pumps 1 and 2 from idle: one or two dots at the bottom centre, no panel */
+.desk-game-start { --gu: min(1vmin, .885vh); position: fixed; left: 0; right: 0; bottom: calc(6 * var(--gu)); display: flex; justify-content: center; gap: calc(3 * var(--gu)); pointer-events: none; animation: desk-card-fade 150ms linear both; }
+.desk-game-start i { width: calc(6 * var(--gu)); height: calc(6 * var(--gu)); border-radius: 50%; background: var(--teal); }
+
+/* a photo being taken: one white flash over the whole screen */
+.desk-flashlayer { position: absolute; inset: 0; background: var(--white); opacity: 0; pointer-events: none; }
+.desk.flash .desk-flashlayer { animation: desk-flash 150ms linear; }
+@keyframes desk-flash { 50% { opacity: .9; } }
+
+/* ---- noughts and crosses (.desk-ttt, on the .desk-game panel): the status line with Stop in the corner, the board, then what to do.
+   Portrait: the board is as wide as the panel (88vmin) or as tall as the rows around it allow. Landscape: the board is on the left at the
+   panel's full height, the words on the right. X is his (--p1), O is Jarvis's (--p2). Lines are 8 units and at most 20 characters;
+   the status line at most 12 (Stop sits beside it in portrait). Under reduced motion the ring does not fill and the win line is drawn at once. ---- */
+.desk-ttt {
+  --b: min(88vmin, calc(62vh - 46 * var(--gu)));
+  display: grid; grid-template: "top" calc(14 * var(--gu)) "board" var(--b) "text" calc(21.2 * var(--gu)) / 100%;
+  align-content: center; justify-content: stretch; justify-items: center; align-items: center; cursor: default;
+}
+.desk-ttt-top { grid-area: top; display: block; justify-self: stretch; padding-right: calc(30 * var(--gu)); line-height: calc(14 * var(--gu)); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.desk-ttt-stop {
+  position: absolute; top: calc(3 * var(--gu)); right: 6vmin; height: calc(14 * var(--gu)); margin: 0; padding: 0 calc(4 * var(--gu));
+  border: calc(.5 * var(--gu)) solid var(--lcd-muted); border-radius: calc(7 * var(--gu)); background: var(--black); color: var(--lcd-fg); font: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.desk-ttt-stop:active { background: var(--lcd-fg); color: var(--black); }
+/* in a game Menu (it was Stop) sits in the screen's top right corner, with the voice way out under it (design gate 2026-11-22: mid-screen it lined up with nothing). The menu keeps its Close beside the "Menu" title. */
+.desk-game:not(.desk-menu) > .desk-ttt-stop { position: fixed; top: calc(4 * var(--gu) + env(safe-area-inset-top, 0px)); right: calc(4vmin + env(safe-area-inset-right, 0px)); min-height: 48px; z-index: 6; }
+.desk-game-say { position: fixed; top: calc(20 * var(--gu) + env(safe-area-inset-top, 0px)); right: calc(4vmin + env(safe-area-inset-right, 0px)); font-size: calc(4.5 * var(--gu)); color: var(--lcd-muted); white-space: nowrap; pointer-events: none; }
+.desk-ttt-stop:focus-visible, .desk-ttt-cell:focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: -3px; }
+/* the board: nine black squares on a muted ground; the gaps are the grid lines */
+.desk-ttt-board { grid-area: board; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: calc(.8 * var(--gu)); width: var(--b); height: var(--b); background: var(--lcd-muted); }
+.desk-ttt-cell { position: relative; margin: 0; padding: 0; border: 0; background: var(--black); color: var(--p1); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.desk-ttt-cell[data-mark='o'] { color: var(--p2); }
+.desk-ttt-mark { position: absolute; left: 18%; top: 18%; width: 64%; height: 64%; }
+.desk-ttt-cell[data-new] .desk-ttt-mark { animation: desk-game-pop 180ms cubic-bezier(.3, 1.6, .5, 1) both; }
+.desk-ttt[data-win] .desk-ttt-cell:not([data-win]) .desk-ttt-mark { opacity: .4; }
+/* the cursor: a ring on the square his finger is on. It fills in --fill (1 s; 1.5 s for a cursor that has just appeared); full = his X lands. On a taken square it stays empty. */
+.desk-ttt-ring { position: absolute; left: 6%; top: 6%; width: 88%; height: 88%; transform: rotate(-90deg); }
+.desk-ttt-ring circle { fill: none; stroke-width: 6; }
+.desk-ttt-ring .track { stroke: var(--lcd-muted); }
+.desk-ttt-ring .fill { stroke: var(--lcd-fg); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.desk-ttt-cell[data-fill] .desk-ttt-ring .fill { animation: desk-ttt-fill var(--fill) linear both; }
+@keyframes desk-ttt-fill { to { stroke-dashoffset: 0; } }
+/* three in a row: a line through them in the winner's colour, drawn end to end in 200 ms */
+.desk-ttt-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--p1); }
+.desk-ttt-line[data-who='jarvis'] { color: var(--p2); }
+.desk-ttt-line line { stroke: currentColor; stroke-width: .14; stroke-linecap: round; stroke-dasharray: 100; animation: desk-ttt-line 200ms ease-out both; }
+@keyframes desk-ttt-line { from { stroke-dashoffset: 100; } }
+.desk-ttt-text { grid-area: text; align-self: start; display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--gu)); max-width: 100%; }
+@media (orientation: landscape) {
+  .desk-ttt { --b: calc(62vh - 6 * var(--gu)); grid-template: "board top" 1fr "board text" 1fr / var(--b) 1fr; column-gap: calc(6 * var(--gu)); align-content: stretch; }
+  .desk-ttt-top { align-self: end; justify-self: center; padding-right: 0; line-height: 1.2; text-align: center; max-width: 100%; }
+}
+
+/* waking from the night face: the head fades and grows in once (data-wake is set for WAKE_MS) */
+@keyframes desk-wake { from { opacity: .45; scale: .94; } } /* starts dim, not dark: a drop to near-black read as a flicker */
+.desk[data-wake] .desk-head { animation: desk-wake 600ms ease-out both; }
+
+/* ---- connect 4 (.desk-c4, on the .desk-game panel): the break's clock top left, Stop top right (the ttt button), the board, then two lines.
+   The board is 7 columns of 7 squares: the top square of a column is where the cursor ring sits, the six under it hold discs.
+   --s is one square: as wide as the panel allows (88vmin / 7) or as tall as its rows allow. Landscape: the board on the left at the
+   panel's full height, the clock and the words on the right. His discs are --p1 (the face colour), Jarvis's --p2. Lines are
+   8 units and at most 20 characters. Under reduced motion no disc falls, the ring does not fill and the win bar is drawn at once. ---- */
+.desk-c4 {
+  --s: min(calc(88vmin / 7), calc((62vh - 46 * var(--gu)) / 7));
+  display: grid; grid-template: "top" calc(14 * var(--gu)) "board" calc(7 * var(--s)) "text" calc(21.2 * var(--gu)) / 100%;
+  align-content: center; justify-content: stretch; justify-items: center; align-items: center; cursor: default;
+}
+.desk-c4-timer { grid-area: top; justify-self: start; line-height: calc(14 * var(--gu)); color: var(--lcd-muted); font-variant-numeric: tabular-nums; }
+/* the last 30 s: the clock turns --alert, nothing else changes */
+.desk-c4-timer[data-low] { color: var(--alert); }
+.desk-c4-board { grid-area: board; position: relative; display: grid; grid-template-columns: repeat(7, var(--s)); width: calc(7 * var(--s)); height: calc(7 * var(--s)); }
+.desk-c4-col { display: grid; grid-template-rows: repeat(7, var(--s)); margin: 0; padding: 0; border: 0; border-radius: calc(.5 * var(--s)); background: none; color: var(--p1); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* the column his finger is over: a soft band behind it */
+.desk-c4-col[data-cur] { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.desk-c4-col:focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: -3px; }
+.desk-c4-slot, .desk-c4-cell { position: relative; display: block; }
+/* a cell: a dim dot when empty, a disc in its owner's colour when taken */
+.desk-c4-cell i { position: absolute; left: 9%; top: 9%; width: 82%; height: 82%; border-radius: 50%; background: var(--lcd-muted); opacity: .22; }
+.desk-c4-cell[data-disc] i { background: currentColor; opacity: 1; }
+.desk-c4-cell[data-disc='o'] { color: var(--p2); }
+/* a dropped disc falls from the cursor's row to its cell (--fall rows; 125 to 250 ms), then settles */
+.desk-c4-cell[data-new] i { animation: desk-c4-drop calc(100ms + var(--fall) * 25ms) both; }
+@keyframes desk-c4-drop {
+  0% { transform: translateY(calc(var(--fall) * var(--s) * -1)); animation-timing-function: ease-in; }
+  80% { transform: translateY(0); animation-timing-function: ease-out; }
+  90% { transform: translateY(-6%); animation-timing-function: ease-in; }
+  100% { transform: translateY(0); }
+}
+/* four in a row: those discs glow, the rest dim, and a bar in the winner's colour joins the four, drawn end to end in 200 ms */
+.desk-c4[data-win] .desk-c4-cell[data-disc]:not([data-win]) i { opacity: .4; }
+.desk-c4-cell[data-win] i { box-shadow: 0 0 calc(3 * var(--gu)) currentColor; }
+.desk-c4-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--p1); }
+.desk-c4-line[data-who='jarvis'] { color: var(--p2); }
+.desk-c4-line line { stroke: currentColor; stroke-width: .3; stroke-linecap: round; stroke-dasharray: 100; animation: desk-ttt-line 200ms ease-out both; }
+/* the cursor: a ring above the column his finger is over. It fills in --fill (1 s; 1.5 s for a cursor that has just appeared); full = his disc drops. Over a full column it stays empty. */
+.desk-c4-ring { position: absolute; left: 9%; top: 9%; width: 82%; height: 82%; transform: rotate(-90deg); }
+.desk-c4-ring circle { fill: none; stroke-width: 9; }
+.desk-c4-ring .track { stroke: var(--lcd-muted); }
+.desk-c4-ring .fill { stroke: var(--lcd-fg); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.desk-c4-col[data-fill] .desk-c4-ring .fill { animation: desk-ttt-fill var(--fill) linear both; }
+.desk-c4-text { grid-area: text; align-self: start; display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--gu)); max-width: 100%; }
+/* "Back to work": the one line, in the middle of the panel */
+.desk-c4[data-state='over'] { display: flex; }
+.desk-c4-over { display: block; font-size: calc(12 * var(--gu)); line-height: 1.1; white-space: nowrap; animation: desk-card-fade 180ms ease-out both; }
+/* Robin 11-17: "should be bigger". Connect 4 takes more of the screen than a card: the panel is 76% tall upright (the face
+   shrinks above it) and the whole screen sideways (the face is hidden: there is no room for it). */
+.desk-game.desk-c4 { height: 76%; padding-inline: 2vmin; --s: min(calc(94vmin / 7), calc((76vh - 46 * var(--gu)) / 7)); }
+.desk[data-card]:has(.desk-c4) .desk-stage { scale: .22; }
+@media (orientation: landscape) {
+  .desk-game.desk-c4 { height: 100%; --s: calc((100vh - 6 * var(--gu)) / 7); } /* two classes: beats the upright --s above */
+  .desk[data-card]:has(.desk-c4) .desk-stage { opacity: 0; } /* sideways there is no room for a whole face above the board */
+  .desk-c4 { --s: calc((100vh - 6 * var(--gu)) / 7); grid-template: "board top" 1fr "board text" 1fr / calc(7 * var(--s)) 1fr; column-gap: calc(6 * var(--gu)); align-content: stretch; }
+  .desk-c4-timer { align-self: end; justify-self: center; line-height: 1.2; }
+}
+
+/* particles move by keyframes only; stop the calm "*" duration rule giving them an all-properties transition */
+.desk .desk-p, .desk .desk-p *, .desk .desk-glass, .desk .sr, .desk .desk-symbols, .desk .desk-symbols *, .desk .desk-glyph, .desk .desk-flashlayer, .desk .desk-cup, .desk .desk-timer, .desk .desk-digits, .desk .desk-quiet { transition: none; }
+.desk .desk-hint { transition: none; }
+.desk .desk-talk { transition-property: opacity; } /* the calm "*" rule gives a duration only; without this the mouth svg gets an all-properties transition (motion-check C1) */
+
+/* ---- the game menu (.desk-menu, on the .desk-game panel): one tile for each game, Close top right (the ttt button), one line under the tiles.
+   The tiles are a grid, row by row, icon over name: upright (data-tall) 2 across with "Menu" beside Close; sideways 2 across for 4 tiles, 3 for 5 or 6 with no title, 4 for 7 or 8 with the title.
+   With 5 or 7 tiles the last tile is two wide (the phone's cursor treats the empty cell as the last tile). The tile his finger is on, or under his thumb, has a teal edge and a faint teal fill; a press scales it to .97 in 120 ms. It has a ring round its icon
+   that fills in --fill (1 s; 1.5 s for a cursor that has just appeared); full = that game starts. Picked: the tile's edge turns teal and
+   it pulses once (300 ms); the others dim. Names are 8 units and at most 10 characters. Under reduced motion nothing fills or pulses. ---- */
+.desk-menu { cursor: default; --gu: min(1vmin, .885vh, .66vw); } /* side by side: ~140 units of tiles must fit the width (a near-square screen cut Connect 4 off, 11-17) */
+.desk-menu[data-tall] { justify-content: flex-start; --gu: min(1vmin, .58vh); } /* stacked: ~125 units (title + 3 tiles + gaps + the line under them) must fit the 76vh panel; the Fold's wide inner screen cut the 3rd tile off (11-17) */
+/* 7 or 8 tiles (the grid's full size, 2026-11-24): upright 4 rows of 30 units; sideways 4 across, 48 by 36 units, under the title row */
+.desk-menu[data-tall]:is([data-n='7'], [data-n='8']) { --gu: min(1vmin, .47vh); }
+.desk-menu:not([data-tall]):is([data-n='7'], [data-n='8']) { justify-content: flex-start; --gu: min(1vmin, .885vh, .43vw); }
+.desk-menu-top { display: none; align-self: stretch; height: calc(14 * var(--gu)); line-height: calc(14 * var(--gu)); padding-right: calc(30 * var(--gu)); text-align: left; color: var(--lcd-fg); white-space: nowrap; }
+.desk-menu[data-tall] .desk-menu-top { display: block; }
+.desk-menu:not([data-tall]):is([data-n='7'], [data-n='8']) .desk-menu-top { display: block; }
+.desk-menu-tiles { display: grid; grid-template-columns: repeat(3, auto); gap: calc(3 * var(--gu)) calc(4 * var(--gu)); }
+.desk-menu[data-tall] .desk-menu-tiles { grid-template-columns: repeat(2, 1fr); align-self: stretch; gap: calc(2.5 * var(--gu)); }
+.desk-menu-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2 * var(--gu)); box-sizing: border-box;
+  width: calc(54 * var(--gu)); height: calc(40 * var(--gu)); margin: 0; padding: calc(2 * var(--gu));
+  border: calc(.5 * var(--gu)) solid color-mix(in srgb, var(--white) 16%, transparent); border-radius: calc(4 * var(--gu)); background: linear-gradient(color-mix(in srgb, var(--white) 8.5%, transparent), color-mix(in srgb, var(--white) 4.5%, transparent)); box-shadow: inset 0 calc(.4 * var(--gu)) 0 color-mix(in srgb, var(--white) 8%, transparent); color: var(--lcd-fg); font: inherit; cursor: pointer; /* a faint raised fill (design-gate 11-27); a quiet edge so the teal pointing edge stands out */
+  -webkit-tap-highlight-color: transparent; transition: transform 120ms ease-out;
+}
+.desk-menu[data-tall] .desk-menu-tile { gap: calc(1 * var(--gu)); width: 100%; height: calc(30 * var(--gu)); }
+.desk-menu-tile[data-cur] { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 14%, transparent); }
+.desk-menu-tile[data-picked] { border-color: var(--teal); animation: desk-menu-pulse 300ms ease-out both; }
+.desk-menu-tile[data-dim] { opacity: .4; }
+.desk-menu-tile:active { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 14%, transparent); transform: scale(.97); }
+.desk-menu-tile:focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: -3px; }
+@keyframes desk-menu-pulse { 50% { transform: scale(1.06); } }
+.desk-menu-icon { position: relative; flex: none; width: calc(34 * var(--gu)); height: calc(34 * var(--gu)); margin: calc(-4 * var(--gu)) 0; color: var(--teal); } /* ~30% bigger; teal is the one accent, the colour of the pointing edge */
+.desk-menu[data-tall] .desk-menu-icon { width: calc(22 * var(--gu)); height: calc(22 * var(--gu)); margin: calc(-2.5 * var(--gu)) 0; } /* bigger art in the same 30-unit row */
+.desk-menu-art { position: absolute; left: 20%; top: 20%; width: 60%; height: 60%; }
+.desk-menu-art[data-line] { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* the Hub app's own tile icons are strokes */
+/* more rows than fit (the 10 app tiles): the grid scrolls inside 4 rows upright, 2 sideways, with a strip above and below. Both strips keep their place. */
+.desk-menu-view { display: block; max-width: 100%; }
+.desk-menu[data-tall] .desk-menu-view { align-self: stretch; }
+.desk-menu[data-scroll] .desk-menu-view { position: relative; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; max-height: calc((var(--vis) * var(--row) + (var(--vis) - 1) * var(--gap)) * var(--gu)); }
+.desk-menu[data-scroll] { --row: 36; --gap: 3; }
+.desk-menu[data-scroll][data-tall] { --row: 30; --gap: 2.5; }
+.desk-menu-strip { position: relative; flex: none; display: flex; align-items: center; justify-content: center; align-self: stretch; height: calc(9 * var(--gu)); font-size: calc(6 * var(--gu)); line-height: 1; border-radius: calc(3 * var(--gu)); color: var(--lcd-fg); overflow: hidden; visibility: hidden; }
+.desk-menu-strip[data-on] { visibility: visible; }
+.desk-menu-strip[data-cur] { background: color-mix(in srgb, var(--teal) 14%, transparent); }
+.desk-menu-strip i { position: absolute; left: 0; bottom: 0; height: calc(1 * var(--gu)); width: 100%; background: var(--lcd-fg); transform-origin: 0 50%; animation: desk-menu-strip var(--fill) linear both; }
+@keyframes desk-menu-strip { from { transform: scaleX(0); } }
+/* scrolling takes the two strips' room: a smaller unit upright, and tighter gaps in the panel */
+.desk-menu[data-tall][data-scroll] { --gu: min(1vmin, .42vh); }
+.desk-menu:not([data-tall])[data-scroll] { --gu: min(1vmin, .79vh, .43vw); }
+.desk-menu-ring { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.desk-menu-ring circle { fill: none; stroke-width: 6; }
+.desk-menu-ring .track { stroke: var(--lcd-muted); }
+.desk-menu-ring .fill { stroke: var(--lcd-fg); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.desk-menu-tile[data-fill] .desk-menu-ring .fill { animation: desk-ttt-fill var(--fill) linear both; }
+.desk-menu-name { display: block; white-space: nowrap; }
+.desk-menu-tile .desk-menu-name { font-size: calc(7.5 * var(--gu)); }
+/* four tiles (2026-11-24): 2 by 2 both ways. Upright, the two rows take the room three rows had: taller tiles, the full-size icon. */
+.desk-menu:not([data-tall])[data-n='4'] .desk-menu-tiles { grid-template-columns: repeat(2, auto); }
+.desk-menu[data-tall][data-n='4'] .desk-menu-tile { height: calc(44 * var(--gu)); }
+.desk-menu[data-tall][data-n='4'] .desk-menu-icon { width: calc(34 * var(--gu)); height: calc(34 * var(--gu)); margin: calc(-4 * var(--gu)) 0; } /* 30% bigger art, 26 units of layout */
+.desk-menu:not([data-tall]):is([data-n='7'], [data-n='8']) .desk-menu-tiles { grid-template-columns: repeat(4, auto); gap: calc(3 * var(--gu)); }
+.desk-menu:not([data-tall]):is([data-n='7'], [data-n='8']) .desk-menu-tile { gap: calc(1 * var(--gu)); width: calc(48 * var(--gu)); height: calc(36 * var(--gu)); }
+.desk-menu:not([data-tall]):is([data-n='7'], [data-n='8']) .desk-menu-icon { width: calc(26 * var(--gu)); height: calc(26 * var(--gu)); margin: calc(-3 * var(--gu)) 0; } /* 30% bigger art, 20 units of layout */
+.desk-menu:not([data-tall]):is([data-n='7'], [data-n='8']) .desk-menu-name { font-size: calc(7 * var(--gu)); }
+.desk-menu:is([data-n='5'], [data-n='7']) .desk-menu-tile:last-child { grid-column: span 2; width: 100%; }
+/* Countdown is played by touch: its tile says so (a third line under the name; the plan's amendment 1) */
+.desk-menu-tile[aria-label='Countdown']::after { content: 'Touch game'; display: block; font-size: calc(5 * var(--gu)); line-height: 1; color: var(--lcd-muted); white-space: nowrap; }
+/* its tile grows to hold the line: the row takes the extra height */
+.desk-menu[class] .desk-menu-tile[aria-label='Countdown'] { height: auto; min-height: calc(30 * var(--gu)); }
+/* the line under the tiles is smaller than the title, and muted while he chooses */
+.desk-menu-text .desk-game-line { font-size: calc(6 * var(--gu)); }
+.desk-menu[data-state='open'] .desk-menu-text .desk-game-line { color: var(--lcd-muted); }
+.desk-menu-text { display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--gu)); max-width: 100%; }
+/* A1: the menu's panel is as big as the connect 4 panel: 76% tall upright (the face shrinks above it), the whole screen sideways (the face is hidden). */
+.desk-game.desk-menu { height: 76%; }
+.desk[data-card]:has(.desk-menu) .desk-stage { scale: .22; }
+@media (orientation: landscape) {
+  .desk-game.desk-menu { height: 100%; }
+  .desk[data-card]:has(.desk-menu) .desk-stage { opacity: 0; }
+}
+/* A4: his fists are too high: one line where the start dots go (on .desk-game-start), 1.5 s. Not a panel. */
+.desk-menu-hint { font: 600 calc(8 * var(--gu))/1.2 'Figtree', system-ui, sans-serif; color: var(--lcd-fg); white-space: nowrap; }
+
+/* ---- reduced motion: nothing moves. A change of look is a 120 ms fade of the head (data-flip restarts it); the mouth rect still morphs. ---- */
+@keyframes desk-fade-a { from { opacity: .25; } } @keyframes desk-fade-b { from { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) {
+  .desk { --bob: 0 !important; }
+  .desk-stage, .desk[data-card] .desk-stage { transition: none; animation: none; } /* the face jumps to its small size; no first-paint fade */
+  .desk-card { animation: desk-card-fade 150ms linear both; }
+  .desk-game { animation: desk-card-fade 150ms linear both; } .desk-game * { animation: none !important; }
+  .desk-menu-tile { transition: none; } .desk-menu-tile:active { transform: none; }
+  .desk-card-dots i { animation: none; }
+  .desk.flash .desk-flashlayer { animation: none; }
+  .desk.flash .desk-stage { opacity: .6; } /* no flash: a short dip */
+  .desk .desk-head, .desk .desk-eyes, .desk .desk-eye, .desk .desk-eye-in, .desk .desk-lid, .desk .desk-spec, .desk .desk-spec2, .desk .desk-bloom, .desk .desk-brow, .desk .desk-brow path, .desk .desk-smile path, .desk .desk-mouth, .desk .desk-fx, .desk .desk-ball { transition: none; }
+  .desk .desk-breath, .desk .desk-eye-in, .desk .desk-eyes, .desk .desk-ping { animation: none !important; }
+  .desk .desk-p { animation: desk-fade-a 150ms linear both !important; }
+  /* the emotion moves are held poses only (the lines above stop every keyframe and morph); the puffs fade */
+  .desk .desk-p.puff { animation: none !important; transition: opacity 150ms linear; }
+  .desk[data-face="idle"]:not([data-mood]):not([data-card]).daydream .desk-p.puff { opacity: 1; }
+  .desk[data-move="salute"] .desk-p.salute { opacity: 1; } /* the salute is a held pose: the hand at the brow, faded in */
+  /* the sip is a held pose: the cup at the mouth, tipped, fading in and out; the half-closed eyes for the whole move */
+  .desk .desk-cup { animation: none !important; transition: opacity 150ms linear; }
+  .desk[data-face="idle"]:not([data-mood]):not([data-card]).sip .desk-cup { opacity: 1; transform: translateY(calc(8 * var(--u))) rotate(-18deg); }
+  .desk[data-face="idle"]:not([data-mood]):not([data-card]).sip { --lt: 7; }
+  /* the countdown keeps its amber digits; no tick (the hop is stopped with .desk-breath above, the wiggle is never on) */
+  .desk .desk-digits { animation: none !important; }
+  .desk[data-flip='0'] .desk-head { animation: desk-fade-a 120ms linear; }
+  .desk[data-flip='1'] .desk-head { animation: desk-fade-b 120ms linear; }
+  .desk[data-wake] .desk-head { animation: desk-fade-a 400ms ease-out both; } /* wake: a plain fade */
+  .desk.tap .desk-eye-in { transform: scale(var(--es)); transition: none; }
+  .desk.tap .desk-eyes { opacity: .5; } /* no squint: a short dip */
+  /* the wake-up story and the glitch: nothing moves, the next look just appears */
+  .desk.wk-open .desk-eye-in { animation: none !important; }
+  .desk.wk-open .desk-head { animation: desk-fade-a 400ms ease-out both; }
+  .desk.wakeup :is(.desk-eye, .desk-spec, .desk-spec2) { transition: none; }
+  .desk:is(.wk-left, .wk-right) .desk-head { transition: none; }
+  .desk.glitch .desk-eyes { animation: none !important; }
+  .desk.glitch .desk-ball { filter: none; }
+  .desk[data-face='listening'] .desk-eye-in, .desk[data-face='muted'] .desk-eye-in { transition: none; }
+}
+
+/* ---- cooking mode (.desk-cook, cooking v2): the whole screen, read across the kitchen (1-2 m), portrait, one column. --cu is 1vmin.
+   Top to bottom: the timer rail, the slide head, the slide, the buttons. A timer that ended takes the whole screen (.desk-cook-done). Black like a card; teal marks what is done. ---- */
+.desk-cook {
+  --cu: 1vmin; --teal: var(--bezel); --cook-num: 700 1em 'Rubik', 'Figtree', system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: calc(2.5 * var(--cu)); padding: calc(4 * var(--cu)) calc(5 * var(--cu));
+  background: var(--black); color: var(--lcd-fg); font: 600 calc(4.5 * var(--cu))/1.25 'Figtree', system-ui, sans-serif; overflow: hidden;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; animation: desk-card-fade 180ms ease-out both; outline: none;
+}
+.desk-cook-rail { display: flex; align-items: center; gap: calc(2.5 * var(--cu)); min-height: calc(13 * var(--cu)); flex-wrap: wrap; row-gap: calc(1.5 * var(--cu)); flex: none; margin-right: calc(16 * var(--cu)); } /* the face's corner; chips that don't fit wrap under it, never cut (design-gate 12-08) */
+.desk-cook-title { flex: 1; min-width: 0; font-size: calc(6 * var(--cu)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.desk-cook-title[data-wrap] { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.desk-cook[data-solid] { animation: none; }
+.desk-cook-chip { flex: none; display: inline-flex; align-items: center; gap: calc(2 * var(--cu)); height: calc(13 * var(--cu)); padding: 0 calc(2.5 * var(--cu)); border: .5vmin solid var(--teal); border-radius: calc(3 * var(--cu)); }
+.desk-cook-chip-name { font-size: calc(4.5 * var(--cu)); white-space: nowrap; }
+button.desk-cook-chip { min-height: 48px; background: none; color: inherit; font: inherit; cursor: pointer; }
+button.desk-cook-chip:focus-visible, .desk-cook-more:focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: -3px; }
+/* paused: dimmed, with the pause mark; the time does not move */
+.desk-cook-chip[data-paused] { border-color: var(--lcd-muted); color: var(--lcd-muted); }
+.desk-cook-chip[data-paused] .desk-cook-chip-time { color: var(--lcd-muted); }
+.desk-cook-chip-held { font-size: calc(5 * var(--cu)); }
+/* 3+ timers: compact chips so every time stays on screen */
+.desk-cook-rail[data-many] { gap: calc(1.5 * var(--cu)); }
+.desk-cook-rail[data-many] .desk-cook-chip { padding: 0 calc(1.5 * var(--cu)); gap: calc(1.2 * var(--cu)); }
+.desk-cook-rail[data-many] .desk-cook-chip-name { font-size: calc(3.8 * var(--cu)); }
+.desk-cook-rail[data-many] .desk-cook-chip-time { font-size: calc(7.5 * var(--cu)); }
+.desk-cook-dot { flex: none; margin-left: auto; width: calc(3 * var(--cu)); height: calc(3 * var(--cu)); border-radius: 50%; background: var(--teal); }
+.desk-cook-chip-time { font: var(--cook-num); font-size: calc(9 * var(--cu)); line-height: 1; font-variant-numeric: tabular-nums; color: var(--teal); }
+.desk-cook-chip[data-amber] { border-color: var(--alert); animation: desk-cook-pulse 1s ease-in-out infinite; }
+.desk-cook-chip[data-amber] .desk-cook-chip-time { color: var(--alert); }
+.desk-cook-live { flex: none; margin-left: auto; font-size: calc(4 * var(--cu)); color: var(--lcd-muted); white-space: nowrap; }
+.desk-cook-live[data-on] { color: var(--teal); }
+.desk-cook-old { flex: none; font-size: calc(3.5 * var(--cu)); color: var(--alert); }
+.desk-cook-head { display: flex; align-items: baseline; gap: calc(3 * var(--cu)); flex: none; min-width: 0; }
+.desk-cook-n { font: var(--cook-num); font-size: calc(7 * var(--cu)); color: var(--teal); line-height: 1; text-transform: uppercase; letter-spacing: .02em; }
+.desk-cook-n span { color: var(--teal); opacity: .6; }
+.desk-cook-head .desk-cook-n { white-space: nowrap; }
+.desk-cook-tag { font-size: calc(4 * var(--cu)); color: var(--teal); border: .4vmin solid var(--teal); border-radius: calc(2 * var(--cu)); padding: 0 calc(1.5 * var(--cu)); }
+.desk-cook-research { margin-left: auto; font-size: calc(4 * var(--cu)); color: var(--lcd-muted); }
+.desk-cook-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: calc(3 * var(--cu)); animation: desk-cook-in-f 160ms ease-out both; touch-action: pan-y; }
+.desk-cook-body[data-dir='b'] { animation-name: desk-cook-in-b; }
+.desk-cook-text { font-size: calc(9.5 * var(--cu)); line-height: 1.1; overflow-wrap: anywhere; }
+.desk-cook-text[data-long] { font-size: calc(7.5 * var(--cu)); }
+.desk-cook-tip { font-size: calc(5.5 * var(--cu)); color: var(--lcd-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.desk-cook-hint { font-size: calc(4.5 * var(--cu)); color: var(--lcd-muted); }
+.desk-cook-items, .desk-cook-list { margin: 0; padding: 0; list-style: none; }
+.desk-cook-list { overflow-y: auto; min-height: 0; border-top: 1px solid var(--lcd-muted); }
+.desk-cook-more { flex: none; align-self: flex-start; min-height: 48px; padding: 0 calc(3 * var(--cu)) 0 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; font-size: calc(4.5 * var(--cu)); color: var(--teal); } /* the list scrolls: how many rows are out of sight */
+.desk-cook-item, .desk-cook-sum { position: relative; display: flex; align-items: center; gap: calc(2.5 * var(--cu)); width: 100%; min-height: calc(12 * var(--cu)); padding: calc(1 * var(--cu)) 0; border: 0; background: none; color: inherit; font: inherit; font-size: calc(6.5 * var(--cu)); text-align: left; cursor: pointer; }
+.desk-cook-items .desk-cook-item { min-height: calc(11 * var(--cu)); font-size: calc(6.5 * var(--cu)); padding-left: calc(3 * var(--cu)); }
+.desk-cook-items .desk-cook-item[aria-pressed="false"]:not([data-next]) { color: var(--lcd-fg); }
+.desk-cook-items .desk-cook-item[data-next]::before { content: ''; position: absolute; left: 0; top: calc(1 * var(--cu)); bottom: calc(1 * var(--cu)); width: calc(1.2 * var(--cu)); background: var(--teal); border-radius: calc(.6 * var(--cu)); }
+.desk-cook-how { color: var(--lcd-muted); font-size: calc(5.5 * var(--cu)); }
+.desk-cook-box { flex: none; width: calc(6 * var(--cu)); height: calc(6 * var(--cu)); border: .5vmin solid var(--lcd-fg); border-radius: calc(1 * var(--cu)); }
+.desk-cook-qty { color: var(--lcd-muted); font-variant-numeric: tabular-nums; }
+.desk-cook-item[aria-pressed="true"] { color: var(--lcd-muted); text-decoration: line-through; }
+.desk-cook-item[aria-pressed="true"] .desk-cook-box { background: var(--teal); border-color: var(--teal); }
+span.desk-cook-item { cursor: default; }
+.desk-cook-sum { color: var(--teal); }
+.desk-cook-list:not([data-open]) li[data-got] { display: none; }
+.desk-cook-new { margin-left: auto; font-size: calc(3.5 * var(--cu)); color: var(--teal); }
+.desk-cook-allout { font-size: calc(6.5 * var(--cu)); color: var(--teal); }
+.desk-cook-foot { flex: none; display: flex; flex-direction: column; gap: calc(2 * var(--cu)); }
+.desk-cook-row { display: flex; flex-wrap: wrap; gap: calc(2.5 * var(--cu)); } /* a label that would wrap takes its own full-width line instead */
+.desk-cook-row .desk-cook-btn { flex: 1 1 auto; white-space: nowrap; }
+.desk-cook-timer-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: calc(3 * var(--cu)); width: 100%; } /* Stop at the far end, 3vmin clear of Pause */
+.desk-cook-btn { min-height: calc(15 * var(--cu)); padding: 0 calc(3 * var(--cu)); border: .5vmin solid var(--lcd-fg); border-radius: calc(2 * var(--cu)); background: none; color: var(--lcd-fg); font: inherit; font-size: calc(6 * var(--cu)); cursor: pointer; }
+.desk-cook-btn:active { background: var(--lcd-fg); color: var(--black); }
+.desk-cook-btn:disabled { opacity: .3; cursor: default; }
+.desk-cook-btn:focus-visible, .desk-cook-item:focus-visible, .desk-cook-sum:focus-visible, .desk-cook-stopbtn:focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: 3px; }
+.desk-cook-go { border-color: var(--teal); color: var(--teal); font-variant-numeric: tabular-nums; }
+.desk-cook-go[data-nudge] { animation: desk-cook-nudge 700ms ease-in-out 1; }
+.desk-cook-stop { min-height: calc(10 * var(--cu)); font-size: calc(4.5 * var(--cu)); border-color: var(--lcd-muted); color: var(--lcd-muted); }
+/* the bottom row: Back, the dots, Menu. The dots take the room between the two buttons and wrap, so they never run under either. */
+.desk-cook-dotrow { margin-bottom: calc(-2 * var(--cu)); /* into the screen's bottom padding: 2vmin is left under Menu, and the slide above gets the room */ flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: calc(2.5 * var(--cu)); }
+.desk-cook-dotrow > button { grid-column: 3; justify-self: end; position: static; height: max(48px, 8vmin); padding: 0 calc(4 * var(--cu)); border: .5vmin solid var(--lcd-muted); border-radius: 99px; font-size: calc(5 * var(--cu)); }
+.desk-cook-dotrow > .desk-cook-back { grid-column: 1; justify-self: start; min-width: 48px; }
+.desk-cook-wait > .desk-cook-dotrow { position: absolute; left: calc(5 * var(--cu)); right: calc(5 * var(--cu)); bottom: calc(2 * var(--cu)); margin: 0; }
+/* wide: the Get out hint is one short line, so the list keeps a whole row */
+.desk-cook-hint-wide { display: none; }
+@media (orientation: landscape) { .desk-cook-hint-tall { display: none; } .desk-cook-hint-wide { display: inline; white-space: nowrap; } }
+.desk-cook-dots { grid-column: 2; display: flex; flex-wrap: wrap; gap: calc(1.5 * var(--cu)); justify-content: center; }
+.desk-cook-dots i { width: calc(2 * var(--cu)); height: calc(2 * var(--cu)); border-radius: 50%; background: var(--lcd-off); }
+.desk-cook-dots i[data-seen] { background: var(--lcd-muted); } .desk-cook-dots i[data-on] { background: var(--lcd-fg); }
+.desk-cook-err { font-size: calc(4.5 * var(--cu)); color: var(--alert); }
+.desk-cook-wait { justify-content: center; align-items: flex-start; }
+.desk-cook-dish { text-transform: capitalize; }
+.desk-cook-wait .desk-cook-n { font-size: calc(13 * var(--cu)); } /* the question outranks the dish */
+.desk-cook-wait .desk-cook-dish { font-size: calc(7 * var(--cu)); color: var(--lcd-muted); }
+.desk-cook-big.desk-cook-wrap { white-space: normal; }
+/* the timer that ended: the whole screen, teal, one name big */
+.desk-cook-done { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; justify-content: center; gap: calc(3 * var(--cu)); padding: calc(5 * var(--cu)); background: var(--teal); color: var(--black); animation: desk-cook-flip 120ms ease-out both; }
+.desk-cook-done-label { font: var(--cook-num); font-size: calc(8 * var(--cu)); letter-spacing: .06em; }
+.desk-cook-done-name { font: var(--cook-num); font-size: min(30vmin, calc(150vmin / var(--len))); line-height: .95; overflow-wrap: anywhere; }
+.desk-cook-done-after { font-size: calc(7 * var(--cu)); font-weight: 600; }
+.desk-cook-done-step { font-size: calc(5 * var(--cu)); opacity: .8; }
+.desk-cook-done-also { font: var(--cook-num); font-size: calc(6 * var(--cu)); }
+.desk-cook-done-others { font-size: calc(5 * var(--cu)); background: var(--black); color: var(--teal); padding: calc(1 * var(--cu)) calc(2.5 * var(--cu)); border-radius: calc(2 * var(--cu)); align-self: flex-start; }
+.desk-cook-stopbtn { min-height: calc(22 * var(--cu)); width: 100%; border: .6vmin solid var(--black); border-radius: calc(3 * var(--cu)); background: none; color: var(--black); font: 700 calc(10 * var(--cu)) 'Rubik', 'Figtree', system-ui, sans-serif; cursor: pointer; }
+.desk-cook-stopbtn:active { background: var(--black); color: var(--teal); }
+/* done cooking: the split and the logged screen */
+.desk-cook-split, .desk-cook-end { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(3 * var(--cu)); overflow-y: auto; }
+.desk-cook-photo { width: 100%; height: calc(34 * var(--cu)); object-fit: cover; border-radius: calc(3 * var(--cu)); flex: none; }
+.desk-cook-seg { display: flex; gap: calc(2 * var(--cu)); }
+.desk-cook-seg .desk-cook-btn { flex: 1; font-size: calc(5 * var(--cu)); padding: 0 calc(1 * var(--cu)); }
+.desk-cook-seg .desk-cook-btn[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: var(--black); }
+.desk-cook-cols { display: flex; gap: calc(4 * var(--cu)); }
+.desk-cook-col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.desk-cook-who { font-size: calc(5 * var(--cu)); color: var(--lcd-muted); }
+.desk-cook-big { font: var(--cook-num); font-size: calc(11 * var(--cu)); white-space: nowrap; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.desk-cook-prot { font-size: calc(6 * var(--cu)); }
+.desk-cook-primary { background: var(--teal); border-color: var(--teal); color: var(--black); font-weight: 700; }
+.desk-cook-logged { font: var(--cook-num); font-size: calc(16 * var(--cu)); color: var(--teal); line-height: 1; }
+@keyframes desk-cook-in-f { from { opacity: 0; transform: translateX(calc(6 * var(--cu))); } }
+@keyframes desk-cook-in-b { from { opacity: 0; transform: translateX(calc(-6 * var(--cu))); } }
+@keyframes desk-cook-pulse { 50% { opacity: .65; } }
+@keyframes desk-cook-nudge { 50% { border-color: var(--alert); color: var(--alert); } }
+@keyframes desk-cook-flip { from { opacity: 0; transform: scaleY(.96); } }
+/* reduced motion for the cooking screen: after its rules, so it wins (motion-check C3, 2026-11-25) */
+@media (prefers-reduced-motion: reduce) {
+  .desk-cook-body, .desk-cook-body[data-dir='b'], .desk-cook-chip, .desk-cook-chip[data-amber], .desk-cook-done, .desk-cook-go, .desk-cook-go[data-nudge] { animation: none; transition: none; }
+}
+.desk-cook-kcal { flex: none; font: var(--cook-num); font-size: calc(9 * var(--cu)); color: var(--lcd-fg); line-height: 1; }
+.desk-cook-ask { text-transform: none; line-height: 1.15; font-size: calc(10 * var(--cu)); } /* the biggest text while a question is open (rail times are 9) */
+/* ---- Copy Me (.desk-copy, on the .desk-game panel): one thing to look at (the big line or the shape being shown), the row of dots, Stop top right.
+   The dots are the row: lit as he copies, the ones left dim over the last 3 s (data-dim). In the show and the miss replay the dot of the shape
+   on screen is bright (data-now). The shape he holds is shown small under the dots. ---- */
+.desk-copy-icon { display: block; width: calc(34 * var(--gu)); height: calc(34 * var(--gu)); color: var(--lcd-fg); }
+.desk-copy-small { display: block; width: calc(14 * var(--gu)); height: calc(14 * var(--gu)); color: var(--lcd-muted); }
+.desk-copy-dots { flex-wrap: wrap; justify-content: center; }
+.desk-copy-dots i { width: calc(5 * var(--gu)); height: calc(5 * var(--gu)); }
+.desk-copy-dots[data-dim] i:not([data-on]) { animation: desk-copy-dim 3s linear both; }
+.desk-copy-dots i[data-now] { opacity: 1; background: var(--lcd-fg); }
+@keyframes desk-copy-dim { to { opacity: .08; } }
+.desk-copy-pair { display: flex; gap: calc(10 * var(--gu)); }
+.desk-copy-pair > span { display: flex; flex-direction: column; align-items: center; gap: calc(1 * var(--gu)); }
+.desk-copy-pair i { font-style: normal; font-size: calc(6 * var(--gu)); color: var(--lcd-muted); }
+.desk-copy .desk-game-big { font-size: calc(13 * var(--gu)); }
+.desk-copy[data-state="miss"] .desk-game-big { font-size: calc(9 * var(--gu)); } /* "Missed. 1 try left" is 18 characters */
+@media (orientation: landscape) { .desk-copy .desk-copy-icon { width: calc(28 * var(--gu)); height: calc(28 * var(--gu)); } }
+/* ---- the speech bubble (2026-12-01): Hub's question or comment, beside the face. Fades in and out in 300 ms. Hidden under a card, a game or the recipe (the page drops it). ---- */
+.desk-bubble {
+  position: fixed; bottom: 3vmin; left: 0; right: 0; margin: 0 auto; z-index: 20; box-sizing: border-box; width: min(92vmin, 94vw); padding: 2.6vmin 3vmin 2vmin;
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1.6vmin 3vmin; background: var(--black); color: var(--lcd-fg); border: .5vmin solid var(--lcd-fg); border-radius: 4vmin;
+  font: 600 4.2vmin/1.25 'Figtree', system-ui, sans-serif; animation: desk-bubble-in 300ms cubic-bezier(.2, .8, .2, 1) both;
+}
+.desk-bubble[data-leaving] { animation: desk-bubble-out 300ms cubic-bezier(.4, 0, 1, 1) both; pointer-events: none; }
+/* the pointer: a small corner on the top edge, pointing up at the face */
+.desk-bubble::after { content: ""; position: absolute; left: 50%; top: -1.9vmin; width: 3vmin; height: 3vmin; margin-left: -1.5vmin; background: var(--black); border: solid var(--lcd-fg); border-width: .5vmin 0 0 .5vmin; transform: rotate(45deg); border-top-left-radius: .6vmin; }
+.desk-bubble-text { display: block; overflow-wrap: anywhere; }
+.desk-bubble-btns { display: flex; gap: 2vmin; }
+.desk-bubble-btns > button {
+  min-height: 10vmin; min-width: 17vmin; padding: 0 2.4vmin; white-space: nowrap; border: .5vmin solid var(--lcd-fg); border-radius: 5vmin; background: var(--black); color: var(--lcd-fg);
+  font: 600 4.2vmin/1 'Figtree', system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.desk-bubble-btns > .desk-bubble-yes { background: var(--lcd-fg); color: var(--black); }
+.desk-bubble-btns > button:active { transform: scale(.96); }
+.desk-bubble-btns > button:focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: 3px; }
+.desk-bubble-hint { grid-column: 1 / -1; font-size: 3vmin; font-weight: 500; opacity: .75; text-align: center; }
+@keyframes desk-bubble-in { from { opacity: 0; transform: translateY(-1.5vmin); } }
+@keyframes desk-bubble-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .desk-bubble { animation-name: desk-bubble-fade-in; } .desk-bubble[data-leaving] { animation-name: desk-bubble-out; } .desk-bubble-btns > button:active { transform: none; } .desk-bubble-btns > button { transition: none; } }
+@keyframes desk-bubble-fade-in { from { opacity: 0; } }
+
+/* the memory badge (2026-12-01): a small label for 8 s when Hub saves a fact. No beep. */
+.desk-memory { position: fixed; top: 3vmin; left: 3vmin; z-index: 19; padding: 1.2vmin 2.4vmin; border: .4vmin solid var(--lcd-fg); border-radius: 3vmin; background: var(--black); color: var(--lcd-fg); font: 600 3vmin/1 'Figtree', system-ui, sans-serif; pointer-events: none; animation: desk-bubble-in 300ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .desk-memory { animation-name: desk-bubble-fade-in; transition: none; } }
+
+/* ---- Countdown (.desk-cd, on the .desk-game panel): the whole screen; the opaque panel covers the face. data-phase says what shows:
+   ready (the rules and Start), playing (the clock top left, the target, six tiles, four signs, Undo), done (the board held still under
+   "Exact!" or "Time's up" for 1.2 s), over (his steps and Jarvis's shortest: side by side sideways, stacked upright), cancelled.
+   A picked tile or sign is teal. A new tile pops in where the first of its two tiles was (180 ms; under reduced motion the .desk-game *
+   rule stops it). --gu is held down so the column fits a near-square screen. This block sits above Edge Spot because the Edge Spot and
+   Join the Dots tests read to the end of the file. ---- */
+.desk-game.desk-cd { height: 100%; padding: 0; cursor: default; gap: calc(3 * var(--gu)); --gu: min(1vmin, .65vh); }
+.desk-cd .desk-game-big { font-size: calc(11 * var(--gu)); }
+.desk-cd[data-state='over'][data-exact] .desk-game-big { font-size: calc(13 * var(--gu)); color: var(--alert); /* the exact hit is the one focal point (design-gate 2026-11-25) */ }
+.desk-cd .desk-game-sub { display: block; font-size: max(18px, calc(5.5 * var(--gu))); }
+.desk-cd .desk-game-line { font-size: max(18px, calc(5.5 * var(--gu))); color: var(--lcd-muted); }
+.desk-cd .desk-cd-mode { font-size: max(18px, calc(6.5 * var(--gu))); color: var(--teal); }
+.desk-cd[data-state='over'] .desk-game-line { font-size: max(18px, calc(6.5 * var(--gu))); color: var(--lcd-fg); }
+.desk-cd-go, .desk-cd-again { min-width: max(48px, calc(40 * var(--gu))); min-height: max(48px, calc(14 * var(--gu))); margin: 0; padding: 0 calc(6 * var(--gu)); border: calc(.6 * var(--gu)) solid var(--teal); border-radius: calc(7 * var(--gu)); background: color-mix(in srgb, var(--teal) 14%, transparent); color: var(--teal); font: inherit; font-size: calc(7 * var(--gu)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.desk-cd-clock { position: absolute; left: 4vmin; top: calc(4 * var(--gu)); font-size: max(18px, calc(8 * var(--gu))); line-height: 1.2; color: var(--lcd-muted); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.desk-cd-clock[data-low] { color: var(--alert); }
+.desk-cd-target { font-size: calc(22 * var(--gu)); line-height: 1; font-variant-numeric: tabular-nums; }
+.desk-cd[data-exact] .desk-cd-target { color: var(--alert); }
+.desk-cd-status, .desk-cd-hint { display: block; line-height: 1.2; min-height: 1.2em; white-space: nowrap; }
+.desk-cd-status { font-size: max(18px, calc(5.5 * var(--gu))); color: var(--lcd-fg); }
+.desk-cd-hint { font-size: max(18px, calc(4.5 * var(--gu))); color: var(--lcd-muted); }
+.desk-cd[data-bad] .desk-cd-status { color: var(--alert); }
+.desk-cd[data-phase='done'] .desk-cd-status { font-size: max(18px, calc(9 * var(--gu))); }
+.desk-cd[data-phase='done'][data-exact] .desk-cd-status { color: var(--alert); }
+.desk-cd-tiles { display: grid; grid-template-columns: repeat(3, calc(28 * var(--gu))); gap: calc(3 * var(--gu)); }
+.desk-cd-tile, .desk-cd-op, .desk-cd-undo, .desk-cd-done { box-sizing: border-box; margin: 0; padding: 0; border: calc(.5 * var(--gu)) solid var(--lcd-muted); border-radius: calc(4 * var(--gu)); background: var(--black); color: var(--lcd-fg); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.desk-cd-tile { height: calc(22 * var(--gu)); min-height: 44px; font-size: calc(11 * var(--gu)); white-space: nowrap; overflow: hidden; }
+.desk-cd-tile[data-len='4'] { font-size: calc(9 * var(--gu)); }
+.desk-cd-tile[data-len='5'] { font-size: calc(7.5 * var(--gu)); }
+.desk-cd-tile[data-len='6'] { font-size: calc(6 * var(--gu)); }
+.desk-cd-tile[data-len='7'] { font-size: calc(4 * var(--gu)); }
+.desk-cd-tile[data-empty] { visibility: hidden; }
+.desk-cd-tile[data-new] { animation: desk-cd-in 180ms cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes desk-cd-in { from { transform: scale(.7); opacity: 0; } }
+.desk-cd-keys { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(3 * var(--gu)); max-width: calc(92 * var(--gu)); }
+.desk-cd-op { width: calc(20 * var(--gu)); min-width: 44px; height: calc(18 * var(--gu)); min-height: 44px; font-size: calc(11 * var(--gu)); line-height: 1; }
+.desk-cd-undo, .desk-cd-done { width: calc(40 * var(--gu)); height: calc(14 * var(--gu)); min-height: 48px; font-size: max(18px, calc(6 * var(--gu))); color: var(--lcd-muted); }
+.desk-cd-done { border-color: var(--teal); color: var(--teal); }
+.desk-cd-undo:disabled { opacity: .4; cursor: default; }
+.desk-cd-thumbs { display: block; font-size: max(18px, calc(4.5 * var(--gu))); line-height: 1.2; color: var(--lcd-muted); white-space: nowrap; }
+:is(.desk-cd-tile, .desk-cd-op)[data-on] { border-color: var(--alert); background: color-mix(in srgb, var(--alert) 14%, transparent); color: var(--alert); }
+:is(.desk-cd-tile, .desk-cd-op, .desk-cd-undo, .desk-cd-done, .desk-cd-go, .desk-cd-again):active { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+:is(.desk-cd-tile, .desk-cd-op, .desk-cd-undo, .desk-cd-done, .desk-cd-go, .desk-cd-again):focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: 3px; }
+.desk-cd[data-state='play']:is([data-phase='playing'], [data-phase='ask'], [data-phase='over'], [data-phase='done']) > .desk-game-say { visibility: hidden; }
+/* overtime (2026-11-27): no clock, only the time used, small, in the clock's corner. At 45 s the question covers the board; Menu stays above it. */
+.desk-cd-used { position: absolute; left: 4vmin; top: calc(4 * var(--gu)); font-size: max(18px, calc(5.5 * var(--gu))); line-height: 1.2; color: var(--lcd-muted); font-variant-numeric: tabular-nums; }
+.desk-cd-ask { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box; width: max-content; max-width: 92%; display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--gu)); padding: calc(6 * var(--gu)); border: calc(.5 * var(--gu)) solid var(--lcd-muted); border-radius: calc(7 * var(--gu)); background: var(--black); box-shadow: 0 0 0 100vmax var(--shadow); z-index: 5; }
+.desk-cd-ask > button { align-self: stretch; }
+.desk-cd-askline { font-size: max(18px, calc(9 * var(--gu))); line-height: 1.2; white-space: nowrap; color: var(--lcd-fg); }
+.desk-cd-ask > .desk-cd-finish { border-color: var(--lcd-muted); color: var(--lcd-fg); }
+.desk-cd[data-phase='ask'] :is(.desk-cd-tile, .desk-cd-op, .desk-cd-undo, .desk-cd-done) { opacity: .25; pointer-events: none; }
+.desk-cd[data-phase='done'] :is(.desk-cd-tile, .desk-cd-op, .desk-cd-undo, .desk-cd-done) { opacity: .4; pointer-events: none; }
+.desk-cd-ways { display: flex; flex-direction: column; gap: calc(3 * var(--gu)); }
+@media (orientation: portrait) { .desk-game.desk-cd[data-state='over'] { padding-top: calc(20 * var(--gu)); box-sizing: border-box; } } /* the result's first line sits below Stop and "Or say" (Fold inner screen, near square) */
+.desk-cd-way { display: flex; flex-direction: column; align-items: center; min-width: calc(60 * var(--gu)); }
+.desk-cd-who { font-size: max(18px, calc(5 * var(--gu))); line-height: 1.2; color: var(--lcd-muted); }
+.desk-cd-way[data-who='jarvis'] .desk-cd-who { color: var(--teal); }
+.desk-cd-step { font-size: max(18px, calc(5.5 * var(--gu))); line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.desk-cd-step[data-long] { font-size: max(18px, calc(4 * var(--gu))); }
+@media (orientation: landscape) {
+  .desk-game.desk-cd { --gu: min(1vmin, .885vh, .47vw); }
+  .desk-cd-target { font-size: calc(16 * var(--gu)); }
+  .desk-cd-tiles { grid-template-columns: repeat(6, calc(30 * var(--gu))); }
+  .desk-cd-keys { max-width: none; }
+  .desk-cd-ways { flex-direction: row; align-items: flex-start; gap: calc(8 * var(--gu)); }
+}
+/* ---- Edge Spot (.desk-edge, on the .desk-game panel): the whole screen, so the star can sit near its edge; the opaque panel covers the face.
+   data-phase says what shows: fix (a dot), flash (the shape and the star, and at level 2 and 3 the fake stars), mask (a pattern on the middle and on all 8 spots), then the answers.
+   The flash and mask switch by data-phase alone (written in the frame they start): nothing here fades or moves. Stop, "Or say" and every word are
+   hidden from the dot to the mask, so nothing but the star changes at the flash. ---- */
+.desk-game.desk-edge { height: 100%; padding: 0; cursor: default; }
+.desk-edge-dot, .desk-edge-glyph, .desk-edge-star, .desk-edge-mask { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); visibility: hidden; color: var(--lcd-fg); }
+.desk-edge-dot { width: calc(3 * var(--gu)); height: calc(3 * var(--gu)); border-radius: 50%; background: var(--lcd-muted); }
+.desk-edge-glyph { width: calc(24 * var(--gu)); height: calc(24 * var(--gu)); }
+.desk-edge-star { width: calc(10 * var(--gu)); height: calc(10 * var(--gu)); }
+.desk-edge-mask { width: calc(12 * var(--gu)); height: calc(12 * var(--gu)); }
+.desk-edge-mask-mid { width: calc(26 * var(--gu)); height: calc(26 * var(--gu)); }
+.desk-edge[data-phase='fix'] .desk-edge-dot { visibility: visible; }
+.desk-edge[data-phase='flash'] :is(.desk-edge-glyph, .desk-edge-star) { visibility: visible; }
+.desk-edge[data-phase='mask'] .desk-edge-mask { visibility: visible; }
+.desk-edge[data-phase='wrong'] .desk-edge-star { visibility: visible; color: var(--alert); }
+.desk-edge-decoy { position: absolute; width: calc(10 * var(--gu)); height: calc(10 * var(--gu)); transform: translate(-50%, -50%) rotate(45deg); visibility: hidden; color: var(--lcd-fg); } /* a fake star: the star itself turned 45 degrees, so the same size and the same light */
+.desk-edge[data-phase='flash'] .desk-edge-decoy { visibility: visible; }
+.desk-edge:is([data-phase='fix'], [data-phase='flash'], [data-phase='mask']) > :is(.desk-ttt-stop, .desk-game-say, .desk-game-big, .desk-game-line, .desk-game-sub) { visibility: hidden; }
+.desk-edge[data-phase='spot'] > .desk-game-say { visibility: hidden; }
+.desk-edge-go { min-height: max(48px, calc(16 * var(--gu))); margin: 0; padding: 0 calc(8 * var(--gu)); border: calc(.6 * var(--gu)) solid var(--teal); border-radius: calc(8 * var(--gu)); background: var(--black); color: var(--teal); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.desk-edge-go:disabled { opacity: .4; cursor: default; }
+.desk-edge-picks { display: flex; gap: calc(6 * var(--gu)); }
+.desk-edge-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1 * var(--gu)); width: calc(38 * var(--gu)); height: calc(38 * var(--gu)); margin: 0; padding: 0; border: calc(.5 * var(--gu)) solid var(--lcd-muted); border-radius: calc(4 * var(--gu)); background: var(--black); color: var(--lcd-fg); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.desk-edge-pick svg { width: calc(22 * var(--gu)); height: calc(22 * var(--gu)); }
+.desk-edge-ask { position: absolute; left: 0; right: 0; top: 36%; transform: translateY(-50%); font-size: calc(7 * var(--gu)); }
+.desk-edge-spot { position: absolute; width: max(48px, calc(14 * var(--gu))); height: max(48px, calc(14 * var(--gu))); margin: 0; padding: 0; transform: translate(-50%, -50%); border: calc(.6 * var(--gu)) solid var(--lcd-muted); border-radius: 50%; background: var(--black); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:is(.desk-edge-go, .desk-edge-pick, .desk-edge-spot):active { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+:is(.desk-edge-go, .desk-edge-pick, .desk-edge-spot):focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: 3px; }
+.desk-edge .desk-game-sub { display: block; } /* sideways too: "Thumbs up: again" and the round count have room on the whole screen */
+/* ---- Join the Dots (.desk-dots, on the .desk-game panel): the whole screen; the opaque panel covers the face. data-phase says what shows:
+   ready, count and the result are words; practice, armed and playing are the board (.desk-dots-board: an SVG, 1 unit = 1 px, drawn on with
+   pen or finger, so the browser must not pan it). The status line and its hint sit beside Stop: left of it upright, under it sideways,
+   where the board gives up a 46-unit column. dotsBox() in dots.ts has the same sums as the board: change both together.
+   A joined circle is teal, the last one of a line he let go has a bright ring, a wrong one is red for 1.2 s. Nothing here moves or fades. ---- */
+.desk-game.desk-dots { height: 100%; padding: 0; cursor: default; }
+.desk-dots .desk-game-big { font-size: calc(11 * var(--gu)); }
+.desk-dots .desk-game-sub { display: block; }
+.desk-dots-board { position: absolute; left: calc(2 * var(--gu)); top: calc(22 * var(--gu)); width: calc(100% - 4 * var(--gu)); height: calc(100% - 24 * var(--gu)); max-width: none; touch-action: none; pointer-events: none; }
+.desk-dots:is([data-phase='practice'], [data-phase='armed'], [data-phase='playing']) .desk-dots-board { pointer-events: auto; }
+.desk-dots:is([data-phase='practice'], [data-phase='armed'], [data-phase='playing']) > .desk-game-say { visibility: hidden; }
+.desk-dots-svg { display: block; width: 100%; height: 100%; }
+.desk-dots-ink, .desk-dots-tail { fill: none; stroke: var(--teal); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.desk-dots-dot circle { fill: var(--black); stroke: var(--lcd-fg); stroke-width: 2; }
+.desk-dots-dot text { fill: var(--lcd-fg); font-family: inherit; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.desk-dots-dot[data-on] circle { fill: var(--teal); stroke: var(--teal); }
+.desk-dots-dot[data-on] text { fill: var(--black); }
+.desk-dots-dot[data-anchor] circle { stroke: var(--lcd-fg); stroke-width: 4; }
+.desk-dots-dot[data-wrong] circle { stroke: var(--alert); stroke-width: 4; }
+.desk-dots-dot[data-wrong] text { fill: var(--alert); }
+.desk-dots-status, .desk-dots-hint { position: absolute; left: 4vmin; line-height: 1.2; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.desk-dots-status { top: calc(4 * var(--gu)); font-size: calc(8 * var(--gu)); color: var(--lcd-fg); }
+.desk-dots-hint { top: calc(14 * var(--gu)); font-size: calc(4.5 * var(--gu)); color: var(--lcd-muted); }
+.desk-dots[data-wrong] .desk-dots-status { color: var(--alert); }
+.desk-dots-go { width: max(56px, calc(18 * var(--gu))); height: max(56px, calc(18 * var(--gu))); margin: 0; padding: 0; border: calc(.6 * var(--gu)) solid var(--teal); border-radius: 50%; background: var(--black); color: var(--teal); font: inherit; font-size: calc(9 * var(--gu)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.desk-dots-go:active { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+/* ready: the title leads, the rules are quiet, the teal 1 is the one thing to tap (design-gate 2026-11-24) */
+.desk-dots[data-phase='ready'] .desk-game-big { font-size: calc(13 * var(--gu)); margin-bottom: calc(2 * var(--gu)); }
+.desk-dots[data-phase='ready'] .desk-game-line { font-size: calc(5.5 * var(--gu)); color: var(--lcd-muted); }
+.desk-dots[data-phase='ready'] .desk-game-line:has(+ .desk-dots-go) { margin-top: calc(3 * var(--gu)); font-size: calc(6.5 * var(--gu)); color: var(--lcd-fg); }
+.desk-dots[data-phase='ready'] .desk-dots-go { width: max(88px, calc(26 * var(--gu))); height: max(88px, calc(26 * var(--gu))); font-size: calc(13 * var(--gu)); background: color-mix(in srgb, var(--teal) 14%, transparent); box-shadow: 0 0 calc(6 * var(--gu)) color-mix(in srgb, var(--teal) 35%, transparent); }
+.desk-dots-go:focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: 3px; }
+.desk-dots-again { position: absolute; left: 50%; bottom: calc(4 * var(--gu)); transform: translateX(-50%); min-width: max(48px, calc(34 * var(--gu))); min-height: max(48px, calc(14 * var(--gu))); margin: 0; padding: 0 calc(4 * var(--gu)); border: calc(.6 * var(--gu)) solid var(--teal); border-radius: calc(7 * var(--gu)); background: var(--black); color: var(--teal); font: inherit; font-size: calc(6 * var(--gu)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.desk-dots-again:active { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.desk-dots-again:focus-visible { outline: 3px solid var(--lcd-fg); outline-offset: 3px; }
+@media (orientation: landscape) {
+  .desk-dots-board { top: calc(2 * var(--gu)); width: calc(100% - 46 * var(--gu)); height: calc(100% - 4 * var(--gu)); }
+  .desk-dots-status, .desk-dots-hint { left: auto; right: 4vmin; text-align: right; }
+  .desk-dots-status { top: calc(21 * var(--gu)); font-size: calc(5.5 * var(--gu)); }
+  .desk-dots-hint { top: calc(29 * var(--gu)); }
+}
+/* Dock / Undock: "Undock" sits left of Close; the title row leaves room for both (copied from Brixo). */
+.desk-menu-dock[data-beside] { right: calc(6vmin + 34 * var(--gu)); }
+.desk-menu[data-mode] .desk-menu-top { padding-right: calc(72 * var(--gu)); }

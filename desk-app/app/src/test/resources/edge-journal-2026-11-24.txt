@@ -1,0 +1,47 @@
+Nov 24 11:05:50 devbox tsx[1940669]: desk game: edge play g 1 best 0 by menu at 429522110
+Nov 24 11:06:06 devbox tsx[1940669]: desk game: edge round g 1 r 1 lvl 90 frames 90 shown 90 shape truck spot 1 said car tap 1 ok false next 30 rev 0 practice true at 1795518366285
+Nov 24 11:06:12 devbox tsx[1940669]: desk game: edge round g 1 r 2 lvl 90 frames 90 shown 90 shape truck spot 2 said truck tap 2 ok true next 30 rev 0 practice true at 1795518372115
+Nov 24 11:06:20 devbox tsx[1940669]: desk game: edge round g 1 r 1 lvl 30 frames 30 shown 30 shape car spot 4 said car tap 2 ok false next 60 rev 0 at 1795518380350
+Nov 24 11:06:27 devbox tsx[1940669]: desk game: edge round g 1 r 2 lvl 60 frames 60 shown 60 shape car spot 5 said car tap 5 ok true next 30 rev 0 at 1795518387686
+Nov 24 11:06:33 devbox tsx[1940669]: desk game: edge round g 1 r 3 lvl 30 frames 30 shown 30 shape truck spot 3 said car tap 3 ok false next 60 rev 0 at 1795518393278
+Nov 24 11:06:38 devbox tsx[1940669]: desk game: edge round g 1 r 4 lvl 60 frames 60 shown 60 shape car spot 4 said car tap 4 ok true next 60 rev 0 at 1795518398215
+Nov 24 11:06:47 devbox tsx[1940669]: desk game: edge round g 1 r 5 lvl 60 frames 60 shown 60 shape car spot 4 said car tap 4 ok true next 60 rev 0 at 1795518407874
+Nov 24 11:06:52 devbox tsx[1940669]: desk game: edge round g 1 r 6 lvl 60 frames 60 shown 60 shape car spot 4 said car tap 4 ok true next 48 rev 1 at 1795518413067
+Nov 24 11:06:57 devbox tsx[1940669]: desk game: edge round g 1 r 7 lvl 48 frames 48 shown 48 shape truck spot 5 said truck tap 5 ok true next 48 rev 1 at 1795518417238
+Nov 24 11:07:00 devbox tsx[1940669]: desk game: edge round g 1 r 8 lvl 48 frames 48 shown 48 shape truck spot 7 said truck tap 7 ok true next 48 rev 1 at 1795518420985
+Nov 24 11:07:05 devbox tsx[1940669]: desk game: edge round g 1 r 9 lvl 48 frames 48 shown 48 shape car spot 2 said car tap 2 ok true next 38 rev 1 at 1795518425554
+Nov 24 11:07:09 devbox tsx[1940669]: desk game: edge round g 1 r 10 lvl 38 frames 38 shown 38 shape car spot 4 said car tap 4 ok true next 38 rev 1 at 1795518429397
+Nov 24 11:07:13 devbox tsx[1940669]: desk game: edge round g 1 r 11 lvl 38 frames 38 shown 38 shape truck spot 0 said truck tap 0 ok true next 38 rev 1 at 1795518433434
+Nov 24 11:07:17 devbox tsx[1940669]: desk game: edge round g 1 r 12 lvl 38 frames 38 shown 38 shape truck spot 6 said car tap 6 ok false next 48 rev 2 at 1795518437108
+Nov 24 11:07:21 devbox tsx[1940669]: desk game: edge round g 1 r 13 lvl 48 frames 48 shown 48 shape truck spot 3 said truck tap 3 ok true next 48 rev 2 at 1795518441703
+Nov 24 11:07:25 devbox tsx[1940669]: desk game: edge round g 1 r 14 lvl 48 frames 48 shown 48 shape truck spot 2 said truck tap 2 ok true next 48 rev 2 at 1795518445478
+Nov 24 11:07:29 devbox tsx[1940669]: desk game: edge round g 1 r 15 lvl 48 frames 48 shown 48 shape truck spot 5 said truck tap 5 ok true next 38 rev 3 at 1795518449320
+Nov 24 11:07:32 devbox tsx[1940669]: desk game: edge round g 1 r 16 lvl 38 frames 38 shown 38 shape car spot 6 said car tap 6 ok true next 38 rev 3 at 1795518452933
+Nov 24 11:07:37 devbox tsx[1940669]: desk game: edge round g 1 r 17 lvl 38 frames 38 shown 38 shape truck spot 1 said truck tap 1 ok true next 38 rev 3 at 1795518457494
+Nov 24 11:07:41 devbox tsx[1940669]: desk game: edge round g 1 r 18 lvl 38 frames 38 shown 38 shape car spot 2 said car tap 2 ok true next 30 rev 3 at 1795518461247
+Nov 24 11:07:44 devbox tsx[1940669]: desk game: edge round g 1 r 19 lvl 30 frames 30 shown 30 shape car spot 5 said car tap 5 ok true next 30 rev 3 at 1795518464729
+Nov 24 11:07:48 devbox tsx[1940669]: desk game: edge round g 1 r 20 lvl 30 frames 30 shown 30 shape car spot 6 said car tap 6 ok true next 30 rev 3 at 1795518468166
+Nov 24 11:07:48 devbox tsx[1940669]: desk game: edge over g 1 ms 735 best 735 new true fms 16.7 rounds 20 at 429640848
+Nov 24 11:07:56 devbox tsx[1940669]: desk game: edge play g 2 best 735 by again at 429648612
+Nov 24 11:08:02 devbox tsx[1940669]: desk game: edge round g 2 r 1 lvl 30 frames 30 shown 30 shape car spot 2 said car tap 2 ok true next 15 rev 0 at 1795518482442
+Nov 24 11:08:05 devbox tsx[1940669]: desk game: edge round g 2 r 2 lvl 15 frames 15 shown 15 shape truck spot 3 said truck tap 3 ok true next 8 rev 0 at 1795518485907
+Nov 24 11:08:09 devbox tsx[1940669]: desk game: edge round g 2 r 3 lvl 8 frames 8 shown 8 shape truck spot 4 said truck tap 4 ok true next 4 rev 0 at 1795518489341
+Nov 24 11:08:12 devbox tsx[1940669]: desk game: edge round g 2 r 4 lvl 4 frames 4 shown 4 shape truck spot 5 said car tap 5 ok false next 8 rev 0 at 1795518492940
+Nov 24 11:08:15 devbox tsx[1940669]: desk game: edge round g 2 r 5 lvl 8 frames 8 shown 8 shape truck spot 7 said truck tap 4 ok false next 16 rev 0 at 1795518496069
+Nov 24 11:08:19 devbox tsx[1940669]: desk game: edge round g 2 r 6 lvl 16 frames 16 shown 16 shape car spot 5 said car tap 5 ok true next 16 rev 0 at 1795518499151
+Nov 24 11:08:23 devbox tsx[1940669]: desk game: edge round g 2 r 7 lvl 16 frames 16 shown 16 shape truck spot 0 said truck tap 4 ok false next 20 rev 0 at 1795518503116
+Nov 24 11:08:26 devbox tsx[1940669]: desk game: edge round g 2 r 8 lvl 20 frames 20 shown 20 shape truck spot 2 said truck tap 2 ok true next 20 rev 0 at 1795518506348
+Nov 24 11:08:29 devbox tsx[1940669]: desk game: edge round g 2 r 9 lvl 20 frames 20 shown 20 shape truck spot 7 said truck tap 7 ok true next 20 rev 0 at 1795518509563
+Nov 24 11:08:32 devbox tsx[1940669]: desk game: edge round g 2 r 10 lvl 20 frames 20 shown 20 shape truck spot 3 said truck tap 3 ok true next 16 rev 1 at 1795518512639
+Nov 24 11:08:35 devbox tsx[1940669]: desk game: edge round g 2 r 11 lvl 16 frames 16 shown 16 shape car spot 6 said car tap 6 ok true next 16 rev 1 at 1795518515635
+Nov 24 11:08:38 devbox tsx[1940669]: desk game: edge round g 2 r 12 lvl 16 frames 16 shown 16 shape car spot 6 said car tap 6 ok true next 16 rev 1 at 1795518518631
+Nov 24 11:08:41 devbox tsx[1940669]: desk game: edge round g 2 r 13 lvl 16 frames 16 shown 16 shape car spot 7 said car tap 7 ok true next 13 rev 1 at 1795518521640
+Nov 24 11:08:45 devbox tsx[1940669]: desk game: edge round g 2 r 14 lvl 13 frames 13 shown 13 shape truck spot 6 said car tap 6 ok false next 16 rev 2 at 1795518525258
+Nov 24 11:08:48 devbox tsx[1940669]: desk game: edge round g 2 r 15 lvl 16 frames 16 shown 16 shape truck spot 4 said truck tap 4 ok true next 16 rev 2 at 1795518528198
+Nov 24 11:08:51 devbox tsx[1940669]: desk game: edge round g 2 r 16 lvl 16 frames 16 shown 16 shape car spot 6 said car tap 6 ok true next 16 rev 2 at 1795518531165
+Nov 24 11:08:53 devbox tsx[1940669]: desk game: edge round g 2 r 17 lvl 16 frames 16 shown 16 shape truck spot 4 said truck tap 4 ok true next 13 rev 3 at 1795518534075
+Nov 24 11:08:57 devbox tsx[1940669]: desk game: edge round g 2 r 18 lvl 13 frames 13 shown 13 shape car spot 7 said car tap 7 ok true next 13 rev 3 at 1795518537738
+Nov 24 11:09:00 devbox tsx[1940669]: desk game: edge round g 2 r 19 lvl 13 frames 13 shown 13 shape car spot 4 said truck tap 4 ok false next 16 rev 4 at 1795518540999
+Nov 24 11:09:04 devbox tsx[1940669]: desk game: edge round g 2 r 20 lvl 16 frames 16 shown 16 shape truck spot 5 said truck tap 5 ok true next 16 rev 4 at 1795518544997
+Nov 24 11:09:05 devbox tsx[1940669]: desk game: edge over g 2 ms 259 best 259 new true fms 16.7 rounds 20 at 429717681
+Nov 24 11:09:10 devbox tsx[1940669]: desk game: edge off g 2 why tap at 429722527

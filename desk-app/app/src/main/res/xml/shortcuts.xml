@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the Hub Desk icon: "Learn a face", "Teach Jarvis", "Test my mic", "Face style", and "Pair with a computer" (Android allows 5 static shortcuts; Connect Health is a button on that screen) -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="learn_face" android:enabled="true" android:shortcutShortLabel="@string/learn_face">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/shortcut_target_package" android:targetClass="app.hub.desk.EnrolActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="teach_jarvis" android:enabled="true" android:shortcutShortLabel="@string/teach_jarvis">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/shortcut_target_package" android:targetClass="app.hub.desk.TeachActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="mic_test" android:enabled="true" android:shortcutShortLabel="@string/mic_test">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/shortcut_target_package" android:targetClass="app.hub.desk.MicTestActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="face_style" android:enabled="true" android:shortcutShortLabel="@string/face_style">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/shortcut_target_package" android:targetClass="app.hub.desk.FaceStyleActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="pair" android:enabled="true" android:shortcutShortLabel="@string/pair">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/shortcut_target_package" android:targetClass="app.hub.desk.PairActivity" />
+    </shortcut>
+</shortcuts>

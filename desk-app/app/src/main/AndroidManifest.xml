@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
+
+    <!-- Android 11+: TextToSpeech can only find the phone's speech engine when it is declared here -->
+    <!-- and Health Connect, the same way (a separate app before Android 14) -->
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <package android:name="com.google.android.apps.healthdata" />
+    </queries>
+
+    <application
+        android:name=".HubDeskApp"
+        android:label="Brixo"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/photo_paths" />
+        </provider>
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensor"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="${brixoShortcuts}" />
+        </activity>
+        <!-- Pairing. brixo://pair links open it; the screen checks the link and asks before it replaces a pairing. -->
+        <activity
+            android:name=".PairActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="brixo" android:host="pair" />
+            </intent-filter>
+        </activity>
+        <!-- "Learn a face": opened from the launcher shortcut. Exported so the launcher can open it; it only shows a screen. -->
+        <activity
+            android:name=".EnrolActivity"
+            android:exported="true"
+            android:enabled="${brixoModelFreeEnabled}"
+            android:label="Learn a face"
+            android:screenOrientation="portrait" />
+        <!-- "Teach Brixo" (Teach Jarvis before the 2026-11-30 rename): opened from the launcher shortcut. Exported so the launcher can open it; it only shows a screen, and records after Start is tapped. -->
+        <activity
+            android:name=".TeachActivity"
+            android:exported="true"
+            android:enabled="${brixoModelFreeEnabled}"
+            android:label="Teach Brixo"
+            android:screenOrientation="portrait" />
+        <!-- "Mic test": opened from the launcher shortcut. Exported so the launcher can open it; it only shows a screen. -->
+        <activity
+            android:name=".MicTestActivity"
+            android:exported="true"
+            android:label="Test my mic"
+            android:screenOrientation="portrait" />
+        <service
+            android:name=".WakeService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+        <!-- "Face style": the launcher shortcut. Exported so the launcher can open it; it only shows a screen. -->
+        <activity
+            android:name=".FaceStyleActivity"
+            android:exported="true"
+            android:label="Face style"
+            android:screenOrientation="portrait" />
+        <!-- "Connect Health": the launcher shortcut. Exported so the launcher can open it; it only shows a screen. -->
+        <activity
+            android:name=".HealthActivity"
+            android:exported="true"
+            android:label="Connect Health"
+            android:screenOrientation="portrait" />
+        <!-- Why Hub Desk reads health data: Health Connect opens this (Android 13 and older by the first action, 14+ through the alias). -->
+        <activity
+            android:name=".HealthRationaleActivity"
+            android:exported="true"
+            android:label="Brixo and your health data"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+        <activity-alias
+            android:name=".ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".HealthRationaleActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

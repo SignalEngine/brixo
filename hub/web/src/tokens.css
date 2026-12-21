@@ -1,0 +1,237 @@
+/* Every colour, radius and space lives here; the rest of the CSS only reads variables.
+   Look B: teal bezel and badge. Two bodies of Brixo: black (default) and white, chosen by <html data-body>. */
+@font-face {
+  font-family: 'Figtree';
+  src: url('/fonts/figtree-latin.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+}
+/* Headings, big numbers, tile labels, cooking numbers. */
+@font-face {
+  font-family: 'Rubik';
+  src: url('/fonts/rubik-latin.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+/* The eight colour presets (Settings > Brixo's colour). Swatches paint from these; each preset's tuned tokens are in the blocks at the foot of the colour section. */
+:root {
+  --seed-teal: #2fd4b0; --seed-blue: #4da3ff; --seed-purple: #a78bfa; --seed-pink: #ff7ac6;
+  --seed-lime: #b6e43a; --seed-red: #ff5a5a; --seed-yellow: #ffd23f; --seed-white: #f2f4f3;
+}
+
+/* Black body: the default, and the only body the desk face page ever uses (it sets data-body="black" on its own root). */
+:root, [data-body='black'] {
+  color-scheme: dark;
+  --ground: #0d0f0f; --screen: #070a09; --slab: #1c201f; --card: #1c201f;
+  --edge: #6b7773; --edge-hi: #8a9692;
+  --ink: #eef3f1; --ink-rgb: 238, 243, 241; --dim: #a3aeaa;
+  --accent: #2fd4b0; --on-accent: #04140f; --badge: #2fd4b0; --bezel: #2fd4b0; --accent-rgb: 47, 212, 176; /* channel list for rgba(var(--accent-rgb), a) */
+  --glow: rgba(47, 212, 176, .35); --glow-work: rgba(201, 211, 208, .35); --eye-glow: rgba(47, 212, 176, .9);
+  --good: #3ccf7a; --warn: #e6c84a; --bad: #ff6b6b;
+  --work: #c9d3d0; --blue: #9db4ff;
+  --white: #ffffff; --black: #000000;
+  --shadow: rgba(0, 0, 0, .35);
+  --scrim: #000000a6;
+  --muted-inv: #575d5a; --track-inv: #737975; /* the OTHER body's dim and edge */
+}
+
+:root[data-body='white'], [data-body='white'] {
+  color-scheme: light;
+  --ground: #e8e7e2; --screen: #070a09; --slab: #fbfaf7; --card: #f6f5f0;
+  --edge: #737975; --edge-hi: #4a504d;
+  --ink: #151716; --ink-rgb: 21, 23, 22; --dim: #575d5a;
+  --accent: #00755f; --on-accent: #ffffff; --badge: #00755f; --bezel: #2fd4b0; --accent-rgb: 0, 117, 95; /* the bezel is decor, never text */
+  --glow: transparent; --glow-work: transparent; --eye-glow: transparent;
+  --good: #1a6e3e; --warn: #7a6200; --bad: #b3261e;
+  --work: #3d4441; --blue: #2d4fae;
+  --white: #ffffff; --black: #000000;
+  --shadow: rgba(0, 0, 0, .12);
+  --scrim: #151716a8;
+  --muted-inv: #a3aeaa; --track-inv: #6b7773;
+}
+
+/* Everything below is derived from the palette above. It sits on every body scope so a nested black scope resolves against its own colours. */
+:root, [data-body] {
+  --bg: var(--ground);
+  --fg: var(--ink); --key-fg: var(--ink); --tile-label: var(--ink);
+  --muted: var(--dim); --key-muted: var(--dim);
+  --face: var(--slab); --card-bg: var(--card);
+  --track: color-mix(in srgb, var(--edge) 60%, transparent);
+  --own: var(--accent);
+  --danger: var(--bad);
+  --water: var(--accent);
+  --stage-awake: var(--warn); --stage-rem: var(--blue); --stage-light: var(--work); --stage-deep: var(--accent);
+  --nudge-bg: var(--slab);
+  --done-bg: color-mix(in srgb, var(--accent) 12%, var(--slab));
+
+  /* Look B has no gloss: keys, checks and cards are flat slabs with an edge ring. */
+  --key-bg: var(--slab);
+  --key-shadow: inset 0 0 0 1.5px var(--edge);
+  --key-shadow-down: inset 0 0 0 1.5px var(--edge);
+  --chk-bg: var(--slab);
+  --chk-shadow: inset 0 0 0 1.5px var(--edge);
+  --chk-bg-done: color-mix(in srgb, var(--accent) 12%, var(--slab));
+  --chk-shadow-done: inset 0 0 0 1.5px var(--accent), var(--tick-glow);
+  --go-bg: var(--badge); --go-fg: var(--on-accent);
+  --go-shadow: 0 0 22px var(--glow);
+  --go-shadow-down: 0 0 22px var(--glow);
+  --card-shadow: inset 0 0 0 1.5px var(--edge);
+  --led-glow: 0 0 8px var(--glow);
+  --led-glow-work: 0 0 8px var(--glow-work);
+  --tick-glow: 0 0 8px var(--glow);
+
+  /* The desk face's LCD: always the robot's own screen, the same in both bodies. */
+  --lcd-bg: #070a09; --lcd-fg: #2fd4b0; --lcd-muted: #8fcfc0; --lcd-off: #17302a;
+  --lcd-track: color-mix(in srgb, var(--edge) 60%, transparent);
+  /* Players and alerts: fixed roles that never follow the accent choice. Per-preset blocks below re-declare them so var(--lcd-fg) resolves in nested scopes. */
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #f2f4f3;
+  --teal: var(--bezel); /* the robot's trim colour, visible to every desk sibling */
+
+  /* Read sheet tabs: five hues that stay apart (teal, silver, green, yellow, blue). -bg tints chips and idle tabs, -fg is text on them, -line the focus outline. */
+  --tab-ink: var(--on-accent);
+  --tab-pictures: var(--accent); --tab-people: var(--work); --tab-book: var(--good); --tab-amber: var(--warn); --tab-chapters: var(--blue);
+  --tab-chapters-bg: color-mix(in srgb, var(--blue) 14%, var(--slab)); --tab-chapters-fg: var(--blue); --tab-chapters-line: var(--blue);
+  --tab-people-bg: color-mix(in srgb, var(--work) 14%, var(--slab)); --tab-people-fg: var(--work); --tab-people-line: var(--work);
+  --tab-pictures-bg: color-mix(in srgb, var(--accent) 12%, var(--slab)); --tab-pictures-fg: var(--accent); --tab-pictures-line: var(--accent);
+  --tab-book-bg: color-mix(in srgb, var(--good) 14%, var(--slab)); --tab-book-fg: var(--good); --tab-book-line: var(--good);
+  --tab-amber-bg: color-mix(in srgb, var(--warn) 14%, var(--slab)); --tab-amber-line: var(--warn);
+
+  /* Reading formats */
+  --fmt-paper-bg: var(--tab-amber-bg); --fmt-paper-ink: var(--warn);
+  --fmt-kindle-bg: var(--tab-chapters-bg); --fmt-kindle-ink: var(--blue);
+  --fmt-audio-bg: var(--tab-pictures-bg); --fmt-audio-ink: var(--accent);
+
+  /* The six stat emblems */
+  --stat-strength: var(--accent); --stat-vitality: var(--good); --stat-intelligence: var(--blue);
+  --stat-focus: var(--warn); --stat-spirit: var(--work); --stat-charisma: var(--bad);
+
+  /* Russian page: slab page, ink, one badge key. */
+  --ru-page: var(--slab); --ru-ink: var(--ink); --ru-muted: var(--dim); --ru-accent: var(--warn); --ru-meaning: var(--accent); --ru-edge: var(--track);
+  --ru-key: var(--slab); --ru-key-edge: var(--edge); --ru-pic-rim: var(--ink); --ru-pic-bg: var(--slab);
+  --ru-go: var(--accent); --ru-go-ink: var(--on-accent); --ru-go-edge: var(--edge-hi);
+}
+
+/* The colour presets. data-accent sits on <html> next to data-body; each block gives one preset its tones for one body. The descendant form makes a nested scope (the clock's black panel, the desk) take ITS body's tone,
+   not the page's. Final white-body tones are derived in scripts/contrast.mjs (whiteAccent: OKLCH lightness stepped down to 4.5:1 on both white surfaces) and a test keeps them equal. No data-accent = teal, the base blocks above.
+   The bezel and lcd tokens stay the seed in both bodies: they are the robot's own screen and trim, never text on the page. */
+[data-accent='teal'][data-body='black'], [data-accent='teal'] [data-body='black'] {
+  --accent: #2fd4b0; --on-accent: #04140f; --badge: #2fd4b0; --bezel: #2fd4b0; --accent-rgb: 47, 212, 176;
+  --glow: rgba(47, 212, 176, .35); --eye-glow: rgba(47, 212, 176, .9);
+  --lcd-fg: #2fd4b0; --lcd-muted: #82e5d0; --lcd-off: #0d2822;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #f2f4f3;
+}
+[data-accent='teal'][data-body='white'], [data-accent='teal'] [data-body='white'] {
+  --accent: #00755f; --on-accent: #ffffff; --badge: #00755f; --bezel: #2fd4b0; --accent-rgb: 0, 117, 95;
+  --glow: transparent; --eye-glow: transparent;
+  --lcd-fg: #2fd4b0; --lcd-muted: #82e5d0; --lcd-off: #0d2822;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #f2f4f3;
+}
+[data-accent='blue'][data-body='black'], [data-accent='blue'] [data-body='black'] {
+  --accent: #4da3ff; --on-accent: #04140f; --badge: #4da3ff; --bezel: #4da3ff; --accent-rgb: 77, 163, 255;
+  --glow: rgba(77, 163, 255, .35); --eye-glow: rgba(77, 163, 255, .9);
+  --lcd-fg: #4da3ff; --lcd-muted: #94c8ff; --lcd-off: #12212e;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #e6c84a;
+}
+[data-accent='blue'][data-body='white'], [data-accent='blue'] [data-body='white'] {
+  --accent: #0268bc; --on-accent: #ffffff; --badge: #0268bc; --bezel: #4da3ff; --accent-rgb: 2, 104, 188;
+  --glow: transparent; --eye-glow: transparent;
+  --lcd-fg: #4da3ff; --lcd-muted: #94c8ff; --lcd-off: #12212e;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #e6c84a;
+}
+[data-accent='purple'][data-body='black'], [data-accent='purple'] [data-body='black'] {
+  --accent: #a78bfa; --on-accent: #04140f; --badge: #a78bfa; --bezel: #a78bfa; --accent-rgb: 167, 139, 250;
+  --glow: rgba(167, 139, 250, .35); --eye-glow: rgba(167, 139, 250, .9);
+  --lcd-fg: #a78bfa; --lcd-muted: #cab9fc; --lcd-off: #1f1d2d;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #e6c84a;
+}
+[data-accent='purple'][data-body='white'], [data-accent='purple'] [data-body='white'] {
+  --accent: #7254bd; --on-accent: #ffffff; --badge: #7254bd; --bezel: #a78bfa; --accent-rgb: 114, 84, 189;
+  --glow: transparent; --eye-glow: transparent;
+  --lcd-fg: #a78bfa; --lcd-muted: #cab9fc; --lcd-off: #1f1d2d;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #e6c84a;
+}
+[data-accent='pink'][data-body='black'], [data-accent='pink'] [data-body='black'] {
+  --accent: #ff7ac6; --on-accent: #04140f; --badge: #ff7ac6; --bezel: #ff7ac6; --accent-rgb: 255, 122, 198;
+  --glow: rgba(255, 122, 198, .35); --eye-glow: rgba(255, 122, 198, .9);
+  --lcd-fg: #ff7ac6; --lcd-muted: #ffafdd; --lcd-off: #2c1b25;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #f2f4f3;
+}
+[data-accent='pink'][data-body='white'], [data-accent='pink'] [data-body='white'] {
+  --accent: #b23282; --on-accent: #ffffff; --badge: #b23282; --bezel: #ff7ac6; --accent-rgb: 178, 50, 130;
+  --glow: transparent; --eye-glow: transparent;
+  --lcd-fg: #ff7ac6; --lcd-muted: #ffafdd; --lcd-off: #2c1b25;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #f2f4f3;
+}
+[data-accent='lime'][data-body='black'], [data-accent='lime'] [data-body='black'] {
+  --accent: #b6e43a; --on-accent: #04140f; --badge: #b6e43a; --bezel: #b6e43a; --accent-rgb: 182, 228, 58;
+  --glow: rgba(182, 228, 58, .35); --eye-glow: rgba(182, 228, 58, .9);
+  --lcd-fg: #b6e43a; --lcd-muted: #d3ef89; --lcd-off: #212b10;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #4da3ff;
+}
+[data-accent='lime'][data-body='white'], [data-accent='lime'] [data-body='white'] {
+  --accent: #567001; --on-accent: #ffffff; --badge: #567001; --bezel: #b6e43a; --accent-rgb: 86, 112, 1;
+  --glow: transparent; --eye-glow: transparent;
+  --lcd-fg: #b6e43a; --lcd-muted: #d3ef89; --lcd-off: #212b10;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #4da3ff;
+}
+[data-accent='red'][data-body='black'], [data-accent='red'] [data-body='black'] {
+  --accent: #ff5a5a; --on-accent: #04140f; --badge: #ff5a5a; --bezel: #ff5a5a; --accent-rgb: 255, 90, 90;
+  --glow: rgba(255, 90, 90, .35); --eye-glow: rgba(255, 90, 90, .9);
+  --lcd-fg: #ff5a5a; --lcd-muted: #ff9c9c; --lcd-off: #2c1615;
+  --p1: var(--lcd-fg); --p2: #f2f4f3; --alert: #2fd4b0;
+}
+[data-accent='red'][data-body='white'], [data-accent='red'] [data-body='white'] {
+  --accent: #c51a2a; --on-accent: #ffffff; --badge: #c51a2a; --bezel: #ff5a5a; --accent-rgb: 197, 26, 42;
+  --glow: transparent; --eye-glow: transparent;
+  --lcd-fg: #ff5a5a; --lcd-muted: #ff9c9c; --lcd-off: #2c1615;
+  --p1: var(--lcd-fg); --p2: #f2f4f3; --alert: #2fd4b0;
+}
+[data-accent='yellow'][data-body='black'], [data-accent='yellow'] [data-body='black'] {
+  --accent: #ffd23f; --on-accent: #04140f; --badge: #ffd23f; --bezel: #ffd23f; --accent-rgb: 255, 210, 63;
+  --glow: rgba(255, 210, 63, .35); --eye-glow: rgba(255, 210, 63, .9);
+  --lcd-fg: #ffd23f; --lcd-muted: #ffe48c; --lcd-off: #2c2811;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #4da3ff;
+}
+[data-accent='yellow'][data-body='white'], [data-accent='yellow'] [data-body='white'] {
+  --accent: #7f6501; --on-accent: #ffffff; --badge: #7f6501; --bezel: #ffd23f; --accent-rgb: 127, 101, 1;
+  --glow: transparent; --eye-glow: transparent;
+  --lcd-fg: #ffd23f; --lcd-muted: #ffe48c; --lcd-off: #2c2811;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #4da3ff;
+}
+[data-accent='white'][data-body='black'], [data-accent='white'] [data-body='black'] {
+  --accent: #f2f4f3; --on-accent: #04140f; --badge: #f2f4f3; --bezel: #f2f4f3; --accent-rgb: 242, 244, 243;
+  --glow: rgba(242, 244, 243, .35); --eye-glow: rgba(242, 244, 243, .9);
+  --lcd-fg: #f2f4f3; --lcd-muted: #f7f8f8; --lcd-off: #2a2d2c;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #4da3ff;
+}
+[data-accent='white'][data-body='white'], [data-accent='white'] [data-body='white'] {
+  --accent: #151716; --on-accent: #ffffff; --badge: #151716; --bezel: #f2f4f3; --accent-rgb: 21, 23, 22;
+  --glow: transparent; --eye-glow: transparent;
+  --lcd-fg: #f2f4f3; --lcd-muted: #f7f8f8; --lcd-off: #2a2d2c;
+  --p1: var(--lcd-fg); --p2: #9a5d9c; --alert: #4da3ff;
+}
+
+
+:root {
+  --radius-card: 18px;
+  --radius-key: 12px;
+  --radius-chk: 6px;
+  --radius-pill: 999px;
+  --space: 16px;
+  --gap: 12px;
+  --tap: 44px;
+  --font-head: 'Rubik', 'Figtree', system-ui, sans-serif;
+  --col: 520px;
+  --pad-t: max(12px, env(safe-area-inset-top));
+  --pad-b: max(24px, env(safe-area-inset-bottom));
+  --home-h: calc(100dvh - var(--pad-t) - var(--pad-b));
+  --tile-min: 96px;
+  --bar-key: clamp(64px, calc((100vw - 2 * var(--space) - var(--lily-home) - 2 * var(--gap)) / 2), 76px);
+  --radius-bar: 22px;
+  --radius-nudge: 16px;
+  --bar-inset: var(--space);
+  --lily-home: min(96px, 22dvh); /* a short screen keeps a smaller key and room for the tiles */
+  --lily-page: 64px;
+  --ease: cubic-bezier(.3, .7, .2, 1);
+}

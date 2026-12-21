@@ -139,16 +139,16 @@ export async function doctor(d: DoctorDeps): Promise<Row[]> {
       }), ELEVENLABS_PERMISSION)
     }),
   ]
-  // Azure is optional (pronunciation scores): no row at all until a key is entered.
-  if (env.AZURE_SPEECH_KEY) keys.push(check('Azure key', 'AZURE_SPEECH_KEY', async () => {
+  // Azure is optional (pronunciation scores): a row once language is on or a key is entered.
+  if (env.AZURE_SPEECH_KEY || featureOn('language', env)) keys.push(check('Azure key', 'AZURE_SPEECH_KEY', async () => {
     const region = env.AZURE_SPEECH_REGION || 'uksouth' // the same default as server.ts
     if (!/^[a-z0-9]+$/.test(region)) return failed('Azure key', 'AZURE_SPEECH_REGION', 'the region is missing or not a region name')
     const r = await get(`https://${region}.api.cognitive.microsoft.com/sts/v1.0/issueToken`, { method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': env.AZURE_SPEECH_KEY! }, signal: limit() })
     return r.ok ? { name: 'Azure key', status: 'ok', detail: 'works' } : failed('Azure key', 'AZURE_SPEECH_KEY', `rejected (HTTP ${r.status})`)
   }))
 
-  // Govee is optional (lamps): no row at all until a key is entered. The key is never printed.
-  if (env.GOVEE_API_KEY) keys.push(check('Govee key', 'GOVEE_API_KEY', async () => {
+  // Govee is optional (lamps): a row once lights is on or a key is entered. The key is never printed.
+  if (env.GOVEE_API_KEY || featureOn('lights', env)) keys.push(check('Govee key', 'GOVEE_API_KEY', async () => {
     const r = await get('https://openapi.api.govee.com/router/api/v1/user/devices', { headers: { 'Govee-API-Key': env.GOVEE_API_KEY! }, redirect: 'error', signal: limit() })
     if (r.status === 429 || r.status >= 500) return failed('Govee key', 'GOVEE_API_KEY', `not checked: Govee is busy (HTTP ${r.status}). Try again later`)
     if (!r.ok) return failed('Govee key', 'GOVEE_API_KEY', `rejected (HTTP ${r.status})`)
@@ -178,6 +178,13 @@ export async function doctor(d: DoctorDeps): Promise<Row[]> {
     : { name: 'Phone', status: 'warn', detail: 'no phone in the last 10 minutes', fix: 'Pair your phone (hub pair), then open the app on it.' }
 
   const gaps: Row[] = envGaps(env).map((g) => ({ ...g, status: 'warn' as const }))
-  const rows = [node, extrasRow(env), ...(await Promise.all([hub(), ...keys])).flat(), tokenRow, ...(await net()), ...gaps, phone]
+  // An extra that is on but has none of its keys yet gets a PENDING row, so setup has a row to check (a half-set pair is a gap above).
+  const unset = (name: string, keys: string[], fix: string): Row[] => keys.some((k) => env[k]) || gaps.some((g) => g.name === name) ? [] : [{ name, status: 'pending', detail: 'not entered yet', fix }]
+  const todo: Row[] = [
+    ...unset('Google sign-in', ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GMAIL_ADDRESS'], 'Run: hub config set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GMAIL_ADDRESS'),
+    ...unset('Health link address', ['HC_MCP_URL', 'HC_MCP_TOKEN'], 'Run: hub config set HC_MCP_URL and HC_MCP_TOKEN'),
+    ...unset('Order place', ['UBER_LAT', 'UBER_LNG', 'HOME_LAT', 'HOME_LON'], 'Run: hub config set HOME_LAT and HOME_LON (or UBER_LAT and UBER_LNG for a different order place)'),
+  ]
+  const rows = [node, extrasRow(env), ...(await Promise.all([hub(), ...keys])).flat(), tokenRow, ...(await net()), ...gaps, ...todo, phone]
   return rows.filter((r) => !ROW_FEATURE[r.name] || ROW_FEATURE[r.name]!.some((f) => featureOn(f, env)))
 }

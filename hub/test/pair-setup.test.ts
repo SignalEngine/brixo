@@ -92,10 +92,19 @@ describe('doctor', () => {
     const fails = await check(all, { 'deepgram.com/v1': 403, 'elevenlabs.io/v1': 403 })
     expect([row(fails, 'Deepgram key')?.status, row(fails, 'ElevenLabs key')?.status]).toEqual(['fail', 'fail'])
   })
-  it('old Node and a missing token fail; Azure has a row only when entered', async () => {
+  it('old Node and a missing token fail; Azure and Govee rows show when their extra is on or a key is entered', async () => {
     rmSync(join(dir, 'token'))
     const rows = await doctor({ dataDir: dir, port: 1, env: {}, fetch: answer({}), tailscale: off, node: '22.22.0', exec: claudeOk })
-    expect([row(rows, 'Node')?.status, row(rows, 'Pairing token')?.status, row(rows, 'Azure key')]).toEqual(['fail', 'fail', undefined])
+    expect([row(rows, 'Node')?.status, row(rows, 'Pairing token')?.status, row(rows, 'Azure key')?.status, row(rows, 'Govee key')?.status]).toEqual(['fail', 'fail', 'pending', 'pending'])
+    const none = await doctor({ dataDir: dir, port: 1, env: { HUB_FEATURES: 'none' }, fetch: answer({}), tailscale: off, node: '24.0.0', exec: claudeOk })
+    expect([row(none, 'Azure key'), row(none, 'Govee key')]).toEqual([undefined, undefined])
+    const lights = await doctor({ dataDir: dir, port: 1, env: { HUB_FEATURES: 'lights' }, fetch: answer({}), tailscale: off, node: '24.0.0', exec: claudeOk })
+    expect([row(lights, 'Azure key'), row(lights, 'Govee key')?.status]).toEqual([undefined, 'pending'])
+    const extras = await doctor({ dataDir: dir, port: 1, env: { HUB_FEATURES: 'mail,health,takeaway' }, fetch: answer({}), tailscale: off, node: '24.0.0', exec: claudeOk })
+    expect(['Google sign-in', 'Health link address', 'Order place'].map((n) => row(extras, n)?.status)).toEqual(['pending', 'pending', 'pending'])
+    expect(['Google sign-in', 'Health link address', 'Order place'].map((n) => row(none, n))).toEqual([undefined, undefined, undefined])
+    const set = await doctor({ dataDir: dir, port: 1, env: { HUB_FEATURES: 'health', HC_MCP_URL: 'https://h.example' }, fetch: answer({}), tailscale: off, node: '24.0.0', exec: claudeOk })
+    expect([row(set, 'Health link address'), row(set, 'Health link token')?.status]).toEqual([undefined, 'warn'])
     expect(row(await check({ AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'evil.example/' }), 'Azure key')?.status).toBe('fail')
   })
   it('subscription driver: claude --version decides the AI row; the key is not asked for', async () => {

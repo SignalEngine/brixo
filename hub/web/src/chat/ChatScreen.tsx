@@ -61,8 +61,8 @@ const OPEN_MS = 550, BODY_MS = 450, BODY_DELAY = 80, CLOSE_MS = 300
 const SPRING = 'cubic-bezier(.2,.9,.25,1.15)', EXIT = 'cubic-bezier(.4,0,1,1)'
 const flip = (from: DOMRect, to: DOMRect) => `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`
 
-// `from`: where the bar face was when he tapped it; the header face springs out of it. `faceBack`: where the bar face is now (null: it is gone).
-export function ChatScreen(p: { onClose: () => void; onTalk: () => void; talking: boolean; onOpenPage?: (page: BubblePage) => void; from?: DOMRect; faceBack?: () => DOMRect | null }) {
+// `from`: where the bar face was when he tapped it; the header face springs out of it. `faceBack`: where the bar face is now (null: it is gone). `onUndock`: only on the docked face; the app asks for the PIN, and this chat stays if he cancels.
+export function ChatScreen(p: { onClose: () => void; onTalk: () => void; talking: boolean; onOpenPage?: (page: BubblePage) => void; onUndock?: () => void; from?: DOMRect; faceBack?: () => DOMRect | null }) {
   const rootEl = useRef<HTMLDivElement>(null)
   const faceEl = useRef<HTMLDivElement>(null)
   const bodyEl = useRef<HTMLDivElement>(null)
@@ -422,7 +422,7 @@ export function ChatScreen(p: { onClose: () => void; onTalk: () => void; talking
   return (
     <div class="chat" ref={rootEl} role="dialog" aria-label={`Chat with ${botName()}`}>
       <div class="chat-col">
-        <div class={`chat-head${wv.show ? ' busy' : ''}`}><h2><span class={holdActive ? 'chat-face big' : 'chat-face'} ref={faceEl}><BrixoFace size="talk" onTalk={talk} listening={listening} cheer={cheer} /></span>{botName()}{wv.show && <span class="led blink" aria-hidden="true" />}</h2><button type="button" class="textbtn" onClick={close}>Close</button>
+        <div class={`chat-head${wv.show ? ' busy' : ''}`}><h2><span class={holdActive ? 'chat-face big' : 'chat-face'} ref={faceEl}><BrixoFace size="talk" onTalk={talk} listening={listening} cheer={cheer} /></span>{botName()}{wv.show && <span class="led blink" aria-hidden="true" />}</h2><span class="chat-head-keys">{p.onUndock && <button type="button" class="textbtn" onClick={p.onUndock}>Undock</button>}<button type="button" class="textbtn" onClick={close}>Close</button></span>
           {holdView && <div class="chat-live" role="status" onClick={() => setHoldView(null)}>
             {holdView.you && <p class="chat-live-you">{holdView.you}</p>}
             <p>{holdView.ask ? holdView.ask.text : holdView.lily || '…'}</p>

@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import QRCode from 'qrcode'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { doctor, exitCode, type Row } from '../src/doctor.js'
+import { orderPlace } from '../src/home.js'
 import { createSetupApp, pairLink } from '../src/setupPage.js'
 import { applyServe, tailscale, type Run } from '../src/tailscaleState.js'
 
@@ -101,7 +102,11 @@ describe('doctor', () => {
     const lights = await doctor({ dataDir: dir, port: 1, env: { HUB_FEATURES: 'lights' }, fetch: answer({}), tailscale: off, node: '24.0.0', exec: claudeOk })
     expect([row(lights, 'Azure key'), row(lights, 'Govee key')?.status]).toEqual([undefined, 'pending'])
     const extras = await doctor({ dataDir: dir, port: 1, env: { HUB_FEATURES: 'mail,health,takeaway' }, fetch: answer({}), tailscale: off, node: '24.0.0', exec: claudeOk })
-    expect(['Google sign-in', 'Health link address', 'Order place'].map((n) => row(extras, n)?.status)).toEqual(['pending', 'pending', 'pending'])
+    // the order row follows orderPlace(): pending only where there is no built-in place
+    const noPlace = orderPlace({}) ? undefined : 'pending'
+    expect(['Google sign-in', 'Health link address', 'Order place'].map((n) => row(extras, n)?.status)).toEqual(['pending', 'pending', noPlace])
+    const part = await doctor({ dataDir: dir, port: 1, env: { HUB_FEATURES: 'mail,takeaway', GMAIL_ADDRESS: 'a@example.com', HOME_LAT: ' ' }, fetch: answer({}), tailscale: off, node: '24.0.0', exec: claudeOk })
+    expect(['Google sign-in', 'Order place'].map((n) => row(part, n)?.status)).toEqual(['pending', noPlace])
     expect(['Google sign-in', 'Health link address', 'Order place'].map((n) => row(none, n))).toEqual([undefined, undefined, undefined])
     const set = await doctor({ dataDir: dir, port: 1, env: { HUB_FEATURES: 'health', HC_MCP_URL: 'https://h.example' }, fetch: answer({}), tailscale: off, node: '24.0.0', exec: claudeOk })
     expect([row(set, 'Health link address'), row(set, 'Health link token')?.status]).toEqual([undefined, 'warn'])

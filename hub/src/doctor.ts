@@ -7,6 +7,7 @@ import { TALK_MODEL } from './conversation.js'
 import { MIN_NODE } from './project.js'
 import { appUrlGap, run, tailscale, type Run, type Tailscale } from './tailscaleState.js'
 import { envGaps } from './envGaps.js'
+import { orderPlace } from './home.js'
 import { featureOn, featuresOn, type Feature } from './features.js'
 
 export type Row = { name: string; status: 'ok' | 'warn' | 'fail' | 'pending'; detail: string; fix?: string }
@@ -181,9 +182,9 @@ export async function doctor(d: DoctorDeps): Promise<Row[]> {
   // An extra that is on but has none of its keys yet gets a PENDING row, so setup has a row to check (a half-set pair is a gap above).
   const unset = (name: string, keys: string[], fix: string): Row[] => keys.some((k) => env[k]) || gaps.some((g) => g.name === name) ? [] : [{ name, status: 'pending', detail: 'not entered yet', fix }]
   const todo: Row[] = [
-    ...unset('Google sign-in', ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GMAIL_ADDRESS'], 'Run: hub config set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GMAIL_ADDRESS'),
+    ...unset('Google sign-in', ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], 'Run: hub config set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GMAIL_ADDRESS'),
     ...unset('Health link address', ['HC_MCP_URL', 'HC_MCP_TOKEN'], 'Run: hub config set HC_MCP_URL and HC_MCP_TOKEN'),
-    ...unset('Order place', ['UBER_LAT', 'UBER_LNG', 'HOME_LAT', 'HOME_LON'], 'Run: hub config set HOME_LAT and HOME_LON (or UBER_LAT and UBER_LNG for a different order place)'),
+    ...(orderPlace(env) || gaps.some((g) => g.name === 'Home place') ? [] : unset('Order place', [], 'Run: hub config set HOME_LAT and HOME_LON (or UBER_LAT and UBER_LNG for a different order place)')),
   ]
   const rows = [node, extrasRow(env), ...(await Promise.all([hub(), ...keys])).flat(), tokenRow, ...(await net()), ...gaps, ...todo, phone]
   return rows.filter((r) => !ROW_FEATURE[r.name] || ROW_FEATURE[r.name]!.some((f) => featureOn(f, env)))

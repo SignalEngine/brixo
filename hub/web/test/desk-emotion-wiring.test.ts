@@ -314,9 +314,10 @@ describe('taps (Robin 2026-11-30): 1 = a poke, 2 = sleep, 3 = the menu', () => {
     taps(3)
     expect(app().toMenu).toHaveBeenCalledTimes(1); expect(app().toggleMute).not.toHaveBeenCalled(); expect(played()).toEqual([])
   })
-  it('three taps with the camera off (canMenu false): nothing', () => {
-    mount(); tick(); Object.assign(app(), { toMenu: vi.fn(), canMenu: vi.fn(() => false) })
+  it('three taps when the phone cannot open the menu (canMenu false): undock', () => {
+    mount(); tick(); Object.assign(app(), { toMenu: vi.fn(), canMenu: vi.fn(() => false), dock: vi.fn() })
     taps(3)
+    expect(app().dock).toHaveBeenCalledTimes(1); expect(app().dock).toHaveBeenCalledWith(false)
     expect(app().toMenu).not.toHaveBeenCalled(); expect(app().toggleMute).not.toHaveBeenCalled()
   })
 })
@@ -510,6 +511,13 @@ describe('a swipe up from the bottom quarter opens the typing box (path C 3d)', 
     expect(chat()).toBeDefined()
     fire('desk-back')
     expect(chat()).toBeUndefined()
+  })
+  it('the chat has Undock on an app that can dock, and none on one that cannot', () => {
+    mount(); tick(); drag(700, 500)
+    expect(chat()!.props.onUndock).toBeUndefined()
+    const dock = vi.fn(); (window as any).HubDesk.dock = dock
+    chat()!.props.onUndock()
+    expect(dock).toHaveBeenCalledWith(false)
   })
   it('the chat Talk key closes it and starts the bridge talk', () => {
     mount(); tick(); drag(700, 500)

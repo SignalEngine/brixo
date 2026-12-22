@@ -84,7 +84,7 @@ const PARTY_MS = 2500 // "Time's up" waits this long from the timer's end, while
 const SWIPE_VMIN = 12, SWIPE_MS = 600 // a swipe: down to up, at least this far, within this time
 const SWIPE_RUN_MS = 5000, SWIPE_RUN = 3 // this many swipes inside this time and he has had enough
 const COOL_MS = 10_000 // after the angry chain: swipes do nothing
-export const TAP_GAP_MS = 350 // taps closer than this are one group: 1 = he reacts, 2 = sleep (mute), 3 = the menu
+export const TAP_GAP_MS = 350 // taps closer than this are one group: 1 = he reacts, 2 = sleep (mute), 3 = the menu, or undock when the phone has no menu
 const POKES: EmoId[] = ['giggle', 'surprised', 'eyeroll', 'tickled'] // a single tap: one of these, never the same twice running
 const POKE_RUN_MS = 10_000, POKE_RUN = 4 // this many single taps inside this time and he has had enough
 const SNAP_AT = 4100 // the wake-up story: the eyes snap back to him
@@ -913,7 +913,7 @@ export function DeskScreen() {
   }, [])
 
   // A tap shows on the face at once (CSS: a 120 ms squint, or an opacity dip under reduced motion), before the app answers.
-  // Taps are counted in groups (TAP_GAP_MS apart at most): 1 = he reacts, 2 = sleep (the app's mute: dim screen, camera off), 3 or more = the menu.
+  // Taps are counted in groups (TAP_GAP_MS apart at most): 1 = he reacts, 2 = sleep (the app's mute: dim screen, camera off), 3 or more = the menu (undock when the phone cannot open it).
   // Asleep (muted), any tap wakes him at once. The keyboard (detail 0) toggles mute at once, as the button's label says.
   const toggleMute = () => {
     if (window.HubDesk) return window.HubDesk.toggleMute() // the app owns mute and sends the new state back
@@ -934,7 +934,8 @@ export function DeskScreen() {
       const n = g.n; g.n = 0
       if (n === 1) poke.current()
       else if (n === 2) toggleMute()
-      else if (window.HubDesk?.toMenu && canOpenMenu()) window.HubDesk.toMenu() // no camera or an old app: three taps do nothing
+      else if (window.HubDesk?.toMenu && canOpenMenu()) window.HubDesk.toMenu()
+      else window.HubDesk?.dock?.(false) // no menu (the app without camera models, or the camera is off): undock, which asks for the phone's PIN
     }, TAP_GAP_MS)
   }
 
@@ -1180,7 +1181,7 @@ export function DeskScreen() {
     {/* start pumps 1 and 2: on the waiting face, awake or asleep (the night face does not wake for them) */}
     {dots !== 0 && (face === 'idle' || face === 'sleepy') && !cardOpen ? <StartDots n={dots} /> : null}
     {fistsHint && (face === 'idle' || face === 'sleepy') && !cardOpen ? <span class="desk-game-start desk-menu-hint" role="status">{fistsHint}</span> : null}
-    {chatOpen ? <ChatScreen onClose={() => closeChat.current()} onTalk={() => { if (!bare) return; closeChat.current(); window.HubDesk?.talk?.() }} talking={state.app === 'listening' || state.app === 'speaking'} /> : null}
+    {chatOpen ? <ChatScreen onClose={() => closeChat.current()} onUndock={window.HubDesk?.dock ? () => window.HubDesk!.dock!(false) : undefined} onTalk={() => { if (!bare) return; closeChat.current(); window.HubDesk?.talk?.() }} talking={state.app === 'listening' || state.app === 'speaking'} /> : null}
     {/* Always there with an app that can stop, so it fades both ways. After CookPanel: desk.css places it by what comes before it. */}
     {window.HubDesk?.stopTalk ? <button type="button" class="desk-stoplisten" aria-label="Stop talking" data-on={stopOn ? '' : undefined} inert={!stopOn} onClick={stopTalk}>Stop</button> : null}
     </>

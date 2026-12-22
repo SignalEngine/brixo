@@ -620,6 +620,7 @@ body:has(.scrim) .dock { visibility: hidden; }
 .chat-col { width: 100%; max-width: var(--col); display: flex; flex-direction: column; min-height: 0; gap: 8px; }
 .chat-head { position: relative; display: flex; align-items: center; justify-content: space-between; flex: none; }
 .chat-head h2 { margin: 0; font-size: 1.2rem; font-weight: 800; }
+.chat-head-keys { display: flex; flex: none; gap: 8px; }
 .chat-logwrap { position: relative; flex: 1 1 0; min-height: 0; display: flex; }
 .chat-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 6px; padding: 10px 4px; }
 .chat-older { justify-self: center; }

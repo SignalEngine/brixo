@@ -33,9 +33,9 @@ const nodes = (tree: unknown): VNode<any>[] => {
   return [v, ...nodes(v.props.children)]
 }
 
-function renderChat() {
+function renderChat(onUndock?: () => void) {
   runtime.index = 0
-  return nodes(ChatScreen({ onClose: () => {}, onTalk: () => {}, talking: false }))
+  return nodes(ChatScreen({ onClose: () => {}, onTalk: () => {}, talking: false, onUndock }))
 }
 
 function holdKey() {
@@ -66,6 +66,13 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('chat voice and camera', () => {
+  it('shows Undock before Close only when it is given', () => {
+    const keys = (n: ReturnType<typeof renderChat>) => n.filter((v) => v.props.class === 'textbtn').map((v) => v.props.children)
+    const undock = vi.fn(), on = renderChat(undock)
+    expect(keys(on)).toEqual(['Undock', 'Close'])
+    on.find((v) => v.props.children === 'Undock')!.props.onClick(); expect(undock).toHaveBeenCalledTimes(1)
+    expect(keys(renderChat())).toEqual(['Close'])
+  })
   it('renders the two voice keys and gives Camera the Attach handler', () => {
     const tree = renderChat()
     const hold = tree.find((v) => v.type === HoldTalk)

@@ -35,7 +35,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-// "Teach Brixo" (long-press the Hub Desk icon): the owner or someone else picks who is speaking, says the wake word (TeachPlan.WORD) 40 times, reads aloud for 60 s,
+// "Teach Brixo" (Life Hub settings, or long-press the Hub Desk icon): the owner or someone else picks who is speaking, says the wake word (TeachPlan.WORD) 40 times, reads aloud for 60 s,
 // says "hey Brixo" 10 times, says the name and a question in one breath 10 times, then reads out 20 short commands.
 // Every clip is recorded through the wake word's own microphone call (openWakeMic, phone in normal mode, no gain) and sent to Hub at once
 // (one folder per run in Hub's data), where another session retrains the wake model on their voices. Nothing is kept on the phone.
@@ -98,10 +98,10 @@ class TeachActivity : ComponentActivity() {
         running = false
         screen {
             add(text("Teach ${TeachPlan.WORD}", 26f))
+            if (status != null) add(text(status, 18f).apply { setTextColor(0xFFFFC857.toInt()) })
             add(text(INTRO, 18f))
             add(button("Me", 24f) { start("me") }.apply { minHeight = dp(72) })
             add(button("Someone else", 24f) { start("other") }.apply { minHeight = dp(72) })
-            add(text(status ?: "", 18f))
             add(stamp())
         }
         armIdleOut()
@@ -175,8 +175,7 @@ class TeachActivity : ComponentActivity() {
         screen {
             add(text("Done: $total clips sent", 30f))
             add(text(if (Mode.docked) "Brixo is listening again." else "Done. Brixo listens again when you dock him.", 20f))
-            add(text("He learns your voice in a later update. You'll get it on Telegram.", 18f))
-            add(text("This is for his name only. 'Jarvis, stop' is a separate fix.", 18f))
+            add(text("Your Hub keeps these recordings. They do not change the wake word in this app.", 18f))
             add(button("Back to Brixo", 20f) { startActivity(Intent(this@TeachActivity, MainActivity::class.java)); finish() })
             add(stamp())
         }
@@ -193,7 +192,10 @@ class TeachActivity : ComponentActivity() {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1); return
         }
         val service = Desk.service
-        if (service == null) { WakeService.start(this); return idle("Brixo was not listening. He is starting now. Tap your name again.") }
+        if (service == null) {
+            screen { add(text("Starting Brixo…", 22f)); add(stamp()) }
+            return WakeService.startThen(this) { up -> if (up) start(speaker) else idle("Brixo did not start listening. Open Brixo once, then come back and tap your name.") }
+        }
         if (service.timerRunning) return idle("A timer is running and its alarm would be recorded. Wait for it to end, then tap your name.")
         main.removeCallbacks(idleOut)
         running = true; cancelled.set(false); sent = 0

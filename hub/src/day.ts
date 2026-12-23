@@ -202,3 +202,6 @@ export function weekMinutes(db: DatabaseSync, nowIso: string): { client: number;
   }
   return out
 }
+
+// Brixo's day ends at 04:00: every pop-up rule counts by it.
+export const brixoDay = (iso: string): string => localDay(new Date(Date.parse(iso) - 4 * 3_600_000).toISOString())

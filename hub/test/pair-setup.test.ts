@@ -81,7 +81,7 @@ describe('doctor', () => {
   })
   it('a rejected key fails and shows its config set line', async () => {
     const rows = await check(all, { 'deepgram.com/v1/projects': 401 })
-    expect(row(rows, 'Deepgram key')).toMatchObject({ status: 'fail', fix: "add DEEPGRAM_API_KEY=... to the Hub's .env" })
+    expect(row(rows, 'Deepgram key')).toMatchObject({ status: 'fail', fix: 'Run: hub config set DEEPGRAM_API_KEY <value>' })
     expect(row(rows, 'Anthropic key')?.status).toBe('ok')
     expect(exitCode(rows)).toBe(1)
   })
@@ -117,7 +117,7 @@ describe('doctor', () => {
     expect(row(ok, 'Claude')).toMatchObject({ status: 'ok' })
     expect(row(ok, 'Anthropic key')).toBeUndefined()
     const bad = await check({}, {}, async () => ({ ok: false, missing: true, stdout: '' }))
-    expect(row(bad, 'Claude')).toMatchObject({ status: 'fail', fix: 'Install Claude Code: curl -fsSL https://claude.ai/install.sh | bash, then log in: claude' })
+    expect(row(bad, 'Claude')).toMatchObject({ status: 'fail', fix: 'Run: curl -fsSL https://claude.ai/install.sh | bash; claude' })
     expect(exitCode(bad)).toBe(1)
   })
   it('api_key driver: both a Claude row and an Anthropic key row; no login hint', async () => {
@@ -125,7 +125,7 @@ describe('doctor', () => {
     expect(row(rows, 'Claude')).toMatchObject({ status: 'ok' })
     expect(row(rows, 'Anthropic key')).toMatchObject({ status: 'ok' })
     const bad = await check({ HUB_AI_DRIVER: 'api_key', ANTHROPIC_API_KEY: 'k' }, {}, async () => ({ ok: false, missing: true, stdout: '' }))
-    expect(row(bad, 'Claude')).toMatchObject({ status: 'fail', fix: 'Install Claude Code: curl -fsSL https://claude.ai/install.sh | bash' })
+    expect(row(bad, 'Claude')).toMatchObject({ status: 'fail', fix: 'Run: curl -fsSL https://claude.ai/install.sh | bash' })
     expect(row(bad, 'Anthropic key')).toMatchObject({ status: 'ok' })
   })
   it('F2: the Hub row asks for the page with no token and wants HTML', async () => {
@@ -189,7 +189,7 @@ describe('/setup', () => {
   const svg = (text: string) => QRCode.toString(text, { type: 'svg', width: 260 })
   it('draws the pairing QR in box 2 and no download QR before publish', async () => {
     const html = await (await get(createSetupApp({ token, rows, tailscale: async () => ({ state: 'ok', url: `https://${NAME}` }), env: { APP_URL: 'https://x.example/' } }))).text()
-    expect(html.split('<h2>2. Pair (scan inside Brixo)</h2>')[1]).toContain(await svg(pairLink(`https://${NAME}`, token)))
+    expect(html.split('<h2>2. Connect the app</h2>')[1]).toContain(await svg(pairLink(`https://${NAME}`, token)))
     expect(html.match(/<svg/g)).toHaveLength(1)
   })
   it('draws the download QR in box 1 once the repo is published', async () => {
@@ -198,7 +198,7 @@ describe('/setup', () => {
     vi.doMock('../src/project.js', () => ({ BRIXO_REPO_URL: url, published: () => true, MIN_NODE: 24 }))
     const fresh = await import('../src/setupPage.js')
     const html = await (await get(fresh.createSetupApp({ token, rows, tailscale: off, env: { APP_URL: 'https://x.example/' } }))).text()
-    expect(html.split('<h2>2. Pair')[0]).toContain(await svg(`${url}/releases`))
+    expect(html.split('<h2>2. Connect')[0]).toContain(await svg(`${url}/releases`))
     expect(html.match(/<svg/g)).toHaveLength(1)
     vi.doUnmock('../src/project.js')
   })

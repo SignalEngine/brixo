@@ -24,7 +24,8 @@ import { backfillNotes } from './brain.js'
 import { createHealthIngest } from './health.js'
 import { loadToken } from './auth.js'
 import { createAccess, createPairing, dataDirFor, startSetup } from './pairing.js'
-import { doctor } from './doctor.js'
+import { doctor, phoneRow } from './doctor.js'
+import { writeRunning } from './running.js'
 import { Hono } from 'hono'
 import { createPcIngest } from './pc.js'
 import { FIRST_PULL_DAYS, PULL_DAYS, pullHealth } from './steps.js'
@@ -75,6 +76,7 @@ import { createVoices } from './voices.js'
 import { createAnnounce, createSay } from './announce.js'
 import { ruNudgeTick } from './russianNudge.js'
 import { chatUrl, createAppAlert, createNtfy, namedAlert } from './ntfy.js'
+import { createDeskFirst, deskFirstTick } from './deskFirst.js'
 import { createTts, DEFAULT_DAILY_CHARS, VOICE_SAMPLE } from './tts.js'
 import { deepgramWords, transcribe } from './voice.js'
 import type { IncomingMessage } from 'node:http'
@@ -109,7 +111,8 @@ try { telegramConfig = parseTelegramConfig(process.env) } catch (e) { console.er
 const dbPath = process.env.HUB_DB || 'data/hub.db' // an empty HUB_DB= counts as unset
 mkdirSync(dirname(dbPath), { recursive: true, mode: 0o700 }) // a new data folder is private from the start; an existing one is not changed
 const db = openDb(dbPath)
-seedBundledDeck(db, join(HUB_DIR, 'russian/deck.tsv')) // a new database gets the bundled Russian cards before the Hub listens
+if (on('language')) seedBundledDeck(db, join(HUB_DIR, 'russian/deck.tsv')) // a new database gets the bundled Russian cards before the Hub listens
+const voiceKey = !!process.env.ELEVENLABS_API_KEY // no voice key: nothing is recorded
 const store = createStore(db)
 setOwner(() => ownerSetting(db))
 backfillNotes(db)
@@ -150,8 +153,12 @@ const tts = createTts({
   key: process.env.ELEVENLABS_API_KEY, voiceId, model: process.env.ELEVENLABS_MODEL ?? 'eleven_v4_turbo',
   dailyChars: Number(process.env.VOICE_DAILY_CHARS ?? DEFAULT_DAILY_CHARS), db, onSay: lastSaid.said,
 })
-const ntfy = createNtfy({ topic: process.env.NTFY_TOPIC, url: process.env.NTFY_URL, token: process.env.NTFY_TOKEN })
-const announce = createAnnounce({ ai, tts, ntfy, click: chatUrl(APP_URL), voiceOn: () => !!process.env.NTFY_TOPIC && store.getSetting('voice', 'on') === 'on' }) // no topic = nowhere to play it, so spend no voice quota
+const phone = createNtfy({ topic: process.env.NTFY_TOPIC, url: process.env.NTFY_URL, token: process.env.NTFY_TOKEN })
+// Every sender goes through here: at the desk a text alert shows on Brixo's face first (src/deskFirst.ts).
+const ntfy = createDeskFirst({ store, ntfy: phone, bubblesOn: () => store.getSetting('bubbles', 'on') !== 'off' })
+const announceWith = (to: typeof phone) => createAnnounce({ ai, tts, ntfy: to, click: chatUrl(APP_URL), voiceOn: () => !!process.env.NTFY_TOPIC && store.getSetting('voice', 'on') === 'on' }) // no topic = nowhere to play it, so spend no voice quota
+const announce = announceWith(ntfy)
+const ringAnnounce = announceWith(phone) // the end of a block or break rings at the desk too: a note on the face is silent
 // shortcut: no Settings switch (Robin turned Telegram off for good on 2026-10-31); add one if he ever wants it back.
 const telegramOut = () => store.getSetting('telegram_out', 'off') === 'on'
 // Pictures: codex on his ChatGPT plan, the OpenAI API as fallback. Done notices go into the chat (with the picture), the phone alert and, when Telegram is on, Telegram.
@@ -180,6 +187,7 @@ const stackCallers: StackCallers | undefined = process.env.HUB_OWNER_LOGIN ? { l
 const tell = (text: string, o?: SayExtra) => (o ? bot.deliver(text, o) : bot.sendMessage(text))
 // Everything she sends on her own: into the chat via bot.push, and (alerted) a text-only phone notification that opens it. Callers that already announce use plain bot.push.
 const chatAlert = createAppAlert(ntfy, APP_URL)
+const ringAlert = createAppAlert(phone, APP_URL) // a reminder he set for a time always rings: a note on the face is silent
 // ntfy.sh is a third party: messages carrying mail, health, tasks or reflections only say what arrived. Reminders keep their words: that is their point.
 // Her line goes after what code wrote. It stays out of the mail digest and the weekly review: the first is all untrusted, the second she wrote already. The call has no tools, and a push is never history for `understand`, so a stray title in an evening note can only make an odd line.
 const lily = (text: string) => ai.line(text, londonNow(new Date().toISOString()))
@@ -239,6 +247,8 @@ const root = new Hono()
 root.route('/', createPairing({ db, token: pairToken }))
 root.route('/', app)
 const server = serve({ fetch: root.fetch, port: Number(process.env.HUB_PORT ?? 8790), hostname: '127.0.0.1' })
+// What this process started with, for doctor's "Restart needed" row. Written once the port is ours, so a second copy cannot overwrite it.
+server.once('listening', () => { try { writeRunning(dataDirFor(process.env), join(HUB_DIR, '.env')) } catch (e) { console.log('running.json not written:', (e as Error).message) } })
 // The `hub` command's private socket (no HUB_OWNER_LOGIN, not Windows). A failure is one log line; the Hub carries on.
 if (!process.env.HUB_OWNER_LOGIN) void startOwnerSocket({ dataDir: dataDirFor(process.env), fetch: (req, env) => root.fetch(req, env) }).catch((e) => console.log('hub command socket off:', (e as Error).message))
 // Both sockets: owner only, the same rule as every /api route.
@@ -246,7 +256,7 @@ const socketAllowed = (req: IncomingMessage) => access.socket(req.headers, peerU
 // No APP_URL: say so once (never look it up here; `hub serve` saves it). Nothing is written and the Hub still starts.
 if (!process.env.APP_URL) console.warn(NO_ADDRESS)
 for (const g of envGaps(process.env)) console.warn(`${g.detail}. ${g.fix}`)
-startSetup({ env: process.env, token: pairToken, rows: () => doctor({ dataDir: dataDirFor(process.env), dbFile: dbPath, port: hubPort }) }) // off unless HUB_SETUP=1
+startSetup({ env: process.env, token: pairToken, rows: () => doctor({ dataDir: dataDirFor(process.env), dbFile: dbPath, port: hubPort, envFile: join(HUB_DIR, '.env') }), phone: () => phoneRow({ dataDir: dataDirFor(process.env), dbFile: dbPath }) }) // off unless HUB_SETUP=1
 attachVoiceRelay(server, process.env, { allowed: socketAllowed })
 laptop.attach(server)
 // Talk speed (docs/superpowers/specs/2026-11-15-lily-speed-design.md). `prepare` and `wake` go to attachTalk below: prepare runs before the talk model on every talk turn, wake once per session open.
@@ -262,14 +272,20 @@ let lampNames: string[] = [], roomNames: string[] = []
 let heaterNames: string[] = []
 // One recording at a time: ElevenLabs refuses a few streams at once (429). record() skips saved lines, so a line that failed is tried again on the next refresh.
 let recording: Promise<unknown> = Promise.resolve()
-const saveClips = (lines: () => string[]) => (recording = recording.then(() => clips.record(rawVoice, lines())).catch(() => {}))
+const saveClips = (lines: () => string[]) => (voiceKey ? (recording = recording.then(() => clips.record(rawVoice, lines())).catch(() => {})) : recording)
+if (!voiceKey) console.log('Voice clips: waiting for ELEVENLABS_API_KEY')
+/** Says so only when something was recorded or every line is there. */
+const saveAndSay = (lines: string[], said: string) => {
+  const had = lines.filter(clips.has).length
+  void saveClips(() => lines).then(() => { const has = lines.filter(clips.has).length; if (has > had || has === lines.length) console.log(said) })
+}
 const ruAudio = createRuAudio({
   db, clips: ruClips, voice: ruVoice,
   reserve: (s) => tts.reserve(s, new Date().toISOString()), release: (s) => tts.release(s, new Date().toISOString()),
   serial: (job) => { recording = recording.then(job).catch(() => {}) },
-  gate: () => store.getSetting('ru_voice_gate', '') === 'pass',
+  gate: () => voiceKey && store.getSetting('ru_voice_gate', '') === 'pass',
 })
-if (on('language')) {
+if (on('language')) { // the stories need no voice key; ruAudio's own gate holds the recordings back without one
   setTimeout(() => void ruAudio.topUp(), 5000)
   setTimeout(() => void ruStories.topUp(), 15_000)
   setInterval(() => void ruStories.topUp(), 60 * 60_000) // cards met through the bot or Jarvis get their story within the hour
@@ -302,9 +318,9 @@ const wake = () => {
 }
 void refreshTalkNames()
 // Saved confirm and opener lines, recorded once per voice in the background. ElevenLabs spend: about 25 short lines, only for lines not saved yet.
-void saveClips(() => SAVED_LINES).then(() => console.log('clips recorded'))
+saveAndSay(SAVED_LINES, 'clips recorded')
 // Jarvis's rock paper scissors lines, in his talk voice: 26 short lines, recorded once per voice, only the ones not saved yet.
-void saveClips(() => GAME_LINE_TEXTS).then(() => console.log('game lines recorded'))
+saveAndSay(GAME_LINE_TEXTS, 'game lines recorded')
 
 const voiceMoodNow = (): VoiceMood => { const v = store.getSetting('brixo_mood', 'normal'); return VOICE_MOODS.find((m) => m === v) ?? 'normal' }
 const moodPromptNow = (mood = voiceMoodNow()): string => {
@@ -440,6 +456,7 @@ function meetingTick(now: string): void {
 // One tick at a time: a slow Telegram send must not let the next tick resend the same break.
 let ticking = false
 setInterval(() => {
+  deskFirstTick(store, new Date().toISOString(), phone).catch((e) => console.error('desk note tick failed', e instanceof Error ? e.message : 'error')) // own guard: a slow chain never delays a note
   if (ticking) return
   ticking = true
   const now = new Date().toISOString()
@@ -468,9 +485,9 @@ setInterval(() => {
   try { gameSync(db, now) } catch (e) { console.error('game sync error', e instanceof Error ? e.message : 'error') } // passive game points; never holds up a break
   drawNextMemory(db, store, engines, notifyPicture, now).catch((e) => console.error('memory draw error', e instanceof Error ? e.message : 'error')) // detached; one picture at a time
   // Breaks and reminders run independently: a failed break send must not hold up a due reminder.
-  tick(db, now, breakNotifier(db, now, (text, keys, alert) => bot.push(text, keys, alert, lily), announce))
+  tick(db, now, breakNotifier(db, now, (text, keys, alert) => bot.push(text, keys, alert, lily), ringAnnounce))
     .catch((e) => console.error('tick error', e))
-    .then(() => fireDue(db, now, async (text, o) => void (await bot.push(text, undefined, chatAlert, o?.water ? undefined : lily)), (t) => store.addTask({ ...t, estMinutes: null, firstStep: null }), () => behindOnWater(waterToday(store, now))))
+    .then(() => fireDue(db, now, async (text, o) => void (await bot.push(text, undefined, o?.water ? chatAlert : ringAlert, o?.water ? undefined : lily)), (t) => store.addTask({ ...t, estMinutes: null, firstStep: null }), () => behindOnWater(waterToday(store, now))))
     .catch((e) => console.error('reminder error', e))
     .then(() => waterNudgeTick(store, now, (text) => pushNamed('Water', text)))
     .catch((e) => console.error('water nudge error', e))

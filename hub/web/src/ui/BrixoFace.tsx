@@ -14,7 +14,7 @@ const QUERY = '(prefers-reduced-motion: reduce)'
 export const reactToTask = () => window.dispatchEvent(new CustomEvent('brixo:react', { detail: { mood: 'grin' } }))
 
 // `listening`: eyes widen and stop blinking while he is being typed to. `cheer`: a counter; each change makes this face grin (the chat header's own face, not the bar's).
-export function BrixoFace(p: { size: FaceSize; onTalk?: (ev?: MouseEvent) => void; isNew?: boolean; listening?: boolean; cheer?: number; btn?: Ref<HTMLButtonElement> }) {
+export function BrixoFace(p: { size: FaceSize; onTalk?: (ev?: MouseEvent) => void; isNew?: boolean; listening?: boolean; cheer?: number; btn?: Ref<HTMLButtonElement>; decor?: boolean }) {
   const [still, setStill] = useState(() => matchMedia(QUERY).matches)
   const [mood, setMood] = useState<FaceMood>('idle')
   useEffect(() => {
@@ -43,12 +43,17 @@ export function BrixoFace(p: { size: FaceSize; onTalk?: (ev?: MouseEvent) => voi
   }, [p.cheer])
   const shown: FaceMood = mood === 'grin' ? 'grin' : p.listening ? 'listen' : mood
   const label = p.isNew ? `Talk to ${botName()}, new messages` : `Talk to ${botName()}`
+  const cls = `brixo brixo-${p.size} is-${shown}${still ? ' still' : ''}`
+  const screen = (
+    <span class="bx-screen" aria-hidden="true">
+      <span class="bx-eyes"><i class="bx-eye" /><i class="bx-eye" /></span>
+      <i class="bx-mouth" />
+    </span>
+  )
+  if (p.decor) return <span class={cls} aria-hidden="true">{screen}</span> // a picture of him, not the talk key
   return (
-    <button class={`brixo brixo-${p.size} is-${shown}${still ? ' still' : ''}`} type="button" aria-label={label} onClick={p.onTalk} ref={p.btn}>
-      <span class="bx-screen" aria-hidden="true">
-        <span class="bx-eyes"><i class="bx-eye" /><i class="bx-eye" /></span>
-        <i class="bx-mouth" />
-      </span>
+    <button class={cls} type="button" aria-label={label} onClick={p.onTalk} ref={p.btn}>
+      {screen}
       {p.isNew && <span class="led brixo-led" aria-hidden="true" />}
     </button>
   )

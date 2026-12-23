@@ -119,7 +119,7 @@ describe('quests', () => {
     const db = openDb(':memory:'), store = createStore(db)
     db.prepare('INSERT INTO sleep_sessions (start, end, duration_s, stages) VALUES (?, ?, ?, ?)').run('2026-11-03T23:10:00.000Z', '2026-11-04T06:40:00.000Z', 7.5 * 3600, '[]')
     const sent: string[] = []
-    await sendMorning(store, '2026-11-04T09:00:00.000Z', async (t) => void sent.push(t), { ai: ai([{ title: 'Two blocks', kind: 'blocks', target: '2' }]) })
+    await sendMorning(store, '2026-11-04T09:00:00.000Z', async (t) => sent.push(t), { ai: ai([{ title: 'Two blocks', kind: 'blocks', target: '2' }]) })
     expect(sent[0]).toContain('Quests (reply "quest 2" to pick):')
     expect(sent[0]).toMatch(/1\. Two blocks \(\+\d+ FOCUS, \d+ gold\)/)
   })

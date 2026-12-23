@@ -1,6 +1,6 @@
 import type { Ai, Step } from './ai.js'
 import { nextUp } from './blocks.js'
-import { nightReady } from './morning.js'
+import { morningToCome, nightReady } from './morning.js'
 import { localDay } from './day.js'
 import { dayShape, nightSummary } from './night.js'
 import { londonToUtc, isTime, nextDue, type Day } from './reminders.js'
@@ -35,26 +35,53 @@ export function pickCandidates(store: Store): Task[] {
 
 export const PICK_MARKER = 'pick3'
 
-// Sends the morning "Pick 3" message once per day, at pick_time. A day with nothing to pick is spent too.
+type Pick = { text: string; keys: string[] }
+export type PickMessage = Pick & { attempt: () => void; commit: (messageId: number) => void }
+
+function buildPick(store: Store, day: string): Pick | null {
+  const tasks = pickCandidates(store)
+  if (store.pinnedOn(day).length >= 3 || !tasks.length) return null
+  const shape = dayShape(nightSummary(store.db, day))
+  const head = shape ? `${shape}\n` : ''
+  // One task is not a choice: no Pick, just the top task.
+  if (tasks.length === 1) return { text: `${head}Top task today: ${tasks[0].title}`, keys: [] }
+  const n = Math.min(3, tasks.length) // "Pick 2" with two to choose from; the numbers-only reply accepts 1 to 3
+  const ask = n === 3 ? 'Reply with three numbers, e.g. 1 3 4' : 'Reply with the numbers'
+  return { text: `${head}Pick ${n} for today:\n${tasks.map((t, i) => `${i + 1}. ${t.title}`).join('\n')}\n${ask}`, keys: [...tasks.map((t) => `task_${t.id}`), PICK_MARKER] }
+}
+
+// Today's Pick, or null when there is none to send. Nothing is written until attempt() (just before a send) and commit() (after it).
+export function pickMessage(store: Store, nowIso: string): PickMessage | null {
+  const day = localDay(nowIso)
+  if (!dueOn(day, timeSetting(store, 'pick_time', '08:30')) || store.getSetting('pick_sent_day', '') === day) return null
+  if (store.pinnedOn(day).length >= 3) return null // already picked: a list stored before a failed send is not asked again
+  // Built once a day: a retry sends the same list.
+  let p: (Pick & { day: string }) | null = null
+  try { p = JSON.parse(store.getSetting('morning_pick', 'null')) } catch { /* rebuilt */ }
+  const pick = p?.day === day ? { text: p.text, keys: p.keys } : buildPick(store, day)
+  if (!pick) return null
+  return {
+    ...pick,
+    attempt: () => {
+      store.setSetting('morning_pick', JSON.stringify({ day, ...pick }))
+      if (pick.keys.length) store.setSetting('pick_list', JSON.stringify({ day, keys: pick.keys })) // the app's chat has no reply-to: its numbers answer today's list
+    },
+    commit: (messageId) => {
+      if (pick.keys.length) store.saveReply(messageId, pick.keys)
+      store.setSetting('pick_sent_day', day)
+    },
+  }
+}
+
+// The Pick on its own, once per day at pick_time: only when no morning message can carry it. A day with nothing to pick is spent too.
 export async function sendPick(store: Store, nowIso: string, send: (text: string) => Promise<number>): Promise<void> {
   const day = localDay(nowIso)
   const due = dueOn(day, timeSetting(store, 'pick_time', '08:30'))
-  if (!due || due > nowIso || store.getSetting('pick_sent_day', '') === day || !nightReady(store, nowIso)) return
-  const tasks = pickCandidates(store)
-  if (store.pinnedOn(day).length < 3 && tasks.length === 1) {
-    // One task is not a choice: no Pick, just the top task.
-    const shape = dayShape(nightSummary(store.db, day))
-    await send(`${shape ? `${shape}\n` : ''}Top task today: ${tasks[0].title}`)
-  } else if (store.pinnedOn(day).length < 3 && tasks.length) {
-    const shape = dayShape(nightSummary(store.db, day))
-    const n = Math.min(3, tasks.length) // "Pick 2" with two to choose from; the numbers-only reply accepts 1 to 3
-    const ask = n === 3 ? 'Reply with three numbers, e.g. 1 3 4' : 'Reply with the numbers'
-    const text = `${shape ? `${shape}\n` : ''}Pick ${n} for today:\n${tasks.map((t, i) => `${i + 1}. ${t.title}`).join('\n')}\n${ask}`
-    const keys = [...tasks.map((t) => `task_${t.id}`), PICK_MARKER]
-    store.setSetting('pick_list', JSON.stringify({ day, keys })) // the app's chat has no reply-to: its numbers answer today's list
-    store.saveReply(await send(text), keys)
-  }
-  store.setSetting('pick_sent_day', day)
+  if (!due || due > nowIso || store.getSetting('pick_sent_day', '') === day || morningToCome(store, nowIso) || !nightReady(store, nowIso)) return
+  const pick = pickMessage(store, nowIso)
+  if (!pick) { store.setSetting('pick_sent_day', day); return }
+  pick.attempt()
+  pick.commit(await send(pick.text))
 }
 
 const NUMBERS = /^\s*\d(\s*[ ,]\s*\d){0,2}\s*$/

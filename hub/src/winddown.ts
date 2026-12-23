@@ -1,3 +1,4 @@
+import { atDesk, popUpHadIt, POPUP_WAIT_MS } from './deskFirst.js'
 import type { DatabaseSync } from 'node:sqlite'
 import { addDays, localDay, londonMinuteOfDay } from './day.js'
 import { isTime, londonToUtc } from './reminders.js'
@@ -39,7 +40,9 @@ export function bedtimeEstimate(db: DatabaseSync, day: string): string {
 export function winddownText(store: Store, night: string, now: string): string {
   const meals = store.db.prepare("SELECT at FROM logs WHERE kind = 'meal' AND (is_drink IS NULL OR is_drink = 0) AND at >= ? AND at <= ? ORDER BY at DESC LIMIT 1").all(londonToUtc(night, '00:00'), now) as { at: string }[]
   const last = meals[0]?.at
-  const lines = ['Wind down: bed in about 45 min.']
+  const [h, mi] = bedtimeEstimate(store.db, night).split(':').map(Number)
+  const left = Math.round((shifted(h * 60 + mi) - shifted(londonMinuteOfDay(now))) / 5) * 5 // the ping can wait for a pop-up, so count from now
+  const lines = [left > 0 ? `Wind down: bed in about ${left} min.` : 'Wind down: time for bed.']
   if (!last || Date.parse(now) - Date.parse(last) >= GAP_MIN * 60_000) {
     lines.push(`${last ? `Last ate at ${hm(londonMinuteOfDay(last))}.` : 'Nothing logged since this morning.'} A small planned snack now (yoghurt, oats or a banana) can stop hunger waking you.`)
   }
@@ -57,6 +60,11 @@ export async function winddownTick(store: Store, now: string, send: (text: strin
   const at = Date.parse(londonToUtc(addDays(night, lead >= 1440 ? 1 : 0), hm(lead)))
   const t = Date.parse(now)
   if (t < at || t >= at + LEAD_MIN * 60_000) return
+  const popUp = popUpHadIt(store, 'wind_down', now)
+  if (popUp === 'live') return
+  if (popUp) return store.setSetting('winddown_sent_day', night)
+  // At the desk the pop-up gets 20 min to appear; the night stays open until then.
+  if (atDesk(store, now) && store.getSetting('bubble_wind_down', 'on') === 'on' && t - at < POPUP_WAIT_MS) return
   store.setSetting('winddown_sent_day', night)
   try {
     await send(winddownText(store, night, now))

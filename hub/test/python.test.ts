@@ -23,6 +23,7 @@ describe('python lookup', () => {
     platform('linux')
     expect(venvPython()).toBe(join(REPO_ROOT, '.venv-hoover/bin/python'))
     expect(venvHint()).toContain('.venv-hoover/bin/pip')
+    expect(venvHint('/a b/repo')).toContain('Run: cd /a\\ b/repo && python3')
     platform('win32')
     expect(venvPython()).toBe(join(REPO_ROOT, '.venv-hoover/Scripts/python.exe'))
     expect(venvHint()).toContain('.venv-hoover\\Scripts\\pip')

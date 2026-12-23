@@ -266,6 +266,7 @@ describe('Pick 3 first line', () => {
   const NOW = '2026-10-29T10:31:00.000Z'
   const run = async (night: boolean) => {
     const db = mk(); const store = createStore(db)
+    store.setSetting('morning_on', 'off') // the Pick on its own
     for (const title of ['client A', 'client B', 'client C']) store.addTask({ title, side: 'work', lane: 'client', estMinutes: null, firstStep: null })
     if (night) ingestHealth(db, { sleep: [{ session_end_time: '2026-10-29T06:00:00Z', duration_seconds: 300 * 60, stages: [] }] })
     const sent: string[] = []

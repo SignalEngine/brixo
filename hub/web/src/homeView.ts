@@ -79,6 +79,17 @@ const lifeFirst = (t: Today): string | null => t.tasks.find((x) => x.status === 
 
 const noCount = (n: null | undefined) => n === null ? "can't check" : 'checking'
 
+// "45m", then "5.6h" like the Sleep tile: "5h 35m" is cut off on a phone-width tile.
+const readText = (min: number): string => min < 60 ? `${min}m` : `${(min / 60).toFixed(1)}h`
+
+// Mail that needs him leads; with none, the day's mail does, so a full inbox never reads as 0.
+function mailTile(id: TileId, label: string, x: Extras): Omit<Tile, 'quiet'> {
+  if (x.mail == null) return { id, label, big: '–', small: noCount(x.mail) }
+  const came = x.mailIn ?? 0
+  if (!x.mail) return { id, label, big: String(came), small: 'in today' }
+  return { id, label, big: x.mail >= MAIL_CAP ? `${MAIL_CAP}+` : String(x.mail), small: came ? `need you · ${came} in` : 'need you' }
+}
+
 function lifeTile(id: LifeTile, t: Today, x: Extras): Omit<Tile, 'quiet'> {
   const label = LABEL[id]
   switch (id) {
@@ -103,8 +114,8 @@ function lifeTile(id: LifeTile, t: Today, x: Extras): Omit<Tile, 'quiet'> {
       if (!isOn('cinema', x.features)) return { id, label, big: spa.big, small: spa.small }
       return { id, label, big: spa.big, small: c.fresh && c.days.length ? `Cinema ${c.small}` : spa.small }
     }
-    case 'hoover': return { id, label, big: x.hoover ? `${x.hoover.battery}%` : '–', small: x.hoover ? hooverText(x.hoover) : 'Hoover' }
-    case 'heaters': return { id, label, big: x.heaters ? String(x.heaters.filter((h) => h.on).length) : '–', small: x.heaters ? heatersText(x.heaters) : 'Heaters' }
+    case 'hoover': return { id, label, big: x.hoover ? `${x.hoover.battery}%` : '–', small: x.hoover ? hooverText(x.hoover) : noCount(x.hoover) }
+    case 'heaters': return { id, label, big: x.heaters ? String(x.heaters.filter((h) => h.on).length) : '–', small: x.heaters ? heatersText(x.heaters) : noCount(x.heaters) }
     case 'music': { // one tile: Spotify in the big text; the small line is the lamps once their data is in
       const musicOn = isOn('music', x.features), lampsOn = isOn('lights', x.features)
       const m = x.music, n = x.lights?.configured ? x.lights.lamps.filter((k) => k.on).length : null
@@ -114,7 +125,7 @@ function lifeTile(id: LifeTile, t: Today, x: Extras): Omit<Tile, 'quiet'> {
       if (!m.connected) return { id, label, big: '–', small: lamps ?? 'not connected' }
       return m.playing ? { id, label, big: 'Playing', small: lamps ?? clip(m.track?.title ?? 'Spotify', 18) } : { id, label, big: '–', small: lamps ?? 'paused' }
     }
-    case 'mail': return { id, label, big: x.mail == null ? '–' : x.mail >= MAIL_CAP ? `${MAIL_CAP}+` : String(x.mail), small: x.mail == null ? noCount(x.mail) : x.mailIn ? `need you · ${x.mailIn} in` : 'need you' }
+    case 'mail': return mailTile(id, label, x)
     case 'russian': {
       const r = x.russian
       if (!r) return { id, label, big: '–', small: noCount(r) }
@@ -122,8 +133,11 @@ function lifeTile(id: LifeTile, t: Today, x: Extras): Omit<Tile, 'quiet'> {
       const n = r.due + r.newLeft
       return { id, label, big: String(n), small: n > 0 ? 'due today' : 'done for today' }
     }
-    case 'history': return { id, label, big: 'Yesterday', small: 'food, sleep, books, work' } // a way in: says what is inside, not a summary
-    default: return { id, label, big: `${t.reading?.todayMin ?? 0}m`, small: 'books' }
+    case 'history': return { id, label, big: 'Yesterday', small: [isOn('health', x.features) && 'food, sleep', isOn('reading', x.features) && 'books', 'work'].filter(Boolean).join(', ') } // a way in: says what is inside, not a summary
+    default: { // nothing yet today: last night's reading is the news, not a 0
+      const today = t.reading?.todayMin ?? 0, before = t.reading?.yesterdayMin ?? 0
+      return !today && before ? { id, label, big: readText(before), small: 'yesterday' } : { id, label, big: readText(today), small: 'today' }
+    }
   }
 }
 
@@ -151,7 +165,7 @@ function workTile(id: WorkTile, t: Today, x: Extras): Omit<Tile, 'quiet'> {
       return { id, label, big: minutesText(done), small: done > target ? `${minutesText(done - target)} over ${hoursText(target)}` : `of ${hoursText(target)}` }
     }
     case 'sessions': return { id, label, big: x.sessions == null ? '–' : String(x.sessions), small: x.sessions == null ? noCount(x.sessions) : 'running' }
-    case 'mail': return { id, label, big: x.mail == null ? '–' : x.mail >= MAIL_CAP ? `${MAIL_CAP}+` : String(x.mail), small: x.mail == null ? noCount(x.mail) : x.mailIn ? `need you · ${x.mailIn} in` : 'need you' }
+    case 'mail': return mailTile(id, label, x)
   }
 }
 
@@ -169,6 +183,10 @@ const PAGES: Record<string, string[]> = { ...LIFE_PAGES, ...WORK_PAGES }
 export const tileShown = (id: TileId, features?: string[]) => cardsFor(PAGES[id], features).length > 0
 const isOn = (f: string, features?: string[]) => shown(f, features)
 /** The page title: it names what is in the page when a feature is off. */
+/** A failed Today load: the Hub refused this device, or it could not be reached. */
+export const loadFailure = (e: unknown): 'unpaired' | 'down' => { const s = (e as { status?: number } | null)?.status; return s === 401 || s === 403 ? 'unpaired' : 'down' }
+export const LOAD_NOTICE = { unpaired: 'This device is not paired. To use Brixo here, open the app on your phone and scan the code from the setup page on your computer.', down: "Can't reach Life Hub — retrying" }
+
 export const tileLabel = (id: TileId, features?: string[]): string => {
   if (id === 'music') return !isOn('music', features) ? 'Lights' : !isOn('lights', features) ? 'Music' : LABEL.music
   if (id === 'spa') return !isOn('spa', features) ? 'Cinema' : !isOn('cinema', features) ? 'Spa' : LABEL.spa

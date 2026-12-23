@@ -1,5 +1,5 @@
 import { laptopSetupScript } from './laptop.js'
-import { featureOn, featuresOn, offReply, routeFeature } from './features.js'
+import { FEATURE_NAME, featureOn, featuresOn, offReply, routeFeature, shippedFeatures } from './features.js'
 import { sniffImage } from './artDraw.js'
 import { foodLine } from './foodLine.js'
 import { kitchenAdd, kitchenList, shoppingAdd, shoppingBought, shoppingList } from './foods.js'
@@ -80,9 +80,9 @@ import { opusDemoToOgg } from './opusDemo.js'
 import { fastDrinkWarn, logWater, waterLine, waterNudgeDefault, waterToday } from './water.js'
 import { addRussianRoutes, type RussianApiDeps } from './russianApi.js'
 import { VOICE_MOODS } from './voiceMood.js'
-import { bubbleKeyStates, bubbleOpen, queueAppCard } from './bubbles.js'
+import { BUBBLE_SWITCH_DEFAULTS, bubbleKeyStates, bubbleOpen, bubbleSwitchDefault, queueAppCard, type BubbleSwitch } from './bubbles.js'
 
-const SETTING_DEFAULTS: Record<string, string> = { focus_min: '20', break_min: '5', nudge: 'on', voice: 'on', voice_id: '', assistant_name: 'Brixo', nudge_time: '10:30', pick_time: '08:30', goal_kg_week: '0.5', fun_min_day: '60', client_min: '240', own_min: '120', build_ask_time: BUILD_ASK_TIME, water_goal_ml: '2000', water_glass_ml: '300', water_nudge: 'on', bubbles: 'on', bubble_beep: 'on', bubble_comments: 'on', water_adapt: 'on', water_limit_ml: '', winddown_on: '1', brixo_mood: 'normal', owner_name: '', ...EVENING_DEFAULTS, ...MORNING_DEFAULTS }
+const SETTING_DEFAULTS: Record<string, string> = { focus_min: '20', break_min: '5', nudge: 'on', voice: 'on', voice_id: '', assistant_name: 'Brixo', nudge_time: '10:30', pick_time: '08:30', goal_kg_week: '0.5', fun_min_day: '60', client_min: '240', own_min: '120', build_ask_time: BUILD_ASK_TIME, water_goal_ml: '2000', water_glass_ml: '300', water_nudge: 'on', ...BUBBLE_SWITCH_DEFAULTS, bubbles: 'on', bubble_beep: 'on', bubble_comments: 'on', water_adapt: 'on', water_limit_ml: '', winddown_on: '1', brixo_mood: 'normal', owner_name: '', ...EVENING_DEFAULTS, ...MORNING_DEFAULTS }
 // His look: stored only once chosen (the phone's cached copy seeds the server the first time), so GET leaves them out until then.
 export const ACCENTS = ['teal', 'blue', 'purple', 'pink', 'lime', 'red', 'yellow', 'white'] as const
 const LOOK_SETTINGS = new Set(['accent', 'body'])
@@ -109,7 +109,7 @@ const settingError = (k: string, v: unknown, after: Record<string, unknown>): st
   if (k === 'winddown_on') return v === '1' || v === '0' ? null : 'winddown_on must be 1 or 0'
   if (k === 'water_adapt') return v === 'on' || v === 'off' ? null : 'water_adapt must be on or off'
   if (k === 'water_limit_ml') { const n = Number(v); return v === '' || (typeof v !== 'object' && String(v).trim() !== '' && Number.isInteger(n) && n >= 500 && n <= 6000) ? null : 'water_limit_ml must be empty or a whole number of ml, 500-6000' }
-  if (k === 'water_nudge' || k === 'bubbles' || k === 'bubble_beep' || k === 'bubble_comments') return v === 'on' || v === 'off' ? null : `${k} must be on or off`
+  if (k === 'water_nudge' || k === 'bubbles' || k === 'bubble_beep' || k === 'bubble_comments' || k in BUBBLE_SWITCH_DEFAULTS) return v === 'on' || v === 'off' ? null : `${k} must be on or off`
   if (k === 'water_goal_ml' || k === 'water_glass_ml') { const [lo, hi] = k === 'water_goal_ml' ? [500, 6000] : [50, 1500]; const n = Number(v); return typeof v !== 'object' && String(v).trim() !== '' && Number.isInteger(n) && n >= lo && n <= hi ? null : `${k} must be a whole number of ml, ${lo}-${hi}` }
   if (k === 'goal_kg_week') return (GOALS as readonly string[]).includes(String(v)) ? null : 'goal must be 0, 0.25, 0.5 or 0.7 kg a week'
   return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? null : `${k} must be a time like 09:30`
@@ -368,7 +368,7 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
       dailies: dailiesToday(db, now),
       dailiesTotal: listDailies(db).length,
       protein: target === null ? null : { eaten: proteinToday(db, day), target },
-      reading: { todayMin: totals.today, weekMin: totals.week, current: listBooks(db).filter((b) => b.status === 'reading').map((b) => ({ id: b.id, title: b.title, author: b.author })) },
+      reading: { todayMin: totals.today, yesterdayMin: totals.yesterday, weekMin: totals.week, current: listBooks(db).filter((b) => b.status === 'reading').map((b) => ({ id: b.id, title: b.title, author: b.author })) },
     }
   }
 
@@ -1498,7 +1498,7 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
     return c.json({ ok: true })
   })
 
-  const settings = () => ({ ...Object.fromEntries(Object.entries(SETTING_DEFAULTS).map(([k, d]) => [k, store.getSetting(k, k === 'water_nudge' ? waterNudgeDefault() : d)])), ...Object.fromEntries([...LOOK_SETTINGS].flatMap((k) => { const v = store.getSetting(k, ''); return v ? [[k, v]] : [] })) })
+  const settings = () => ({ ...Object.fromEntries(Object.entries(SETTING_DEFAULTS).map(([k, d]) => [k, store.getSetting(k, k === 'water_nudge' ? waterNudgeDefault() : k in BUBBLE_SWITCH_DEFAULTS ? bubbleSwitchDefault(k as BubbleSwitch) : d)])), ...Object.fromEntries([...LOOK_SETTINGS].flatMap((k) => { const v = store.getSetting(k, ''); return v ? [[k, v]] : [] })) })
   // ---- Mail (Gmail triage) ----
   const mail = deps.mail
   const mailId = (c: { req: { param: (k: string) => string } }) => { const n = Number(c.req.param('id')); return Number.isInteger(n) && n > 0 ? n : null }
@@ -1942,7 +1942,7 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
       return c.json({ error: "couldn't make the sample" }, 502)
     }
   })
-  app.get('/api/settings', (c) => c.json({ ...settings(), features: featuresOn(process.env) })) // read-only: PUT hits the unknown-setting 400
+  app.get('/api/settings', (c) => c.json({ ...settings(), features: featuresOn(process.env), extras: shippedFeatures().map((id) => ({ id, name: FEATURE_NAME[id], on: featureOn(id) })) })) // both read-only: PUT hits the unknown-setting 400
   app.get('/api/mood-lines', (c) => c.json(store.moodLines(30)))
   app.post('/api/mood-lines/:id/rate', async (c) => {
     const b = await body(c)

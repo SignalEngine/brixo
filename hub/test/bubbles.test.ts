@@ -11,7 +11,7 @@ const ahead = (now: string, min: number) => ago(now, -min)
 
 // A quiet moment: nothing is true.
 const facts = (now: string, o: Partial<BubbleFacts> = {}): BubbleFacts => ({
-  on: true, commentsOn: false, waterOn: true, talk: false, deskLastSeen: ago(now, 1), rows: [], events: [],
+  on: true, commentsOn: false, waterOn: true, raceOn: true, windDownOn: true, gymOn: true, mealsOn: true, talk: false, deskLastSeen: ago(now, 1), rows: [], events: [],
   water: { ml: 2000, byNow: 0, glass: 300 }, gym: { day: false, done: false }, spa: null, quick: [], meals: [], kcalLeft: null, bedtime: '23:00', ...o,
 })
 const pick = (hm: string, o: Partial<BubbleFacts> = {}) => pickBubble(facts(at(hm), o), at(hm))
@@ -25,7 +25,7 @@ describe('trigger edges', () => {
     expect(pick('12:00', behind)).toEqual({ kind: 'water', text: 'How about some water?', action: true })
     expect(kind('12:00', { water: { ml: 701, byNow: 1000, glass: 300 } })).toBeNull()
   })
-  it('water: 08:00 to 21:00, and off with the water_nudge setting', () => {
+  it('water: 08:00 to 21:00, and off with its pop-up switch', () => {
     expect(kind('07:59', behind)).toBeNull()
     expect(kind('08:00', behind)).toBe('water')
     expect(kind('20:59', behind)).toBe('water')
@@ -82,16 +82,17 @@ describe('trigger edges', () => {
     expect(kind('00:20', { bedtime: '00:20' })).toBeNull()
     expect(kind('22:10', { bedtime: '22:30' })).toBe('wind_down') // not stopped by the night block
   })
-  it('comment: only when nothing else is true, 10:00-20:00, 2 h apart, under 3 a day', () => {
+  it('comment: only when nothing else is true, 10:00-20:00, 2 h apart, one a day', () => {
     const c = { commentsOn: true, meals: [at('17:30')] }
     const said = (hm: string, o: Partial<BubbleRow> = {}) => row({ kind: 'comment', createdAt: at(hm), shownAt: at(hm), expiresAt: ahead(at(hm), 10), ...o })
     expect(pick('10:00', c)).toEqual({ kind: 'comment', text: '', action: false })
     expect(kind('09:59', c)).toBeNull()
     expect(kind('20:00', c)).toBeNull()
     expect(kind('12:00', { ...c, water: { ml: 0, byNow: 1000, glass: 300 } })).toBe('water')
-    expect(kind('12:00', { ...c, rows: [said('10:01')] })).toBeNull()
-    expect(kind('12:01', { ...c, rows: [said('10:01')] })).toBe('comment')
-    expect(kind('19:00', { ...c, rows: [said('10:00'), said('12:00'), said('14:00')] })).toBeNull()
+    const unseen = (hm: string) => said(hm, { shownAt: null })
+    expect(kind('12:00', { ...c, rows: [unseen('10:01')] })).toBeNull() // 2 h apart, drawn or not
+    expect(kind('12:01', { ...c, rows: [unseen('10:01')] })).toBe('comment')
+    expect(pick('19:00', { ...c, rows: [said('10:00')] })).toBeNull() // one drawn comment a Brixo day: nothing is picked, not even a skip
   })
 })
 
@@ -124,10 +125,10 @@ describe('budget', () => {
     expect(pickBubble(facts(NOW, { ...behind, deskLastSeen: null }), NOW)).toEqual({ skip: 'away', kind: 'water' })
     expect(pickBubble(facts(NOW, { ...behind, deskLastSeen: ago(NOW, 10) }), NOW)).toMatchObject({ kind: 'water', action: expect.any(Boolean) })
   })
-  it('the gap is 30 min from SHOWN: a bubble never shown does not count', () => {
+  it('the gap is 60 min from SHOWN: a bubble never shown does not count', () => {
     const shown = (m: number) => row({ kind: 'gym', createdAt: ago(NOW, m), shownAt: ago(NOW, m), expiresAt: ago(NOW, m - 10), answeredAt: ago(NOW, m), outcome: 'yes' })
-    expect(pickBubble(facts(NOW, { ...behind, rows: [shown(29)] }), NOW)).toEqual({ skip: 'gap', kind: 'water' })
-    expect(pickBubble(facts(NOW, { ...behind, rows: [shown(30)] }), NOW)).toMatchObject({ kind: 'water', action: expect.any(Boolean) })
+    expect(pickBubble(facts(NOW, { ...behind, rows: [shown(59)] }), NOW)).toEqual({ skip: 'gap', kind: 'water' })
+    expect(pickBubble(facts(NOW, { ...behind, rows: [shown(60)] }), NOW)).toMatchObject({ kind: 'water', action: expect.any(Boolean) })
     expect(pickBubble(facts(NOW, { ...behind, rows: [row({ kind: 'gym', createdAt: ago(NOW, 20), expiresAt: ago(NOW, 10) })] }), NOW)).toMatchObject({ kind: 'water', action: expect.any(Boolean) })
   })
   it('the meeting kind is exempt from gap, and is never muted', () => {
@@ -183,6 +184,16 @@ describe('bubbleTick', () => {
       expect(m.rows().map((r) => r.outcome)).toEqual(['skipped:calendar'])
       expect(m.turns()).toHaveLength(0)
     }
+  })
+  it('hidden rows do not push older ignores out of the last five read from the database', async () => {
+    const m = mk()
+    const put = (shown: string, mins: number) => m.store.db.prepare("INSERT INTO bubbles (kind, text, created_at, shown_at, expires_at) VALUES ('water', 'x', ?, ?, ?)").run(shown, shown, ahead(shown, mins))
+    for (const d of [24, 25, 26, 27, 28]) put(at('09:00', `2026-11-${d}`), 10)
+    put(at('09:00', '2026-11-29'), 9) // older than the 36 h window, like the five
+    const read = (await bubbleFacts(m.store, T0, m.deps)).rows.map((r) => r.createdAt.slice(8, 10))
+    expect(read).toEqual(['24', '25', '26', '27', '28'])
+    await bubbleTick(m.store, T0, m.deps)
+    expect(m.rows().at(-1)!.outcome).toBe('skipped:rest')
   })
   it('race picks only a task the desk tasks card shows (work side), not a life task', async () => {
     const m = mk()
@@ -255,10 +266,31 @@ describe('bubbleTick', () => {
     await bubbleTick(r.store, at('10:00'), r.deps)
     expect([asked, r.rows()]).toEqual([0, []])
   })
-  it('water_nudge off: no water bubble', async () => {
+  it('bubble_water alone decides the water pop-up: water_nudge is the phone ping only', async () => {
+    const off = mk(); off.store.setSetting('bubble_water', 'off')
+    await bubbleTick(off.store, T0, off.deps)
+    expect(off.rows()).toEqual([])
     const r = mk(); r.store.setSetting('water_nudge', 'off')
     await bubbleTick(r.store, T0, r.deps)
-    expect(r.rows()).toEqual([])
+    expect(r.rows()).toMatchObject([{ kind: 'water' }])
+  })
+  it('each switch is read with its own default: gym and meals off, the rest on', async () => {
+    const r = mk()
+    expect(await bubbleFacts(r.store, T0, r.deps)).toMatchObject({ waterOn: true, raceOn: true, windDownOn: true, gymOn: false, mealsOn: false })
+    for (const k of ['bubble_water', 'bubble_race', 'bubble_wind_down']) r.store.setSetting(k, 'off')
+    for (const k of ['bubble_gym', 'bubble_meals']) r.store.setSetting(k, 'on')
+    expect(await bubbleFacts(r.store, T0, r.deps)).toMatchObject({ waterOn: false, raceOn: false, windDownOn: false, gymOn: true, mealsOn: true })
+  })
+  it('facts carry the last 5 finished drawn rows of a kind and the drawn races of 7 days, with their task', async () => {
+    const r = mk()
+    const add = (kind: string, day: string, outcome: string | null, shown: boolean, pid: number | null = null) => r.store.db.prepare('INSERT INTO bubbles (kind, text, proposal_id, created_at, shown_at, expires_at, outcome) VALUES (?, ?, ?, ?, ?, ?, ?)').run(kind, 'x', pid, at('09:00', day), shown ? at('09:00', day) : null, at('09:10', day), outcome)
+    for (const d of ['01', '02', '03', '04', '05', '06']) add('gym', `2026-11-${d}`, 'no', true)
+    add('gym', '2026-11-07', 'no', false); add('gym', '2026-11-08', 'replaced', true)
+    r.store.db.prepare('INSERT INTO proposals (action, label, created_at) VALUES (?, \'x\', ?)').run(JSON.stringify({ type: 'bubble', kind: 'race', taskId: 42 }), at('09:00', '2026-11-27'))
+    add('race', '2026-11-27', 'yes', true, 1)
+    const rows = (await bubbleFacts(r.store, T0, r.deps)).rows
+    expect(rows.filter((x) => x.kind === 'gym').map((x) => x.createdAt.slice(8, 10))).toEqual(['02', '03', '04', '05', '06'])
+    expect(rows.find((x) => x.kind === 'race')).toMatchObject({ taskId: 42 })
   })
   it('two ticks and the desk never drew the first: no second bubble or chat turn while the first is unexpired (never-shown)', async () => {
     const r = mk()
@@ -284,5 +316,137 @@ describe('build 2c review: meal and wind-down bubbles need health', () => {
     expect(kind('13:00')).toBe('lunch')
     expect(kind('20:00')).toBe('dinner')
     expect(kind('22:30')).toBe('wind_down')
+  })
+})
+
+describe('smarter rules (2026-12-23)', () => {
+  const NOW = at('12:00')
+  const behind = { water: { ml: 0, byNow: 1000, glass: 300 } }
+  const gym = { gym: { day: true, done: false } }
+  type K = BubbleRow['kind']
+  // Drawn at `when`; unanswered and expired unless told otherwise.
+  const drew = (k: K, when: string, o: Partial<BubbleRow> = {}) => row({ kind: k, createdAt: when, shownAt: when, expiresAt: ahead(when, 10), ...o })
+  const yes = (when: string) => ({ answeredAt: when, outcome: 'yes' })
+  const no = (when: string) => ({ answeredAt: when, outcome: 'no' })
+  const run = (now: string, o: Partial<BubbleFacts>) => pickBubble(facts(now, o), now)
+  const isWater = { kind: 'water', action: true }
+
+  it('R2.1 gap: a shown meeting starts it for the others; a meeting ignores it', () => {
+    const m = drew('meeting', ago(NOW, 59))
+    expect(run(NOW, { ...behind, rows: [m] })).toEqual({ skip: 'gap', kind: 'water' })
+    expect(run(NOW, { ...behind, rows: [drew('meeting', ago(NOW, 60))] })).toMatchObject(isWater)
+  })
+
+  it('R2.2 caps count drawn rows of the Brixo day: 4 in all, water included, meetings not', () => {
+    const three = [drew('gym', at('07:00')), drew('spa', at('08:00')), drew('race', at('09:00'))]
+    const o = { ...behind, windDownOn: false }
+    expect(run(NOW, { ...o, rows: [...three, drew('meeting', at('10:00'))] })).toMatchObject(isWater)
+    expect(run(NOW, { ...o, rows: [...three, drew('water', at('10:00'))] })).toEqual({ skip: 'cap', kind: 'water' })
+    expect(run(NOW, { ...o, rows: [...three, drew('lunch', at('10:00'), { shownAt: null })] })).toMatchObject(isWater)
+  })
+  it('R2.2 kind caps: water 2, race 2, the others 1', () => {
+    const o = { ...behind, windDownOn: false }
+    expect(run(NOW, { ...o, rows: [drew('water', at('08:00'))] })).toMatchObject(isWater)
+    expect(run(NOW, { ...o, rows: [drew('water', at('08:00')), drew('water', at('09:00'))] })).toEqual({ skip: 'cap', kind: 'water' })
+    const race = { quick: [{ id: 1, title: 'a' }, { id: 2, title: 'b' }] }
+    expect(run(NOW, { ...race, rows: [drew('race', at('09:00'))] })).toMatchObject({ kind: 'race' })
+    expect(run(NOW, { ...race, rows: [drew('race', at('08:00')), drew('race', at('09:00'))] })).toEqual({ skip: 'cap', kind: 'race' })
+    for (const [k, facts2] of [['gym', gym], ['spa', {}], ['wind_down', { bedtime: '12:30' }], ['lunch', {}], ['dinner', {}]] as const) {
+      const now = k === 'lunch' ? at('13:00') : k === 'dinner' ? at('20:00') : NOW
+      const extra = k === 'spa' ? { spa: { headcount: 1, checkedAt: now } } : facts2
+      const p = run(now, { ...extra, rows: [drew(k, ago(now, 120), yes(ago(now, 2880)))] }) // an answer long ago mutes nothing: only the cap is left
+      if (k === 'spa') expect(p).toBeNull()
+      else expect(p).toEqual({ skip: 'cap', kind: k })
+    }
+  })
+  it('R2 Brixo day ends at 04:00', () => {
+    const rows = [drew('wind_down', at('23:30', '2026-11-30'))]
+    expect(run(at('00:10'), { bedtime: '00:20', rows })).toEqual({ skip: 'cap', kind: 'wind_down' })
+    expect(run(at('22:10'), { bedtime: '22:30', rows })).toMatchObject({ kind: 'wind_down', action: true })
+  })
+  it('R2.2 one place is kept for wind down while it can still fire', () => {
+    const three = [drew('gym', at('07:00')), drew('spa', at('08:00')), drew('race', at('09:00'))]
+    expect(run(NOW, { ...behind, rows: three })).toEqual({ skip: 'cap', kind: 'water' })
+    expect(run(NOW, { ...behind, rows: three, windDownOn: false })).toMatchObject(isWater)
+    const refused = row({ kind: 'wind_down', createdAt: at('05:00'), expiresAt: at('05:10'), ...no(at('05:01')) })
+    expect(run(NOW, { ...behind, rows: [...three, refused] })).toMatchObject(isWater)
+    const tired = [1, 2, 3, 4, 5].map((d) => drew('wind_down', at('21:00', `2026-11-2${d + 3}`), no(at('21:01', `2026-11-2${d + 3}`))))
+    expect(run(NOW, { ...behind, rows: [...tired, ...three] })).toMatchObject(isWater)
+    vi.stubEnv('HUB_FEATURES', 'mail')
+    expect(run(NOW, { ...behind, rows: three })).toMatchObject(isWater)
+    vi.unstubAllEnvs()
+    expect(run(at('22:10'), { bedtime: '22:30', rows: three })).toMatchObject({ kind: 'wind_down', action: true })
+  })
+  it('R2.2 fail-safe: 8 rows made in a day, drawn or not, stop the rest; skipped, meeting rows do not count', () => {
+    const made = (i: number, o: Partial<BubbleRow> = {}) => row({ kind: 'comment', createdAt: at(`0${i % 6 + 4}:00`), expiresAt: at(`0${i % 6 + 4}:10`), ...o })
+    const seven = [0, 1, 2, 3, 4, 5, 6].map((i) => made(i))
+    const other = [made(1, { kind: 'meeting' }), made(2, { outcome: 'skipped:gap' })]
+    expect(run(NOW, { ...behind, rows: [...seven, ...other] })).toMatchObject(isWater)
+    expect(run(NOW, { ...behind, rows: [...seven, made(3)] })).toEqual({ skip: 'cap', kind: 'water' })
+  })
+
+  it('R2.3 "Not now" ends that kind for the Brixo day', () => {
+    const rows = [drew('water', at('05:00'), no(at('05:01')))]
+    expect(run(at('20:00'), { ...behind, mealsOn: false, rows })).toEqual({ skip: 'muted', kind: 'water' })
+    expect(run(at('12:00', '2026-12-02'), { ...behind, rows })).toMatchObject(isWater)
+  })
+  it('R2.3 a Yes ends wind_down, gym, lunch and dinner for the day, not water or race', () => {
+    for (const [k, now, o] of [['gym', at('12:00'), gym], ['lunch', at('14:00'), {}], ['dinner', at('20:00'), {}], ['wind_down', at('22:10'), { bedtime: '22:30' }]] as const) {
+      expect(run(now, { ...o, rows: [row({ kind: k, createdAt: at('05:00'), expiresAt: at('05:10'), ...yes(at('05:01')) })] })).toEqual({ skip: 'muted', kind: k })
+    }
+    expect(run(NOW, { ...behind, rows: [drew('water', at('05:00'), yes(at('05:01')))] })).toMatchObject(isWater)
+    expect(run(NOW, { quick: [{ id: 1, title: 'a' }, { id: 2, title: 'b' }], rows: [drew('race', at('05:00'), yes(at('05:01')))] })).toMatchObject({ kind: 'race' })
+  })
+  it('R2.3 an ignored bubble keeps the 60 min mute', () => {
+    expect(run(NOW, { ...behind, rows: [drew('water', ago(NOW, 69))] })).toEqual({ skip: 'muted', kind: 'water' })
+    expect(run(NOW, { ...behind, rows: [drew('water', ago(NOW, 70))] })).toMatchObject(isWater)
+  })
+
+  const day = (d: number, o: (w: string) => Partial<BubbleRow> = (w) => no(w), k: K = 'water') => { const w = at('09:00', `2026-11-${String(d).padStart(2, '0')}`); return drew(k, w, o(w)) }
+  it('R2.4 five drawn refusals or ignores rest a kind for 7 days after the newest, then one try', () => {
+    const five = [day(20), day(21, () => ({})), day(22, () => ({ outcome: 'expired' })), day(23), day(24)]
+    expect(run(at('08:59'), { ...behind, rows: five })).toEqual({ skip: 'rest', kind: 'water' })
+    expect(run(at('09:00'), { ...behind, rows: five })).toMatchObject(isWater) // 7 days since the newest, 24 Nov 09:00
+    expect(run(NOW, { ...behind, rows: [...five.slice(0, 4), day(25)] })).toEqual({ skip: 'rest', kind: 'water' })
+    expect(run(at('09:00', '2026-12-02'), { ...behind, rows: [...five.slice(0, 4), day(25)] })).toMatchObject(isWater)
+    expect(run(NOW, { ...behind, rows: [...five, day(25, (w) => yes(w))] })).toMatchObject(isWater)
+    expect(run(NOW, { ...behind, rows: [day(19, (w) => yes(w)), ...five.slice(1), day(25)] })).toEqual({ skip: 'rest', kind: 'water' })
+  })
+  it('R2.4 fewer than 5 is no rest; undrawn and replaced rows do not count; comments never rest', () => {
+    const four = [day(26), day(27), day(28), day(29)]
+    expect(run(NOW, { ...behind, rows: four })).toMatchObject(isWater)
+    expect(run(NOW, { ...behind, rows: [...four, { ...day(30), shownAt: null }] })).toMatchObject(isWater)
+    expect(run(NOW, { ...behind, rows: [...four, day(30, () => ({ outcome: 'replaced' }))] })).toMatchObject(isWater)
+    const said = [26, 27, 28, 29, 30].map((d) => day(d, () => ({}), 'comment'))
+    expect(run(NOW, { commentsOn: true, rows: said })).toMatchObject({ kind: 'comment' })
+  })
+  // Hidden from a stranger: no answer and cut short of its 10 minutes.
+  const hidden = (shown: string): BubbleRow => drew('water', shown, { expiresAt: ahead(shown, 2) })
+  it('a hidden pop-up is no ignore: no 60 min mute and no part in the rest rule, but it still counts for the gap', () => {
+    expect(run(NOW, { ...behind, rows: [hidden(ago(NOW, 61))] })).toMatchObject(isWater)
+    expect(run(NOW, { ...behind, rows: [hidden(ago(NOW, 30))] })).toEqual({ skip: 'gap', kind: 'water' })
+    const four = [day(26), day(27), day(28), day(29)]
+    expect(run(NOW, { ...behind, rows: [...four, hidden(at('09:00', '2026-11-30'))] })).toMatchObject(isWater)
+    expect(run(NOW, { ...behind, rows: [...four, day(30), hidden(at('08:00'))] })).toEqual({ skip: 'rest', kind: 'water' })
+  })
+  it('R2.4 a resting kind gives way to the next true one', () => {
+    const rows = [26, 27, 28, 29, 30].map((d) => day(d))
+    expect(run(NOW, { ...behind, ...gym, rows })).toMatchObject({ kind: 'gym' })
+  })
+
+  it('R2.5 race: not the same task twice in 7 days; only drawn rows use one up', () => {
+    const quick = [{ id: 1, title: 'a' }, { id: 2, title: 'b' }]
+    const raced = (id: number, when: string, o: Partial<BubbleRow> = {}) => drew('race', when, { taskId: id, ...o })
+    expect(run(NOW, { quick, rows: [raced(1, ago(NOW, 1440))] })).toMatchObject({ kind: 'race', taskId: 2 })
+    expect(run(NOW, { quick, rows: [raced(1, ago(NOW, 1440), { shownAt: null })] })).toMatchObject({ kind: 'race', taskId: 1 })
+    expect(run(NOW, { quick, rows: [raced(1, ago(NOW, 7 * 1440 + 1))] })).toMatchObject({ kind: 'race', taskId: 1 })
+    expect(run(NOW, { quick, rows: [raced(1, ago(NOW, 1440)), raced(2, ago(NOW, 2880))] })).toBeNull()
+  })
+  it('R2.6 each switch stops its own kind', () => {
+    expect(run(NOW, { ...gym, gymOn: false })).toBeNull()
+    expect(run(at('13:00'), { mealsOn: false })).toBeNull()
+    expect(run(at('20:00'), { mealsOn: false })).toBeNull()
+    expect(run(at('22:10'), { bedtime: '22:30', windDownOn: false })).toBeNull()
+    expect(run(NOW, { quick: [{ id: 1, title: 'a' }, { id: 2, title: 'b' }], raceOn: false })).toBeNull()
   })
 })

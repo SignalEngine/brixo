@@ -25,7 +25,7 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import java.util.concurrent.Executors
 
-// "Learn a face" (long-press the Hub Desk icon): type a name, look at the phone and turn your head a little; after VIEWS good
+// "Learn a face" (Life Hub settings, or long-press the Hub Desk icon): type a name, look at the phone and turn your head a little; after VIEWS good
 // views the prints are saved on the phone (faces.txt) and the robot greets that name. The small picture shows what the model sees,
 // in memory only. "Forget" removes a person. MainActivity's camera is off while this screen is open (it pauses).
 class EnrolActivity : ComponentActivity() {
@@ -111,7 +111,7 @@ class EnrolActivity : ComponentActivity() {
             val note = when {
                 shot == null -> "No face found. Come a little closer."
                 shot.faces > 1 -> "Only one face, please."
-                prints.isNotEmpty() && FaceMatch.cosine(shot.print, FaceMatch.unit(mean(prints))) < SAME_MIN -> "That looks like someone else. Hold still."
+                prints.isNotEmpty() && FaceMatch.cosine(shot.print, FaceMatch.unit(mean(prints))) < FaceModel.CHOSEN.sameMin -> "That looks like someone else. Hold still."
                 else -> { prints.add(shot.print); null }
             }
             val got = prints.size
@@ -171,6 +171,5 @@ class EnrolActivity : ComponentActivity() {
     companion object {
         const val VIEWS = 10
         private const val GAP_MS = 500L
-        private const val SAME_MIN = 0.35f // a view this far from the others is not the same person
     }
 }

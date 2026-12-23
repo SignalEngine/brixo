@@ -6,11 +6,12 @@ import { Home } from './Home'
 import { LifePage } from './Life'
 import { WorkPage, workDone, type Pick } from './Work'
 import { AddControl } from './cards/AddControl'
-import { TILE_IDS, tileShown, pageAfterBlockEnd, tileLabel, type LifeTile, type TileId, type WorkTile } from './homeView'
+import { TILE_IDS, tileShown, pageAfterBlockEnd, tileLabel, type LifeTile, type TileId, type WorkTile, LOAD_NOTICE, loadFailure } from './homeView'
 import { landing } from './landing'
 import { askReminderRound } from './russianView'
 import { EditSheet } from './cards/EditSheet'
 import { SettingsSheet } from './cards/SettingsSheet'
+import { deadSettings, settingsPop } from './settings/table'
 import { syncLook } from './look'
 import { botName, setBotName } from './botName'
 import { StreakSheet } from './cards/StreakSheet'
@@ -36,6 +37,7 @@ import { CharacterSheet } from './game/CharacterSheet'
 import { TreatShop } from './game/TreatShop'
 
 const POP_MS = 1600
+const LOAD = Date.now() // marks this page load's own Settings history entries
 
 // After 18:00 the app opens on Life unless Robin switched by hand today.
 const savedSide = (): SavedSide | null => {
@@ -46,7 +48,7 @@ const openingSide = (): Side => startSide(new Date().toISOString(), savedSide())
 export function App() {
   const [side, setSide] = useState<Side>(openingSide)
   const [today, setToday] = useState<Today | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<false | 'down' | 'unpaired'>(false)
   const [message, setMessage] = useState<string | null>(null)
   const [focusMin, setFocusMin] = useState(20)
   const [features, setFeatures] = useState<string[] | undefined>(undefined) // undefined until Hub answers: all shown
@@ -58,7 +60,16 @@ export function App() {
   const [charOpen, setCharOpen] = useState(false)
   const [shopOpen, setShopOpen] = useState(false)
   const [game, setGame] = useState<GameSheet | null>(null)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  // Which Settings page shows ('home', a group or a page behind a row); null = closed. Each one owns a history entry, so Back steps out one level.
+  const [settingsPage, setSettingsPage] = useState<string | null>(null)
+  const settingsRef = useRef<string | null>(null)
+  const showSettings = (page: string | null) => { settingsRef.current = page; setSettingsPage(page) }
+  const openSettings = (page = 'home') => {
+    if (settingsRef.current === page) return // a double tap must not push twice
+    history.pushState({ settings: page, load: LOAD }, '')
+    showSettings(page)
+  }
+  const backSettings = () => { if (history.state?.settings) history.back(); else showSettings(null) }
   const [, setShownName] = useState(botName()) // botName() is read while rendering, so a change needs a render
   const applyName = (n: string) => { setBotName(n); setShownName(n) }
   const [finishedHere, setFinishedHere] = useState(false)
@@ -90,8 +101,8 @@ export function App() {
       if (n !== asked.current) return
       setFailed(false)
       setToday(t)
-    } catch {
-      if (n === asked.current) setFailed(true)
+    } catch (e) {
+      if (n === asked.current) setFailed(loadFailure(e))
     }
   }, [])
 
@@ -208,7 +219,7 @@ export function App() {
   }
   goRef.current = go
   useEffect(() => {
-    if (history.state?.tile || history.state?.chat) history.replaceState(null, '') // a reload lands on home, so the old page or chat entry must not count as open
+    if (history.state?.tile || history.state?.chat || history.state?.settings) history.replaceState(null, '') // a reload lands on home, so the old page, chat or settings entry must not count as open
     // Back closes the call first, then the chat, then a page. The chat and the call each own a history entry, like a page does.
     const pop = () => {
       if (chatRef.current) {
@@ -217,6 +228,10 @@ export function App() {
         else if (!st.talk && talkRef.current) { talkRef.current = false; setTalking(false) }
         return
       }
+      // A Settings entry with no Settings to show (left from before a reload, or reached with Forward): step past it.
+      if (deadSettings(settingsRef.current, history.state, LOAD)) { showSettings(null); history.back(); return }
+      const settings = settingsPop(settingsRef.current, history.state)
+      if (settings !== undefined) { showSettings(settings); return }
       goRef.current(null)
     }
     window.addEventListener('popstate', pop)
@@ -300,17 +315,17 @@ export function App() {
   return (
     <>
     <div class={`screen ${home ? 'home' : 'page'} ${done && (home || open === 'focus') ? 'onebit' : ''}`} style={home ? undefined : { viewTransitionName: 'tile' }}>
-      {home ? <TopRow level={today?.level} game={game} days={today?.streak.days} stress={today?.stressDay?.last} onStress={() => setStressOpen(true)} onLevel={() => (game ? setCharOpen(true) : setSheet(true))} onSettings={() => setSettingsOpen(true)} /> : <PageHero key={open} title={tileLabel(open, features)} arts={open === 'spa' ? ['spa', 'cinema'] : [open === 'history' ? 'focus' : open === 'hoover' || open === 'heaters' || open === 'music' ? 'today' : open === 'russian' ? 'read' : open]} side={side} />}
+      {home ? <TopRow level={today?.level} game={game} days={today?.streak.days} stress={today?.stressDay?.last} onStress={() => setStressOpen(true)} onLevel={() => (game ? setCharOpen(true) : setSheet(true))} onSettings={() => openSettings()} /> : <PageHero key={open} title={tileLabel(open, features)} arts={open === 'spa' ? ['spa', 'cinema'] : [open === 'history' ? 'focus' : open === 'hoover' || open === 'heaters' || open === 'music' ? 'today' : open === 'russian' ? 'read' : open]} side={side} />}
       {flash && open === flash.tile && <p class="notice" role="status">{flash.text}</p>}
-      {failed && <p class="notice err" role="status">Can't reach Life Hub — retrying</p>}
-      {message && !failed && <p class="notice err" role="status">{message}</p>}
+      {failed && !message && <p class="notice err" role="status">{LOAD_NOTICE[failed]}</p>}
+      {message && <p class="notice err" role="status">{message}</p>}
       {today?.streak.freshStart && <p class="notice">Fresh start — new week.</p>}
       {!today && !failed && <p class="notice">Loading…</p>}
       {homeToday && home && <Home game={game} reloadGame={loadGame} today={homeToday} side={side} onBreak={onBreak} pickTitle={pickTitle} pickLane={pick?.lane} flip={flip} onOpen={go} reload={load} onStartNext={startNext} features={features} />}
       {today && open && side === 'work' && TILE_IDS.work.includes(open) && tileShown(open, features) && <div class="page-body"><WorkPage tile={open as WorkTile} today={today} running={running} ended={ended} focusMin={focusMin} breakMin={breakMin} doneIds={doneIds} act={act} features={features} finishedHere={finishedHere} pick={pick} onPick={setPick} openFocus={() => go('focus')} /></div>}
       {today && open && side === 'life' && TILE_IDS.life.includes(open) && tileShown(open, features) && <div class="page-body"><LifePage tile={open as LifeTile} today={today} running={running} ended={ended} focusMin={focusMin} breakMin={breakMin} doneIds={doneIds} act={act} features={features} /></div>}
       {editing && <EditSheet target={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void load() }} />}
-      {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} onSaved={(st) => { void load(); setFocusMin(Number(st.focus_min) || 20); setBreakMin(Number(st.break_min) || 5); applyName(st.assistant_name) }} />}
+      {settingsPage && <SettingsSheet page={settingsPage} onPage={openSettings} onBack={backSettings} fail={fail} onSaved={(st) => { void load(); setFocusMin(Number(st.focus_min) || 20); setBreakMin(Number(st.break_min) || 5); applyName(st.assistant_name) }} />}
       {charOpen && game && <CharacterSheet game={game} onClose={() => setCharOpen(false)} onStreak={() => setSheet(true)} onShop={() => setShopOpen(true)} onChanged={loadGame} />}
       {shopOpen && game && <TreatShop game={game} onClose={() => setShopOpen(false)} onChanged={loadGame} />}
       {sheet && today && <StreakSheet today={today} onClose={() => setSheet(false)} />}

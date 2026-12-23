@@ -3,7 +3,7 @@ package app.hub.desk
 import kotlin.math.sqrt
 
 // "Know who it is": the pure part (no camera, no model), unit tested on the JVM. FaceEmbed.kt turns a face into a print:
-// 512 numbers from the face model, length 1. Two prints of the same face point the same way, so their cosine is high.
+// a row of numbers from the face model, length 1. Two prints of the same face point the same way, so their cosine is high.
 // Only prints are kept (faces.txt in the app's private files). A picture of a face is never stored or sent anywhere.
 
 data class Person(val name: String, val prints: List<FloatArray>)
@@ -14,11 +14,23 @@ sealed class WhoDecision {
     class Off(val why: String) : WhoDecision() // the face model could not start (why = the error): the robot greets everyone until a retry works
 }
 
+// The face file and the numbers that belong to it. sameMin: while learning, a view this far from the others is not the same person.
+// scaled: the input is (x-127.5)/127.5, else raw 0-255. Measured 22 Dec on LFW's gallery (311 people, tools/face/eval.py):
+// PRIVATE at 0.40 names 0.05% of strangers and misses 0.44% of own photos; PUBLIC at 0.50 names 0.25% and misses 0.75%.
+// sameMin sits 0.05 under the threshold (PUBLIC's was not measured on its own).
+class FaceModel(val asset: String, val size: Int, val threshold: Float, val scaled: Boolean, val sameMin: Float) {
+    companion object {
+        val PRIVATE = FaceModel("w600k_mbf_h.onnx", 512, 0.40f, true, 0.35f)
+        val PUBLIC = FaceModel("sface_h.onnx", 128, 0.50f, false, 0.45f)
+        val CHOSEN = if (BuildConfig.PUBLIC_FACE_MODEL) PUBLIC else PRIVATE
+    }
+}
+
 object FaceMatch {
-    // Cosine a print must reach to be named. Chosen on LFW (tools/face/eval.py, numbers in vault/Features/hub.md):
+    // Cosine a print must reach to be named. Chosen on LFW (numbers in vault/Features/hub.md):
     // naming a stranger is the worse mistake, so the threshold sits above almost every stranger pair.
-    const val THRESHOLD = 0.40f
-    const val SIZE = 512
+    val THRESHOLD = FaceModel.CHOSEN.threshold
+    val SIZE = FaceModel.CHOSEN.size
 
     fun unit(v: FloatArray): FloatArray {
         val n = sqrt(v.fold(0.0) { s, x -> s + x * x }).toFloat()

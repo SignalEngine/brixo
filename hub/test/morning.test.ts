@@ -4,9 +4,9 @@ import { createStore } from '../src/store.js'
 import { saveGym, type GymState } from '../src/gym.js'
 import { ingestText } from '../src/ingest.js'
 import { fakeAi } from './fakes.js'
-import { sendPick } from '../src/focus.js'
+import { pickFromChat, sendPick } from '../src/focus.js'
 import { ingestHealth } from '../src/night.js'
-import { type IdeaInput, awakeTick, CALENDAR_SCOPE, createCalendar, createIdea, morningDue, morningNote, sendMorning, weighNudgeTick, WEIGH_NUDGE, strikeOffLine, NO_RAMP, WEIGH_IN, STRIKE_OFF } from '../src/morning.js'
+import { type IdeaInput, awakeTick, CALENDAR_SCOPE, createCalendar, createIdea, morningDue, morningNote, sendMorning, weighNudgeTick, WEIGH_NUDGE, strikeOffLine, NO_RAMP, WEIGH_IN, STRIKE_OFF, ZEPP_LINE } from '../src/morning.js'
 
 // 2026-10-30 is a Friday; London is on GMT (clocks went back 10-25), so London time = UTC.
 const sleep = (db: ReturnType<typeof openDb>, start: string, end: string, durS: number) =>
@@ -34,6 +34,7 @@ describe('when the morning message goes out', () => {
 
   it('Pick 3 waits for a night still growing, until the backstop', async () => {
     const { db, store } = mk()
+    store.setSetting('morning_on', 'off') // the Pick on its own
     store.addTask({ title: 'A', side: 'work', lane: 'own', estMinutes: null, firstStep: null })
     sleep(db, '2026-11-02T01:15:00.000Z', '2026-11-02T08:20:00.000Z', 25500)
     ingestHealth(db, { heart_rate: [{ time: '2026-11-01T08:25:00.000Z', avg: 50 }] })
@@ -45,6 +46,7 @@ describe('when the morning message goes out', () => {
   })
   it('Pick 3 goes at its time once the phone has run past the night, and holds with no night yet', async () => {
     const { db, store } = mk()
+    store.setSetting('morning_on', 'off') // the Pick on its own
     store.addTask({ title: 'A', side: 'work', lane: 'own', estMinutes: null, firstStep: null })
     const sent: string[] = [], send = async (t: string) => { sent.push(t); return 1 }
     await sendPick(store, '2026-11-02T08:30:00.000Z', send)
@@ -76,7 +78,7 @@ describe('when the morning message goes out', () => {
     sleep(db, ...NIGHT)
     let ideas = 0, up = false
     const sent: string[] = []
-    const send = async (t: string) => { if (!up) throw new Error('ntfy 503'); sent.push(t) }
+    const send = async (t: string) => { if (!up) throw new Error('ntfy 503'); return sent.push(t) }
     const deps = { idea: async () => { ideas++; return { start: 'Morning', meal: 'Eggs' } } }
     await expect(sendMorning(store, '2026-10-30T09:00:00.000Z', send, deps)).rejects.toThrow('ntfy 503')
     up = true
@@ -390,24 +392,34 @@ describe('weigh-in nudge when he looks awake', () => {
     await weighNudgeTick(store, AT, send)
     expect(send).toHaveBeenCalledTimes(2)
   })
-  it('the night landing counts as awake, and the briefing then leaves the line out', async () => {
+  it('once the briefing is due no separate nudge goes: the briefing carries the line', async () => {
     const { db, store } = mk(), send = vi.fn(async () => {})
     sleep(db, ...NIGHT)
+    await up(db, store, send)
     await weighNudgeTick(store, AT, send)
-    expect(send).toHaveBeenCalledWith(WEIGH_NUDGE)
-    const brief = vi.fn(async (_: string) => {})
+    expect(send).not.toHaveBeenCalled()
+    const brief = vi.fn(async (_: string) => 1)
     await sendMorning(store, AT, brief)
-    expect(brief.mock.calls[0][0]).not.toContain(WEIGH_IN)
+    expect(brief.mock.calls[0][0]).toContain(WEIGH_IN)
   })
-  it('a briefing drafted during an outage still drops the line once the nudge has gone', async () => {
+  it('the briefing that carries the weigh-in line also says to open Zepp', async () => {
+    const { db, store } = mk()
+    sleep(db, ...NIGHT)
+    const brief = vi.fn(async (_: string) => 1)
+    await sendMorning(store, AT, brief)
+    expect(brief.mock.calls[0][0]).toContain(`${WEIGH_IN}\n${ZEPP_LINE}`)
+    expect(WEIGH_NUDGE).toBe(`Morning. ${WEIGH_IN}\n${ZEPP_LINE}`)
+  })
+  it('a briefing drafted during an outage still drops the line once he has been nudged', async () => {
     const { db, store } = mk()
     sleep(db, ...NIGHT)
     await expect(sendMorning(store, AT, async () => { throw new Error('down') })).rejects.toThrow()
     expect(store.getSetting('morning_draft', '')).toContain(WEIGH_IN)
-    await weighNudgeTick(store, AT, async () => {})
-    const brief = vi.fn(async (_: string) => {})
+    store.setSetting('weigh_nudge_day', '2026-10-30')
+    const brief = vi.fn(async (_: string) => 1)
     await sendMorning(store, AT, brief)
     expect(brief.mock.calls[0][0]).not.toContain(WEIGH_IN)
+    expect(brief.mock.calls[0][0]).not.toContain(ZEPP_LINE)
   })
   it('briefing off: nothing', async () => {
     const { db, store } = mk(), send = vi.fn(async () => {})
@@ -461,5 +473,77 @@ describe('awake_at: when he is up (the day plan waits for it)', () => {
     sleep(db, ...NIGHT)
     ingestHealth(db, { heart_rate: [{ time: '2026-10-30T07:30:00Z', avg: 70 }] })
     expect(awakeTick(store, '2026-10-30T07:31:00.000Z')).toBe(true)
+  })
+})
+
+describe('one morning message: the Pick is its last part', () => {
+  const AT = '2026-10-30T07:30:00.000Z' // a Friday, before pick_time
+  const hub = (titles = ['A', 'B', 'C']) => {
+    const { db, store } = mk()
+    sleep(db, ...NIGHT)
+    for (const title of titles) store.addTask({ title, side: 'work', lane: 'own', estMinutes: null, firstStep: null })
+    return { db, store }
+  }
+  const sender = (fail = 0) => { const sent: string[] = []; return { sent, send: async (t: string) => { if (fail-- > 0) throw new Error('down'); sent.push(t); return 7 } } }
+
+  it('goes with the briefing, whatever pick_time says, and only once', async () => {
+    const { store } = hub(), s = sender()
+    await sendPick(store, '2026-10-30T09:00:00.000Z', s.send) // the lone Pick holds back
+    expect(s.sent).toEqual([])
+    await sendMorning(store, AT, s.send)
+    await sendPick(store, '2026-10-30T09:00:00.000Z', s.send)
+    await sendMorning(store, '2026-10-30T09:00:30.000Z', s.send)
+    expect(s.sent).toHaveLength(1)
+    expect(s.sent[0].startsWith('Morning briefing')).toBe(true)
+    expect(s.sent[0].split('\n\n').at(-1)).toMatch(/Pick 3 for today:\n1\. A\n2\. B\n3\. C/)
+    expect(store.replyKeys(7)).toContain('pick3')
+    expect(store.getSetting('pick_sent_day', '')).toBe('2026-10-30')
+    expect(pickFromChat(store, '1 3', AT)).toBe('Today: A, C')
+  })
+  it('a failed send commits nothing and retries with the same list, built into neither draft', async () => {
+    const { store } = hub(), s = sender(1)
+    await expect(sendMorning(store, AT, s.send)).rejects.toThrow()
+    expect([store.getSetting('pick_sent_day', ''), store.getSetting('morning_sent', ''), store.replyKeys(7)]).toEqual(['', '', []])
+    expect(store.getSetting('morning_draft', '')).not.toContain('Pick 3')
+    expect(pickFromChat(store, '4', AT)).toBe("There's no number 4 on that list.") // the list is set before the send
+    store.addTask({ title: 'D', side: 'work', lane: 'client', estMinutes: null, firstStep: null })
+    await sendMorning(store, AT, s.send)
+    expect(s.sent[0]).toContain('1. A')
+    expect(s.sent[0]).not.toContain('D')
+  })
+  it('after 14:00 the lone Pick sends the same stored list', async () => {
+    const { store } = hub(), s = sender()
+    await expect(sendMorning(store, AT, async () => { throw new Error('down') })).rejects.toThrow()
+    store.addTask({ title: 'D', side: 'work', lane: 'client', estMinutes: null, firstStep: null })
+    await sendPick(store, '2026-10-30T13:59:00.000Z', s.send)
+    expect(s.sent).toEqual([])
+    await sendPick(store, '2026-10-30T14:00:00.000Z', s.send)
+    expect(s.sent).toHaveLength(1)
+    expect(s.sent[0]).not.toContain('D')
+  })
+  it('Telegram off (message id 0) still counts as sent', async () => {
+    const { store } = hub()
+    await sendMorning(store, AT, async () => 0)
+    expect(store.getSetting('pick_sent_day', '')).toBe('2026-10-30')
+  })
+  it('with nothing else to say, the Pick goes alone and uses the morning message; no pick, no message', async () => {
+    vi.stubEnv('HUB_FEATURES', 'mail')
+    try {
+      const { store } = hub(), s = sender()
+      await sendMorning(store, AT, s.send)
+      expect(s.sent).toHaveLength(1)
+      expect(s.sent[0]).toMatch(/^(?!Morning briefing)[\s\S]*Pick 3 for today/)
+      expect(store.getSetting('morning_sent', '')).toBe('2026-10-30')
+      const none = hub([]), n = sender()
+      await sendMorning(none.store, AT, n.send)
+      expect([n.sent, none.store.getSetting('morning_sent', '')]).toEqual([[], '2026-10-30'])
+    } finally { vi.unstubAllEnvs() }
+  })
+  it('a weekend morning has no Pick', async () => {
+    const { db, store } = mk(), s = sender()
+    store.addTask({ title: 'A', side: 'work', lane: 'own', estMinutes: null, firstStep: null })
+    await sendMorning(store, '2026-10-31T10:40:00.000Z', s.send)
+    expect(s.sent.join()).not.toContain('Top task')
+    expect(db.prepare('SELECT 1 FROM hub_replies').all()).toEqual([])
   })
 })

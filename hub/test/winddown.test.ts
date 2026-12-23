@@ -125,3 +125,60 @@ describe('winddown_on setting', () => {
     expect((await (await app.request('/api/settings')).json() as any).winddown_on).toBe('0')
   })
 })
+
+describe('at the desk the pop-up asks instead', () => {
+  const AT = '2026-12-01T22:20:00.000Z'
+  const hub = (seenSecondsAgo: number, set: Record<string, string> = {}) => {
+    const store = createStore(openDb(':memory:'))
+    store.setSetting('desk_last_seen', new Date(Date.parse(AT) - seenSecondsAgo * 1000).toISOString())
+    for (const [k, v] of Object.entries(set)) store.setSetting(k, v)
+    return store
+  }
+  const plus = (iso: string, min: number) => new Date(Date.parse(iso) + min * 60_000).toISOString()
+  const LEAD = '2026-12-01T22:15:00.000Z' // default bedtime 23:00, minus 45 min
+  const tickAt = async (store: ReturnType<typeof hub>, at: string, desk = true) => {
+    store.setSetting('desk_last_seen', desk ? at : '')
+    return [(await run(store, at)).length, store.getSetting('winddown_sent_day', '') !== '']
+  }
+  const popUp = (store: ReturnType<typeof hub>, at: string, shown: boolean, outcome: string | null = null) =>
+    store.db.prepare("INSERT INTO bubbles (kind, text, created_at, shown_at, expires_at, answered_at, outcome) VALUES ('wind_down', 'x', ?, ?, ?, ?, ?)").run(at, shown ? at : null, plus(at, 10), outcome ? at : null, outcome)
+
+  it('at the desk with nothing drawn: waits 20 min for the pop-up, then pings', async () => {
+    const store = hub(0)
+    popUp(store, LEAD, false); popUp(store, LEAD, false, 'skipped:gap')
+    expect(await tickAt(store, LEAD)).toEqual([0, false])
+    expect(await tickAt(store, plus(LEAD, 19))).toEqual([0, false])
+    store.setSetting('desk_last_seen', plus(LEAD, 20))
+    expect((await run(store, plus(LEAD, 20)))[0]).toMatch(/^Wind down: bed in about 25 min\.\n/) // counted from now
+    expect(store.getSetting('winddown_sent_day', '')).not.toBe('')
+  })
+  it('leaves the desk before anything is drawn: the ping goes out then', async () => {
+    const store = hub(0)
+    await tickAt(store, LEAD)
+    expect(await tickAt(store, plus(LEAD, 5), false)).toEqual([1, true])
+  })
+  it('drawn or "Not now": no ping and the night is spent', async () => {
+    const drawn = hub(0); popUp(drawn, LEAD, true)
+    expect(await tickAt(drawn, plus(LEAD, 1))).toEqual([0, false]) // still on his face
+    expect(await tickAt(drawn, plus(LEAD, 11))).toEqual([0, true])
+    const refused = hub(0); popUp(refused, plus(LEAD, -180), true, 'no')
+    expect(await tickAt(refused, LEAD, false)).toEqual([0, true])
+    const lastNight = hub(0); popUp(lastNight, plus(LEAD, -1440), true, 'no')
+    expect(await tickAt(lastNight, LEAD, false)).toEqual([1, true])
+  })
+  it('a bedtime after midnight: a refusal before midnight holds the ping after it', async () => {
+    const store = hub(0); store.setSetting('bedtime', '00:30')
+    popUp(store, '2026-12-01T20:00:00.000Z', false, 'no')
+    expect(await tickAt(store, '2026-12-02T00:05:00.000Z', false)).toEqual([0, true])
+  })
+  it('switch off or bubbles off: no wait at the desk', async () => {
+    for (const k of ['bubble_wind_down', 'bubbles']) expect(await tickAt(hub(0, { [k]: 'off' }), LEAD), k).toEqual([1, true])
+  })
+  it('a failed send after the wait retries', async () => {
+    const store = hub(0); store.setSetting('desk_last_seen', plus(LEAD, 20))
+    await expect(winddownTick(store, plus(LEAD, 20), async () => { throw new Error('down') })).rejects.toThrow()
+    expect(store.getSetting('winddown_sent_day', '')).toBe('')
+    expect(await run(store, plus(LEAD, 20))).toHaveLength(1)
+  })
+})
+

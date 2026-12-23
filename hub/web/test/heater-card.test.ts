@@ -63,7 +63,7 @@ describe('heaters tile', () => {
     expect(heatersText([ROWS[1]])).toBe('all off')
     const t = (heaters?: typeof ROWS | null) => tiles({ logs: [], tasks: [], reminders: [], kcalToday: 0 } as never, 'life', { now: 0, heaters }).find((x) => x.id === 'heaters')!
     expect(t(ROWS)).toMatchObject({ big: '1', small: 'main bedroom' })
-    expect(t().small).toBe('Heaters'); expect(t(null).big).toBe('–')
+    expect(t().small).toBe('checking'); expect(t(null)).toMatchObject({ big: '–', small: "can't check" })
   })
 })
 

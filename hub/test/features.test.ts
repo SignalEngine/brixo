@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { settingsPayload } from '../web/src/voiceView.js'
+import { createSaver } from '../web/src/settings/saver.js'
 import { featuresCommand, parseArgs } from '../src/cli.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as ai from '../src/ai.js'
@@ -14,7 +14,7 @@ import { runProposal, runProposalAsync, saveProposals } from '../src/proposals.j
 import { MEAL, fakeAi } from './fakes.js'
 import { saveFood } from '../src/foods.js'
 import { sweepWanted } from '../src/heater.js'
-import { ROUTE_FEATURE, routeFeature, ACTION_FEATURE, CORE_ACTIONS, FEATURES, FEATURE_NAME, actionFeature, checkFeatures, featureOn, filterSpans, offNotice, offReply } from '../src/features.js'
+import { ROUTE_FEATURE, routeFeature, ACTION_FEATURE, CORE_ACTIONS, FEATURES, FEATURE_NAME, actionFeature, checkFeatures, featureOn, filterSpans, offNotice, offReply, shippedFeatures } from '../src/features.js'
 
 afterEach(() => vi.unstubAllEnvs())
 
@@ -160,12 +160,28 @@ describe('feature routes', () => {
     expect(put.status).toBe(400)
     expect(await put.json()).toEqual({ error: 'unknown setting features' })
   })
-  it('FIX1: a real GET /api/settings reply goes through settingsPayload and the PUT accepts it', async () => {
+  it('GET /api/settings lists every shipped extra with its name and state; PUT extras is refused', async () => {
+    vi.stubEnv('HUB_FEATURES', 'music')
+    const app = createApi(openDb(':memory:'))
+    expect((await (await app.request('/api/settings')).json()).extras).toEqual(shippedFeatures().map((id) => ({ id, name: FEATURE_NAME[id], on: id === 'music' })))
+    const put = await app.request('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ extras: [] }) })
+    expect(put.status).toBe(400)
+    expect(await put.json()).toEqual({ error: 'unknown setting extras' })
+  })
+  it('FIX1: a real GET /api/settings reply goes into the saver and the PUT accepts its one key', async () => {
     vi.stubEnv('HUB_FEATURES', 'music')
     const app = createApi(openDb(':memory:'))
     const got = await (await app.request('/api/settings')).json()
-    const put = await app.request('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(settingsPayload(got, '')) })
-    expect(await put.json()).not.toHaveProperty('error'); expect(put.status).toBe(200)
+    let status = 0, sent: unknown
+    const put = async (b: unknown) => {
+      sent = b
+      const r = await app.request('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })
+      status = r.status
+      return r.json() as Promise<never>
+    }
+    const saver = createSaver({ loaded: got, put, get: async () => got, onView() {}, onSaved() {}, onLateFail() {} })
+    saver.change('focus_min', '25'); await saver.close()
+    expect(sent).toEqual({ focus_min: '25' }); expect(status).toBe(200)
   })
 })
 

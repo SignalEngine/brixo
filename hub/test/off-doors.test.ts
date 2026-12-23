@@ -120,7 +120,7 @@ describe('H2 morning and evening leave out what is off', () => {
   it('sendMorning sends nothing when nothing is left, and is spent for the day', async () => {
     vi.stubEnv('HUB_FEATURES', '')
     const s = freshStore()
-    const send = vi.fn(async () => {})
+    const send = vi.fn(async () => 0)
     await sendMorning(s, '2026-11-06T10:40:00.000Z', send, deps)
     expect(send).not.toHaveBeenCalled()
     expect(s.getSetting('morning_sent', '')).toBe('2026-11-06')
@@ -181,10 +181,10 @@ describe('I scheduled senders', () => {
     const store = createStore(openDb(':memory:')), sent: string[] = []
     const send = async (t: string) => void sent.push(t)
     vi.stubEnv('HUB_FEATURES', 'gym')
-    await waterNudgeTick(store, '2026-11-02T11:00:10.000Z', send)
+    await waterNudgeTick(store, '2026-11-02T13:00:10.000Z', send)
     expect(sent).toEqual([])
     vi.stubEnv('HUB_FEATURES', 'health')
-    await waterNudgeTick(store, '2026-11-02T11:00:10.000Z', send)
+    await waterNudgeTick(store, '2026-11-02T13:00:10.000Z', send)
     expect(sent).toHaveLength(1)
   })
   it('digest input leaves out meals, stress and last night with health off', async () => {
@@ -245,7 +245,7 @@ describe('M off doors', () => {
     vi.stubEnv('HUB_FEATURES', 'gym')
     expect(waterNudgeOn(store)).toBe(false)
     store.setSetting('water_nudge', 'on')
-    await waterNudgeTick(store, '2026-11-02T11:00:10.000Z', send)
+    await waterNudgeTick(store, '2026-11-02T13:00:10.000Z', send)
     expect(sent).toHaveLength(1) // chosen on, health off: still sends
     store.setSetting('water_nudge', 'off')
     vi.stubEnv('HUB_FEATURES', 'health')

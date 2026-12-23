@@ -63,8 +63,8 @@ describe('hoover tile', () => {
   it('subline is the state, or "Hoover" before it loads', () => {
     const t = (hoover?: { status: string; battery: number } | null) => tiles({ logs: [], tasks: [], reminders: [], kcalToday: 0 } as never, 'life', { now: 0, hoover }).find((x) => x.id === 'hoover')!
     expect(t({ status: 'charging', battery: 96 }).small).toBe('Charging · 96%')
-    expect(t().small).toBe('Hoover')
-    expect(t(null).small).toBe('Hoover')
+    expect(t().small).toBe('checking')
+    expect(t(null).small).toBe("can't check")
   })
 })
 

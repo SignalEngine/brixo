@@ -17,14 +17,14 @@ import java.nio.FloatBuffer
 import kotlin.math.hypot
 
 // One upright picture -> the print of the biggest face in it, all on the phone: MediaPipe's face finder gives the eyes, nose and
-// mouth; the face is turned and scaled onto the model's 112 x 112 template (FaceAlign); MobileFaceNet (InsightFace w600k_mbf,
-// ONNX, weights stored fp16 by tools/face/half.py, computed in fp32) gives 512 numbers. Mirrors tools/face/eval.py, where the threshold was measured: keep the two in step.
+// mouth; the face is turned and scaled onto the model's 112 x 112 template (FaceAlign); the face model (FaceModel.CHOSEN, a
+// MobileFaceNet in ONNX, weights stored fp16 by tools/face/half.py, computed in fp32) gives the print. Mirrors tools/face/eval.py, where the threshold was measured: keep the two in step.
 // Not thread safe: use it from one thread (FaceWatch's worker, or the enrol screen's).
 class FaceEmbed(context: Context) : AutoCloseable {
     class Shot(val print: FloatArray, val crop: Bitmap, val faces: Int, val eyePx: Float)
 
     private val env = OrtEnvironment.getEnvironment()
-    private val model: OrtSession = env.createSession(context.assets.open("w600k_mbf_h.onnx").use { it.readBytes() })
+    private val model: OrtSession = env.createSession(context.assets.open(FaceModel.CHOSEN.asset).use { it.readBytes() })
     private val input = model.inputNames.first()
     private val finder = try { FaceDetector.createFromOptions(context, FaceDetector.FaceDetectorOptions.builder()
         .setBaseOptions(BaseOptions.builder().setModelAssetPath("blaze_face_short_range.tflite").setDelegate(Delegate.CPU).build())
@@ -53,7 +53,8 @@ class FaceEmbed(context: Context) : AutoCloseable {
         val n = FaceAlign.SIDE * FaceAlign.SIDE
         val px = IntArray(n).also { crop.getPixels(it, 0, FaceAlign.SIDE, 0, 0, FaceAlign.SIDE, FaceAlign.SIDE) }
         val chw = FloatArray(3 * n)
-        for (i in 0 until n) { val c = px[i]; chw[i] = ((c shr 16 and 255) - 127.5f) / 127.5f; chw[n + i] = ((c shr 8 and 255) - 127.5f) / 127.5f; chw[2 * n + i] = ((c and 255) - 127.5f) / 127.5f }
+        val off = if (FaceModel.CHOSEN.scaled) 127.5f else 0f; val div = if (FaceModel.CHOSEN.scaled) 127.5f else 1f
+        for (i in 0 until n) { val c = px[i]; chw[i] = ((c shr 16 and 255) - off) / div; chw[n + i] = ((c shr 8 and 255) - off) / div; chw[2 * n + i] = ((c and 255) - off) / div }
         OnnxTensor.createTensor(env, FloatBuffer.wrap(chw), longArrayOf(1, 3, FaceAlign.SIDE.toLong(), FaceAlign.SIDE.toLong())).use { t ->
             model.run(mapOf(input to t)).use { out -> @Suppress("UNCHECKED_CAST") return FaceMatch.unit((out[0].value as Array<FloatArray>)[0]) }
         }

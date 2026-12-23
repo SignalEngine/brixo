@@ -1,5 +1,7 @@
 package app.hub.desk
 
+import androidx.lifecycle.Lifecycle
+import androidx.activity.ComponentActivity
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -193,11 +195,11 @@ class WakeService : Service(), DeskHost {
     private fun syncMode() {
         if (stopping) return
         if (!Mode.docked) { if (!testing) { session.onUndock(); stopMic() } }
-        else if (ModelFreePolicy.keepReader(BuildConfig.BRIXO_MODEL_FREE, Mode.docked, session.muted, testing, !session.idle) && !testing && (BuildConfig.BRIXO_MODEL_FREE || session.idle)) {
-            if (!BuildConfig.BRIXO_MODEL_FREE) detecting = true
+        else if (!session.muted && !testing && session.idle) {
+            detecting = true
             if (reader == null) resetWake = true
             startMic()
-        } // normal profile keeps its warm detector; model-free opens only for an active session
+        }
         getSystemService(NotificationManager::class.java).notify(NOTE_ID, note())
     }
 
@@ -206,7 +208,7 @@ class WakeService : Service(), DeskHost {
         session.toggleMute()
         prefs().edit().putBoolean(MUTED, session.muted).apply()
         sounds.play(if (session.muted) muteTone else unmuteTone, 1f, 1f, 1, 0, 1f)
-        if (session.muted) stopMic() else if (!testing && !BuildConfig.BRIXO_MODEL_FREE) startMic() // muted: the microphone is really off, and Android's green dot goes away
+        if (session.muted) stopMic() else if (!testing) startMic() // muted: the microphone is really off, and Android's green dot goes away
         getSystemService(NotificationManager::class.java).notify(NOTE_ID, note())
     }
 
@@ -266,11 +268,6 @@ class WakeService : Service(), DeskHost {
             Log.i(TAG, if (face != null) "wake-to-face $lastWakeMs ms" else "wake-to-face: no face page attached")
             getSystemService(NotificationManager::class.java).notify(NOTE_ID, note())
         }
-        if (BuildConfig.BRIXO_MODEL_FREE) {
-            if (app == "listening" && reader == null && !session.muted && !testing) startMic()
-            else if ((app == "waiting" || app == "offline" || app == "error") && !testing) stopMic()
-            getSystemService(NotificationManager::class.java).notify(NOTE_ID, note())
-        }
         btSwap() // the link may be up and waiting for him to finish his sentence
     }
 
@@ -278,7 +275,6 @@ class WakeService : Service(), DeskHost {
     override fun face(event: String, json: String) { Desk.event?.invoke(event, json) } // main thread, from the session
     override fun mouth(b: FloatArray) { main.post { Desk.event?.invoke("desk-mouth", "[${b[0]},${b[1]},${b[2]}]") } } // called from the audio thread
     override fun detector(on: Boolean) {
-        if (!ModelFreePolicy.wakeModelsAvailable(BuildConfig.BRIXO_MODEL_FREE)) { detecting = false; return }
         if (on) resetWake = true
         detecting = on
     }
@@ -286,7 +282,6 @@ class WakeService : Service(), DeskHost {
     // "He kept talking" then shows whether the word was nearly heard or not at all.
     @Volatile private var cutHush = 0 // frames left in which a new cut is not posted (one word = one cut)
     override fun wakeWatch(on: Boolean) {
-        if (!ModelFreePolicy.wakeModelsAvailable(BuildConfig.BRIXO_MODEL_FREE)) { cutWatch = false; return }
         if (on) { cutPeak = 0f; cutHush = 0; resetWake = true; cutWatch = true; return }
         if (!cutWatch) return
         cutWatch = false
@@ -310,9 +305,7 @@ class WakeService : Service(), DeskHost {
             if (!testing && !ringing) btStart("talk opened")
         } else { btBlocked = false; btEnd(); am.clearCommunicationDevice(); am.mode = AudioManager.MODE_NORMAL }
         // the mic's input path is picked when it opens, so reopen it in the new mode; never while muted (mute is closing it)
-        if (ModelFreePolicy.startMicOnCall(on && BuildConfig.BRIXO_MODEL_FREE, reader != null, session.muted, testing)) startMic()
-        else if (!on && BuildConfig.BRIXO_MODEL_FREE && !testing) stopMic()
-        else if (reader != null && !session.muted) reopenMic()
+        if (reader != null && !session.muted) reopenMic()
     }
 
     override fun savedSetup(): MicSetup? = liveMic.takeIf { inCall }
@@ -595,8 +588,8 @@ class WakeService : Service(), DeskHost {
                         if (t == null || t != wantType) { onBt = false; main.post { if (relay.epoch == e) btDrop("mic is routed to type ${t ?: -1}") } }
                         else if (btFrames == 1) main.post { if (relay.epoch == e) btLive() }
                     }
-                    loss.frame(SystemClock.elapsedRealtime(), frame.all { it.toInt() == 0 })?.let { (g, lost) -> val zf = loss.zeroFirst; val zl = loss.zeroLast; main.post { talk.send("""{"type":"devices","micGapMs":$g,"lostMs":$lost,"zeroFromMs":$zf,"zeroToMs":$zl}""") } }
-                    if (detecting && ModelFreePolicy.wakeModelsAvailable(BuildConfig.BRIXO_MODEL_FREE)) {
+                    loss.frame(SystemClock.elapsedRealtime(), frame.all { it.toInt() == 0 })?.let { (g, lost) -> val zf = loss.zeroFirst; val zl = loss.zeroLast; main.post { talk.send("""{"type":"devices","micGapMs":$g,"lostMs":$lost,"zeroFromMs":$zf,"zeroToMs":$zl,"mic":"$liveSetup"}""") } }
+                    if (detecting) {
                         var by = 0; var hit = -1; var hitScore = 0f // read inside the lock: a skipped feed (stopping) must not reuse an old fire
                         val score = synchronized(wake) { if (stopping) 0f else { if (resetWake) { resetWake = false; wake.reset(); near.reset() }; wake.feed(frame, Wake.IDLE_AT).also { by = wake.lastModel; hit = wake.fired; if (hit >= 0) hitScore = wake.firedScore } } }
                         near.feed(score, by, frame, SystemClock.elapsedRealtime())?.let { m ->
@@ -614,7 +607,7 @@ class WakeService : Service(), DeskHost {
                             talk.carry(pre.toList()) // this frame and the ones after it follow through onMicFrame
                             main.post { if (talkAllowed(Mode.docked, testing, stopping) && relay.epoch == e) session.onWake() }
                         }
-                    } else if (cutWatch && ModelFreePolicy.wakeModelsAvailable(BuildConfig.BRIXO_MODEL_FREE)) { // a reply is being thought of or spoken: the same model, on the call-mode mic
+                    } else if (cutWatch) { // a reply is being thought of or spoken: the same model, on the call-mode mic
                         var hit = -1
                         val score = synchronized(wake) { if (stopping) 0f else { if (resetWake) { resetWake = false; wake.reset() }; wake.feed(frame, Wake.CUT_AT).also { hit = wake.fired } } }
                         if (score > cutPeak) cutPeak = score
@@ -709,7 +702,7 @@ class WakeService : Service(), DeskHost {
         testing = false
         if (testCall) callMode(false)
         testCall = false
-        if (!session.muted && !stopping && !BuildConfig.BRIXO_MODEL_FREE) { detecting = true; resetWake = true; startMic() }
+        if (!session.muted && !stopping) { detecting = true; resetWake = true; startMic() }
         return true
     }
 
@@ -721,7 +714,7 @@ class WakeService : Service(), DeskHost {
         val wake = if (lastWakeMs >= 0) " · wake to face $lastWakeMs ms" else ""
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle(if (session.muted) "Brixo: microphone off" else if (!Mode.docked) "Brixo: in your hand (wake word off)" else if (BuildConfig.BRIXO_MODEL_FREE && session.idle) "Brixo: tap to talk" else if (BuildConfig.BRIXO_MODEL_FREE) "Brixo: listening" else "Brixo is listening for \"Brixo\"")
+            .setContentTitle(if (session.muted) "Brixo: microphone off" else if (!Mode.docked) "Brixo: in your hand (wake word off)" else "Brixo is listening for \"Brixo\"")
             .setContentText("build ${BuildConfig.STAMP}$wake")
             .setContentIntent(open).setOngoing(true).build()
     }
@@ -733,7 +726,7 @@ class WakeService : Service(), DeskHost {
         const val WAKE_AUDIO_MAX_MS = 2500L   // the 1 s tail arriving later than this means a gap in the mic
         const val PRE_FRAMES = 2          // 160 ms before the wake frame go to Hub too: his first word can start before the score crosses
         const val GAP_WINDOW_MS = 3000L   // micGapMs and lostMs look at the first 3 s after a wake (the call-mode mic reopen happens in it)
-        val WAKE_MODELS = listOf("hey_jarvis_v0.1.onnx", "jarvis_v1.onnx", "jarvis_v2.onnx", "brixo_v2.onnx") // + bare "Brixo" (the rename); "hey Jarvis" + bare "Jarvis" (trained in desk-app/tools/wake; v2 on the Teach run)
+        val WAKE_MODELS = listOf("hey_jarvis_v0.1.onnx", "jarvis_v1.onnx", "brixo_v2.onnx") // "hey Jarvis", bare "Jarvis", bare "Brixo" (the rename); the last two trained in desk-app/tools/wake
         // Thresholds per model, in this order: Wake.IDLE_AT and Wake.CUT_AT.
         private const val CHANNEL = "desk"
         private const val NOTE_ID = 1
@@ -759,6 +752,24 @@ class WakeService : Service(), DeskHost {
             c.startForegroundService(Intent(c, WakeService::class.java))
             return true
         }
+
+        // The mic test and Teach need the service. It is not running after a fresh pairing, a crash or a force stop: start it, then go on by itself
+        // once it is up and the screen is showing. false = it did not come up in time.
+        fun startThen(a: ComponentActivity, done: (Boolean) -> Unit) {
+            val until = SystemClock.elapsedRealtime() + START_WAIT_MS
+            val asked = try { start(a) } catch (e: Exception) { Log.e(TAG, "could not start", e); false }
+            if (!asked) return done(false)
+            val h = Handler(Looper.getMainLooper())
+            h.postDelayed(object : Runnable {
+                override fun run() {
+                    if (a.isFinishing || a.isDestroyed) return
+                    if (Desk.service != null && a.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return done(true)
+                    if (SystemClock.elapsedRealtime() >= until) return done(false)
+                    h.postDelayed(this, 100)
+                }
+            }, 100)
+        }
+        private const val START_WAIT_MS = 5000L
     }
 }
 

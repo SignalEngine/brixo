@@ -78,17 +78,13 @@ class Wake(mel: ByteArray, embedding: ByteArray, vararg words: ByteArray) : Auto
         const val SAMPLE_RATE = 16000
         const val FRAME = 1280            // 80 ms
         const val OFF = Float.MAX_VALUE   // a threshold that skips the model
-        // Per model, in WakeService.WAKE_MODELS order (hey_jarvis_v0.1, jarvis_v1, jarvis_v2, brixo_v2).
-        // Idle: hey 0.5 or v2 0.8 wakes him (v2 measured 11-17 on held-out clips: 10/10 at 0.8, 0.19 false wakes/h; v1 0.28/h).
-        // Cut (his voice over a reply): hey or v1 at 0.5, as before; v2 stays off there until a retrain.
-        // v2 fired on TV speech at very high scores (many false wakes, hey_jarvis scored low on the same audio): idle is "hey Jarvis" only until v2 is retrained with TV/room negatives.
-        // jarvis_v2.onnx holds the retrain (v3b: added hours of radio/TV-like negatives and the owner's commands).
-        // Held out: 10/10 of his Jarvis clips, 1 false wake in 25.8 h of TV-like audio at 0.8. Still OFF: that audio is far easier than his real TV. To try it: IDLE_AT = (0.5f, OFF, 0.8f).
+        // Per model, in WakeService.WAKE_MODELS order (hey_jarvis_v0.1, jarvis_v1, brixo_v2).
+        // Idle wakes on bare "Brixo" only. Cut (his voice over a reply): hey or v1 at 0.5.
         // 11-30: bare "Brixo" (brixo_v2: his Teach run 20261130-212901 + TTS incl. Russian-accent voices + radio negatives; vault/Research/brixo-wake-v1-2026-11-30.md).
-        // Held out at 0.95: 10/10 his Brixo clips, 0/10 his commands, 1 false wake in 25.8 h radio, Russian voice 10/10. Same caveat as v3b: radio is easier than his TV. Never cuts a reply.
+        // Held out at 0.95: 10/10 his Brixo clips, 0/10 his commands, 1 false wake in 25.8 h radio, Russian voice 10/10. Radio is easier than his TV. Never cuts a reply.
         // 12-06: hey_jarvis idle OFF, 54% of its wakes were false (32/59, 29 Nov-6 Dec); Robin's pick.
-        val IDLE_AT = floatArrayOf(OFF, OFF, OFF, 0.95f)
-        val CUT_AT = floatArrayOf(0.5f, 0.5f, OFF, OFF)
+        val IDLE_AT = floatArrayOf(OFF, OFF, 0.95f)
+        val CUT_AT = floatArrayOf(0.5f, 0.5f, OFF)
         // The first model at or over its own threshold, -1: none. A skipped model (OFF) never fires.
         fun firstOver(scores: FloatArray, at: FloatArray): Int = scores.indices.firstOrNull { at[it] != OFF && scores[it] >= at[it] } ?: -1
         private const val MEL_OVERLAP = 480

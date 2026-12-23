@@ -279,3 +279,27 @@ describe('seen timing', () => {
     expect(t.db.prepare("SELECT 1 FROM turn_timing WHERE stage = 'seen'").get()).toBeTruthy()
   })
 })
+
+describe('replies to the Pick that rides the morning message', () => {
+  const hub = () => {
+    const ai = fakeAi({ actions: [{ type: 'note', text: 'a note' }] })
+    const t = setup(ai), store = createStore(t.db)
+    const ids = ['A', 'B', 'C', 'D'].map((title) => store.addTask({ title, side: 'work', lane: 'own', estMinutes: null, firstStep: null }).id)
+    store.setSetting('pick_list', JSON.stringify({ day: localDay(new Date().toISOString()), keys: [...ids.map((id) => `task_${id}`), 'pick3'] }))
+    return { ...t, ai, store }
+  }
+  const last = async (t: ReturnType<typeof hub>) => (await t.turns()).at(-1)!.text as string
+  it.each([['1 3 4', 'Today: A, C, D'], ['2', 'Today: B']])('"%s" answers the pick without the model', async (text, reply) => {
+    const t = hub()
+    expect((await t.send({ text })).status).toBe(202)
+    expect(await last(t)).toBe(reply)
+    expect(t.ai.inputs).toEqual([])
+  })
+  it.each(['82.5', 'weight 82.5 kg'])('"%s" is not a pick: it goes on as before and the list stays open', async (text) => {
+    const t = hub()
+    expect((await t.send({ text })).status).toBe(202)
+    await vi.waitFor(() => expect(t.ai.inputs).toHaveLength(1))
+    expect(t.store.getSetting('pick_list', '')).toContain('pick3')
+    expect(t.store.pinnedOn(localDay(new Date().toISOString()))).toEqual([])
+  })
+})

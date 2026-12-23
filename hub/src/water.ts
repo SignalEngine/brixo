@@ -1,4 +1,5 @@
 import { featureOn } from './features.js'
+import { atDesk, popUpHadIt, POPUP_WAIT_MS } from './deskFirst.js'
 import { localDay, londonMinuteOfDay } from './day.js'
 import { activityOn, readProfile } from './kcal.js'
 import { londonToUtc } from './reminders.js'
@@ -83,7 +84,7 @@ export const behindOnWater = (w: Water): boolean => w.byNow - w.ml >= WATER_BEHI
 const litres = (ml: number) => String(Number((ml / 1000).toFixed(2)))
 export const waterLine = (w: Water) => `Water: ${litres(w.ml)} L of ${litres(w.goal)} L`
 
-const NUDGE_SLOTS = ['11:00', '13:00', '15:00', '17:00', '19:00'] // London
+const NUDGE_SLOTS = ['13:00', '17:00'] // London
 const NUDGE_LATE_MS = 30 * 60_000 // a Hub that was down doesn't send a stale nudge
 
 // Each slot once a day: pings only while he is behind the water line; on track it just passes. Marked after the send, so a failed send retries next tick.
@@ -98,6 +99,11 @@ export async function waterNudgeTick(store: Store, nowIso: string, send: (text: 
   if (!slot || now - Date.parse(londonToUtc(day, slot)) > NUDGE_LATE_MS) return
   const mark = `${day} ${slot}`
   if (store.getSetting('water_nudge_last', '') === mark) return
+  const popUp = popUpHadIt(store, 'water', nowIso)
+  if (popUp === 'live') return
+  if (popUp) return store.setSetting('water_nudge_last', mark)
+  // At the desk the pop-up gets 20 min to appear; the slot stays open until then.
+  if (atDesk(store, nowIso) && store.getSetting('bubble_water', waterNudgeDefault()) === 'on' && now - Date.parse(londonToUtc(day, slot)) < POPUP_WAIT_MS) return
   const w = waterToday(store, nowIso)
   if (behindOnWater(w)) await send(`⏰ Drink water\n${waterLine(w)}, ${w.byNow - w.ml} ml behind`) // first line fixed: the push retry dedupes on it
   store.setSetting('water_nudge_last', mark)

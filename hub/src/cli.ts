@@ -31,10 +31,10 @@ export const USAGE = `hub — talk to the Hub from a terminal
                                               London time, e.g. hub remind "call mum" --at "2026-11-01 09:00"
   hub energy low|ok|high                      e.g. hub energy ok
   hub event "<title>" --date YYYY-MM-DD [--time HH:MM] [--minutes N] [--notes "..."]
-                                              on Robin's Hub calendar (London time; no --time = all day; no invites)
+                                              on the owner's Hub calendar (London time; no --time = all day; no invites)
                                               e.g. hub event "Dentist: 3pm" --date 2026-11-18
   hub say "<text>" [--link <url>] [--file <path>] [--app-only]
-                                              into Robin's Hub chat, spoken on his phone; --link adds a link, --file sends an image/file
+                                              into the owner's Hub chat, spoken on the phone; --link adds a link, --file sends an image/file
                                               --app-only: Hub chat + text-only phone alert, no voice; exits non-zero if the alert isn't accepted
                                               e.g. hub say "Research is done" --link https://claude.ai/artifact/x
   hub book-research <file.json>               import a whole-book research file (chapters, characters, places) for the book named inside it
@@ -216,7 +216,7 @@ export async function pair(out: (s: string) => void, err: (s: string) => void, e
   if (gap) { err(`No pairing link yet. ${gap}`); return 1 }
   let token: string | null = null
   try { token = readToken(dataDirFor(env)) } catch (e) { err((e as Error).message); return 1 }
-  if (!token) { err('No pairing token yet. Fix: start the Hub once (hub.service); the first start makes it.'); return 1 }
+  if (!token) { err('No pairing token yet. Fix: start the Hub once; the first start makes it.'); return 1 }
   const link = pairLink(t.url, token)
   const QRCode = (await import('qrcode')).default
   out(await QRCode.toString(link, { type: 'terminal', small: true }))
@@ -224,11 +224,12 @@ export async function pair(out: (s: string) => void, err: (s: string) => void, e
   return 0
 }
 
-export async function doctorCommand(out: (s: string) => void, env: NodeJS.ProcessEnv = localEnv()): Promise<number> {
+export async function doctorCommand(out: (s: string) => void, env: NodeJS.ProcessEnv = localEnv(), envFile = env.HUB_ENV_FILE === 'none' ? undefined : resolve(HUB_ROOT, '.env')): Promise<number> {
   const { dataDirFor, dbFileFor } = await import('./pairing.js')
-  const { doctor, exitCode } = await import('./doctor.js')
-  const rows = await doctor({ dataDir: dataDirFor(env), dbFile: dbFileFor(env), port: Number(env.HUB_PORT ?? 8790), env })
+  const { doctor, exitCode, summary } = await import('./doctor.js')
+  const rows = await doctor({ dataDir: dataDirFor(env), dbFile: dbFileFor(env), port: Number(env.HUB_PORT ?? 8790), env, envFile })
   for (const r of rows) out(`${MARK[r.status]} ${r.name}: ${r.detail}${r.fix && r.status !== 'ok' ? `\n        Fix: ${r.fix}` : ''}`)
+  out(summary(rows))
   return exitCode(rows)
 }
 

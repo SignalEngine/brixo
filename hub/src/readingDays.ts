@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { setPlace } from './bookMemory.js'
-import { logReading } from './reading.js'
+import { audibleMinutes, logReading } from './reading.js'
 import { toBook, type Book } from './books.js'
 import type { Store } from './store.js'
 import { localDay } from './day.js'
@@ -73,15 +73,7 @@ export function minutesOn(db: DatabaseSync, bookId: number, day: string): Minute
     const pages = pagesOn(db, bookId, day)
     if (pages !== null && pages > 0) return { min: Math.round((pages / book.pph) * 60), how: 'pages' }
   }
-  const samples = (db.prepare('SELECT position_ms, heard_at FROM book_listens WHERE book_id = ? ORDER BY heard_at, id').all(bookId) as { position_ms: number; heard_at: string }[])
-  let ms = 0
-  for (let i = 1; i < samples.length; i++) {
-    const moved = samples[i].position_ms - samples[i - 1].position_ms, gap = Date.parse(samples[i].heard_at) - Date.parse(samples[i - 1].heard_at)
-    // A pair counts on the day it ended; one starting the day before only when the poll was running across midnight (gap within 30 min).
-    if (localDay(samples[i].heard_at) !== day || (localDay(samples[i - 1].heard_at) !== day && gap > 30 * 60_000)) continue
-    if (moved > 0 && gap > 0) ms += Math.min(moved, gap)
-  }
-  const min = Math.round(ms / 60_000)
+  const min = audibleMinutes(db, day, bookId).get(bookId)?.get(day) ?? 0
   return min > 0 ? { min, how: 'audible' } : null
 }
 

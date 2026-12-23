@@ -23,6 +23,16 @@
 </ul>
 <p>Those services have their own privacy rules. The Hub does not control them. If the owner does not set one up, nothing goes to it.</p>
 <p>Nothing is sold or used for advertising.</p>
+<h2>The phone on the desk</h2>
+<ul>
+<li>The phone reads the camera picture itself. A picture leaves the phone only when you ask for one. For "what's this?", the Hub sends that photo to the AI service you set up.</li>
+<li>Face prints stay on the phone. The Hub gets the name the phone matched and a score.</li>
+<li>Each time the wake word wakes the phone, it sends about 3 seconds of sound from around that moment to your Hub. The Hub keeps up to 300 MB of these clips and deletes the oldest days first.</li>
+<li>When the wake word nearly matches, the phone sends the Hub numbers only: a score, the loudness and which microphone.</li>
+<li>Hand positions go to the Hub as numbers, not pictures. The Hub writes them in its log.</li>
+<li>Teach Brixo and Test my mic recordings go to your Hub and stay there until you delete them. The mic test also sends its sound to Deepgram, the speech service, to be scored.</li>
+<li>The app uses two Google libraries, MediaPipe (faces and hands) and ML Kit (the pairing QR code). Both can send Google usage figures, such as the app's ID and version and how long each step took. Google says ML Kit also sends device details and an ID for this installation, and does not send the camera picture: https://developers.google.com/ml-kit/android-data-disclosure. The MediaPipe records we inspected in the library hold no picture.</li>
+</ul>
 <h2>Revoke access</h2>
 <p>Remove Hub at myaccount.google.com/permissions.</p>
 </body>

@@ -121,10 +121,21 @@ describe('minutesOn (T4)', () => {
     listen(db, id, 0, '2026-11-06T20:00:00.000Z'); listen(db, id, 3 * 3600_000, '2026-11-06T20:10:00.000Z')
     expect(minutesOn(db, id, '2026-11-06')).toEqual({ min: 10, how: 'audible' })
   })
-  it('audible: going back counts nothing, other days\' samples are ignored', () => {
+  it('audible: going back counts nothing', () => {
     const { db, id } = setup()
-    listen(db, id, 600_000, '2026-11-05T23:00:00.000Z'); listen(db, id, 900_000, '2026-11-06T20:00:00.000Z'); listen(db, id, 100_000, '2026-11-06T20:10:00.000Z')
+    listen(db, id, 900_000, '2026-11-06T20:00:00.000Z'); listen(db, id, 100_000, '2026-11-06T20:10:00.000Z')
     expect(minutesOn(db, id, '2026-11-06')).toBeNull()
+  })
+  it('audible: the day\'s first sample counts what moved since an earlier day, never more than the time since midnight', () => {
+    const { db, id } = setup()
+    listen(db, id, 600_000, '2026-11-05T22:00:00.000Z'); listen(db, id, 2_100_000, '2026-11-06T08:25:00.000Z')
+    expect(minutesOn(db, id, '2026-11-06')).toEqual({ min: 25, how: 'audible' })
+    listen(db, id, 3_300_000, '2026-11-07T00:10:00.000Z')
+    expect(minutesOn(db, id, '2026-11-07')).toEqual({ min: 10, how: 'audible' })
+    listen(db, id, 3_900_000, '2026-11-10T09:00:00.000Z') // days later: the sample before is still found
+    expect(minutesOn(db, id, '2026-11-10')).toEqual({ min: 10, how: 'audible' })
+    listen(db, id, 14_700_000, '2026-11-12T17:00:00.000Z') // three hours on, across days: a skip or a missed sample
+    expect(minutesOn(db, id, '2026-11-12')).toBeNull()
   })
   it('audible: a pair across midnight counts on the day it ended', () => {
     const { db, id } = setup()

@@ -19,7 +19,28 @@ describe('tiles and nudge agree with the Focus page', () => {
   it('Focus tile says Break during a break', () => expect(by(tiles(base(), 'work', { ...x, onBreak: true }), 'focus')).toMatchObject({ big: 'Break' }))
   it('Focus tile names the picked task', () => expect(by(tiles(base({ tasks: [task(1, 'Next one')] }), 'work', { ...x, pickTitle: 'Picked' }), 'focus').small).toBe('Picked'))
   it('a finished day has no Next nudge', () => expect(nudge(base({ ...done, tasks: [task(1, 'Ship it')] }), 'work').text).toBe('Nothing urgent'))
-  it('Mail says what came in today', () => expect(by(tiles(base({ side: 'life' }), 'life', { ...x, mail: 0, mailIn: 13 }), 'mail')).toMatchObject({ big: '0', small: 'need you · 13 in' }))
+  it('Mail: what needs him leads, else what came in today, never a 0 over a full inbox', () => {
+    for (const side of ['life', 'work'] as const) {
+      const mail = (mail: number | null | undefined, mailIn: number | null) => by(tiles(base({ side }), side, { ...x, mail, mailIn }), 'mail')
+      expect(mail(0, 13)).toMatchObject({ big: '13', small: 'in today', quiet: false })
+      expect(mail(2, 13)).toMatchObject({ big: '2', small: 'need you · 13 in', quiet: false })
+      expect(mail(0, 0)).toMatchObject({ big: '0', small: 'in today', quiet: true })
+      expect(mail(null, 13)).toMatchObject({ big: '–', small: "can't check" })
+      expect(mail(undefined, null)).toMatchObject({ big: '–', small: 'checking' })
+    }
+  })
+  it('Read: today, else yesterday, else 0', () => {
+    const read = (todayMin: number, yesterdayMin: number) => by(tiles(base({ side: 'life', reading: { todayMin, yesterdayMin, weekMin: 0, current: [] } } as Partial<Today>), 'life', x), 'read')
+    expect(read(65, 15)).toMatchObject({ big: '1.1h', small: 'today', quiet: false })
+    expect(read(0, 15)).toMatchObject({ big: '15m', small: 'yesterday', quiet: false })
+    expect(read(0, 0)).toMatchObject({ big: '0m', small: 'today', quiet: true })
+  })
+  it('Hoover and Heaters say when they could not be checked', () => {
+    for (const id of ['hoover', 'heaters'] as const) {
+      expect(by(tiles(base({ side: 'life' }), 'life', { ...x, [id]: null }), id)).toMatchObject({ big: '–', small: "can't check" })
+      expect(by(tiles(base({ side: 'life' }), 'life', x), id)).toMatchObject({ big: '–', small: 'checking' })
+    }
+  })
   it('capped lists say so', () => {
     const r = (id: number) => ({ id, text: 'x', kind: 'ping', dueAt: '2026-12-01T09:00:00Z', repeat: null, at: null, repeatSpec: null })
     const ts = tiles(base({ side: 'life', reminders: [1, 2, 3, 4, 5].map(r) } as Partial<Today>), 'life', { ...x, mail: 10 })
@@ -38,7 +59,7 @@ describe('tiles: Life', () => {
   it('shows live numbers', () => {
     const t = base({ side: 'life', kcalToday: 1050, protein: { eaten: 68, target: 120 }, night: { asleep_min: 360 } as Today['night'], napMin: 18,
       tasks: [task(1, 'Buy milk', null, 'life')], dailies: [{ id: 1, title: 'Stretch', done: false, streak: 0 }, { id: 2, title: 'Vitamins', done: true, streak: 1 }],
-      reminders: [{ id: 1, text: 'NHS, by 1 Dec', kind: 'ping', dueAt: '2026-12-01T09:00:00Z', repeat: null, at: null, repeatSpec: null }], reading: { todayMin: 20, weekMin: 50, current: [] } })
+      reminders: [{ id: 1, text: 'NHS, by 1 Dec', kind: 'ping', dueAt: '2026-12-01T09:00:00Z', repeat: null, at: null, repeatSpec: null }], reading: { todayMin: 20, yesterdayMin: 0, weekMin: 50, current: [] } })
     const ts = tiles(t, 'life', x)
     expect(by(ts, 'food')).toMatchObject({ big: '1050', small: '68g protein' })
     const burn = { soFar: 2100, byMidnight: 2590, stepsToday: 2275 }
@@ -48,7 +69,7 @@ describe('tiles: Life', () => {
     expect(by(ts, 'today')).toMatchObject({ big: '2', small: 'Buy milk' })
     expect(by(ts, 'reminders')).toMatchObject({ big: '1', small: 'NHS, by 1 Dec' })
     expect(by(ts, 'mail')).toMatchObject({ big: '3', small: 'need you' })
-    expect(by(ts, 'read')).toMatchObject({ big: '20m', small: 'books' })
+    expect(by(ts, 'read')).toMatchObject({ big: '20m', small: 'today' })
   })
   it('says last night without a nap, and handles empty values', () => {
     expect(by(tiles(base({ night: { asleep_min: 360 } as Today['night'], napMin: 0 }), 'life', x), 'sleep').small).toBe('last night')

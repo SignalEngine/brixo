@@ -47,6 +47,12 @@ describe('extras map', () => {
       for (const r of e.row) expect(rowNames.has(r), `${e.id} row "${r}"`).toBe(true)
     }
   })
+  it('exactly gym, takeaway and music are not ready, and each says why', () => {
+    const blocks = read('../setup/extras.yaml').split(/^- id: /m).slice(1)
+    const unready = blocks.filter((b) => /^  ready: no$/m.test(b))
+    expect(unready.map((b) => b.split('\n')[0]).sort()).toEqual(['gym', 'music', 'takeaway'])
+    for (const b of unready) expect(b).toMatch(/^  missing: .{20,}$/m)
+  })
   it('the code that hides doctor rows matches extras.yaml', () => {
     const want: Record<string, string[]> = {}
     for (const e of entries) if (e.row !== 'none') for (const r of e.row) (want[r] ??= []).push(e.id)

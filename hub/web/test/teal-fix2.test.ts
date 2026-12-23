@@ -21,7 +21,7 @@ vi.mock('../src/api', () => ({
 
 import { api } from '../src/api'
 import { applyAccent, applyBody, lockDeskBody, putLook, readAccent, readBody, syncLook } from '../src/look'
-import { settingsPayload } from '../src/voiceView'
+import { createSaver } from '../src/settings/saver'
 
 const CSS = readFileSync(new URL('../src/desk/desk.css', import.meta.url), 'utf8')
 const rule = (sel: string) => { const m = CSS.split('\n').find((l) => l.startsWith(sel + ' {') || l.startsWith(sel + '{')); if (!m) throw new Error(`no rule ${sel}`); return m }
@@ -83,10 +83,12 @@ describe('D2 one writer for the look', () => {
     vi.stubGlobal('document', { documentElement: root, querySelector: () => null })
   })
   const flush = () => new Promise((r) => setTimeout(r, 0))
-  it('ordinary Save never sends accent or body', () => {
-    const s: any = { focus_min: '20', assistant_name: ' B ', accent: 'teal', body: 'black' }
-    const out = settingsPayload(s, '') as Record<string, unknown>
-    expect('accent' in out).toBe(false); expect('body' in out).toBe(false)
+  it('saving another setting never sends accent or body', async () => {
+    const s: any = { focus_min: '20', accent: 'teal', body: 'black' }
+    const put = vi.fn(async () => s)
+    const saver = createSaver({ loaded: s, put, get: async () => s, onView() {}, onSaved() {}, onLateFail() {} })
+    saver.change('focus_min', '25'); await flush()
+    expect((put.mock.calls[0] as unknown[])[0]).toEqual({ focus_min: '25' })
   })
   it('a late GET after a local change is ignored', async () => {
     let reply!: (v: { accent?: unknown; body?: unknown }) => void
@@ -107,7 +109,7 @@ describe('D2 one writer for the look', () => {
   it('unset on the server, nothing changed here: the local pair goes up once', async () => {
     await syncLook(async () => ({})); await flush()
     expect(api.saveSettings).toHaveBeenCalledTimes(1)
-    expect(api.saveSettings).toHaveBeenCalledWith({ accent: 'teal', body: 'black' })
+    expect(api.saveSettings).toHaveBeenCalledWith({ accent: 'teal', body: 'black' }, expect.anything())
   })
   it('a valid server look is applied; an unknown one is ignored; a failed GET keeps the local look and sends nothing', async () => {
     await syncLook(async () => ({ accent: 'pink', body: 'white' }))
@@ -146,7 +148,7 @@ describe('D2 one writer for the look', () => {
     vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') } })
     applyAccent('blue'); applyBody('white')
     await putLook()
-    expect(api.saveSettings).toHaveBeenLastCalledWith({ accent: 'blue', body: 'white' })
+    expect(api.saveSettings).toHaveBeenLastCalledWith({ accent: 'blue', body: 'white' }, expect.anything())
   })
 })
 

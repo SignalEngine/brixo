@@ -52,7 +52,7 @@ describe('resumeSide', () => {
 })
 
 describe('reading card helpers', () => {
-  const r = (over: Partial<ReadingToday> = {}): ReadingToday => ({ todayMin: 80, weekMin: 365, current: [], ...over })
+  const r = (over: Partial<ReadingToday> = {}): ReadingToday => ({ todayMin: 80, yesterdayMin: 0, weekMin: 365, current: [], ...over })
   it('durations: hours with padded minutes, minutes alone under an hour', () => {
     expect(readingDur(80)).toBe('1h 20m')
     expect(readingDur(365)).toBe('6h 05m')

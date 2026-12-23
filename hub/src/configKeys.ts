@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { parseEnv } from 'node:util'
 import { join } from 'node:path'
 import { FEATURE_NAME, featureOn, shippedFeatures, type Feature } from './features.js'
+import { HUB_DIR } from './paths.js'
 
 // Every key `hub config set` takes. The same list, in the same order, as setup/questions.yaml (a test checks it).
 export const ENV_KEYS = ['HUB_FEATURES', 'ANTHROPIC_API_KEY', 'DEEPGRAM_API_KEY', 'ELEVENLABS_API_KEY', 'ELEVENLABS_VOICE_ID', 'AZURE_SPEECH_KEY', 'AZURE_SPEECH_REGION', 'GOVEE_API_KEY', 'HOOVER_PYTHON', 'HEATER_PYTHON', 'HC_MCP_URL', 'GMAIL_ADDRESS', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'TYPESAFE_API_KEY', 'HC_MCP_TOKEN', 'HOME_NAME', 'HOME_LAT', 'HOME_LON', 'UBER_LAT', 'UBER_LNG', 'BODY_SEX'] as const
@@ -81,13 +82,28 @@ function service(platform: NodeJS.Platform, home: string, root: string): Service
   }
 }
 
+/** A folder as a shell word, the way bash `printf %q` writes it. */
+export const shellPath = (p: string): string => p.replace(/[^\w./+-]/gu, '\\$&')
+/** True when this computer has Brixo's service file, so the Hub starts at login. */
+export const serviceExists = (platform = process.platform, home = homedir()): boolean => existsSync(service(platform, home, '').file)
+/** The start by hand, for a computer with no user services. setup/install.sh prints the same one (a test compares them). */
+export const manualStart = (root: string): string => `cd ${shellPath(root.replace(/\/$/, ''))} && PATH="$HOME/.local/bin:$PATH" HUB_SETUP=1 npm start`
+/** True when the installed service runs from this same Hub folder. */
+const installed = (s: Service): boolean => existsSync(s.file) && readFileSync(s.file, 'utf8').split(/\r?\n/).some((l) => l.trim() === s.identity)
+/** The one command that starts (or restarts) the Hub on this computer. */
+export function restartCommand(root = HUB_DIR.replace(/[\\/]$/, ''), platform = process.platform, home = homedir()): string {
+  const s = service(platform, home, root)
+  if (installed(s)) return s.restart.map(([bin, args]) => `${bin} ${args.join(' ')}`).join('; ')
+  return platform === 'win32' ? `cd "${root}"; npm start` : manualStart(root)
+}
+
 const exec = (bin: string, args: string[]): void => void execFileSync(bin, args, { stdio: 'ignore', timeout: 20_000 })
 
 /** Restart the installed service, only if it runs from this same Hub folder. Returns the line to print. */
 export function restartService(root: string, platform = process.platform, home = homedir(), run = exec): string {
   const s = service(platform, home, root)
-  const manual = 'Restart the Hub to use the new value: stop it, then start it again'
-  if (!existsSync(s.file) || !readFileSync(s.file, 'utf8').split(/\r?\n/).some((l) => l.trim() === s.identity)) return manual
+  const manual = platform === 'win32' ? 'Restart the Hub to use the new value: stop it, then start it again' : `Restart the Hub to use the new value: stop it, then run: ${manualStart(root)}`
+  if (!installed(s)) return manual
   try {
     for (const [bin, args] of s.restart) {
       try { run(bin, args) } catch (e) { if (platform !== 'win32' || args[0] !== '/End') throw e } // a task that is not running makes /End fail; /Run must still start it

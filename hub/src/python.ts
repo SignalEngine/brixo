@@ -1,6 +1,7 @@
 import { accessSync, constants, statSync } from 'node:fs'
 import { delimiter, join, resolve } from 'node:path'
 import { HUB_DIR, REPO_ROOT } from './paths.js'
+import { shellPath } from './configKeys.js'
 
 const win = (): boolean => process.platform === 'win32'
 
@@ -28,6 +29,6 @@ export function pythonFound(py: string, ok: (p: string) => boolean = runnable, p
 }
 
 /** The command that makes the venv the runners look for, for this OS. */
-export const venvHint = (): string => win()
+export const venvHint = (root = REPO_ROOT): string => win()
   ? `Run in ${REPO_ROOT}: py -m venv .venv-hoover then .venv-hoover\\Scripts\\pip install -r hoover\\requirements.txt`
-  : `Run in ${REPO_ROOT}: python3 -m venv .venv-hoover && .venv-hoover/bin/pip install -r hoover/requirements.txt`
+  : `Run: cd ${shellPath(root)} && python3 -m venv .venv-hoover && .venv-hoover/bin/pip install -r hoover/requirements.txt`

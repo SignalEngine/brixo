@@ -27,7 +27,7 @@ import { cdPoints, isCountdown, previewCd, runCdDemo, CD_HOLD_MS, type CdRow, ty
 import { isMenu, isMenuApp, menuCols, menuHint, menuText, menuTiles, previewMenu, runMenuDemo, MENU_TILES, type MenuApp } from './menu'
 import { cardHold, cardVisible, faceFor, isCardApp, isMenuCard, MENU_CARD_MS, MENU_OPEN_MS, isMood, moodNow, previewFace, previewMood, CARD_FADE_MS, CARD_HOLD_MS, CARD_KINDS, CARD_LOAD_MS, GAZE_SEEN_U, GAZE_STEP, MOOD_HOLD_MS, REACTION_MS, SEEN_MS, type Card, type DeskState, type Face, type Look, type Mood } from './faceState'
 import { MOOD_MOVES, MOVE_MS, SIP_GAP_MS, nextIdle, type IdleMove } from './idle'
-import { MEMORY_BADGE, MEMORY_BADGE_MS, asBubble, beepDue, memoryNew, playBeep, previewBubble, BUBBLE_FADE_MS, BUBBLE_HINT, BUBBLE_NO_LABEL, BUBBLE_RESULT_MS, BUBBLE_YES, type BubbleView } from './bubble'
+import { MEMORY_BADGE, MEMORY_BADGE_MS, asBubble, beepDue, memoryNew, playBeep, postShown, previewBubble, BUBBLE_FADE_MS, BUBBLE_HINT, BUBBLE_NO_LABEL, BUBBLE_RESULT_MS, BUBBLE_YES, type BubbleView } from './bubble'
 import { AFTER_REPLY, Director, EMOTIONS, idleGapMs, idlePick, toVars, type EmoId, type Frame } from './emotion'
 import { emotionLoop } from './emotionLoop'
 const AFTER_REPLY_MS = 10_000
@@ -43,7 +43,7 @@ import './desk.css'
 const STOPPABLE: readonly DeskState['app'][] = ['listening', 'thinking', 'speaking']
 const STOP_BACK_MS = 3000 // a tap that did nothing: the key comes back
 
-declare global { interface Window { HubDesk?: { ready(): void; toggleMute(): void; talk?(): void; holdMs?(): number; holdSlop?(): number; retryCamera?(): void; stopGame?(): void; toMenu?(): void; canMenu?(): boolean; gameTap?(cell: number): void; edgeRound?(ok: boolean): void; edgeOver?(g: number, ms: number, frameMs: number, rounds: number): void; dotsRound?(ok: boolean): void; dotsOver?(g: number, ms: number, errors: number, n: number): void; countdownRound?(ok: boolean): void; countdownOver?(g: number, off: number, steps: number, ms: number): void; countdownOverLate?(g: number, off: number, steps: number, ms: number): void; timer?(seconds: number): void; alarms?(json: string): void; stopTalk?(): void; faceStyle?(): string; docked?(): boolean; dock?(on: boolean): void } } }
+declare global { interface Window { HubDesk?: { ready(): void; toggleMute(): void; talk?(): void; holdMs?(): number; holdSlop?(): number; retryCamera?(): void; stopGame?(): void; toMenu?(): void; canMenu?(): boolean; gameTap?(cell: number): void; edgeRound?(ok: boolean): void; edgeOver?(g: number, ms: number, frameMs: number, rounds: number): void; dotsRound?(ok: boolean): void; dotsOver?(g: number, ms: number, errors: number, n: number): void; countdownRound?(ok: boolean): void; countdownOver?(g: number, off: number, steps: number, ms: number): void; countdownOverLate?(g: number, off: number, steps: number, ms: number): void; timer?(seconds: number): void; alarms?(json: string): void; stopTalk?(): void; faceStyle?(): string; docked?(): boolean; dock?(on: boolean): void; openTool?(name: string): void } } }
 
 // The desk robot's face (/?desk=1), shown in the Hub Desk app's WebView. The app owns the microphone and the talk session;
 // this page only draws what the app tells it: 'desk' carries the state, 'desk-level' the sound level (0-1),
@@ -1076,8 +1076,10 @@ export function DeskScreen() {
   if (bubbleNow && !lineNow && bubbleDrawn.current !== bubbleNow.id) {
     bubbleDrawn.current = bubbleNow.id
     if (hasApp) {
-      fetch(`/api/desk/bubble/${bubbleNow.id}/shown`, { method: 'POST' }).catch(() => {})
-      try { if (beepDue(bubbleNow.id, localStorage, bubble?.beep !== false)) playBeep((window as unknown as { AudioContext?: never }).AudioContext) } catch { /* no storage or audio */ }
+      const shownId = bubbleNow.id
+      void postShown(shownId, () => bubbleExit.current?.b.id === shownId && !bubbleExit.current.until)
+      // A note is silent, and leaves the storage alone so the question it covered does not beep again when it returns.
+      try { if (bubble?.kind !== 'note' && beepDue(bubbleNow.id, localStorage, bubble?.beep !== false)) playBeep((window as unknown as { AudioContext?: never }).AudioContext) } catch { /* no storage or audio */ }
     }
     if (bubble?.kind === 'water') setTimeout(() => sipIn.current(), 0)
   }

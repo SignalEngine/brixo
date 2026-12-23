@@ -44,7 +44,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="${brixoShortcuts}" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
         <!-- Pairing. brixo://pair links open it; the screen checks the link and asks before it replaces a pairing. -->
         <activity
@@ -63,14 +63,12 @@
         <activity
             android:name=".EnrolActivity"
             android:exported="true"
-            android:enabled="${brixoModelFreeEnabled}"
             android:label="Learn a face"
             android:screenOrientation="portrait" />
         <!-- "Teach Brixo" (Teach Jarvis before the 2026-11-30 rename): opened from the launcher shortcut. Exported so the launcher can open it; it only shows a screen, and records after Start is tapped. -->
         <activity
             android:name=".TeachActivity"
             android:exported="true"
-            android:enabled="${brixoModelFreeEnabled}"
             android:label="Teach Brixo"
             android:screenOrientation="portrait" />
         <!-- "Mic test": opened from the launcher shortcut. Exported so the launcher can open it; it only shows a screen. -->

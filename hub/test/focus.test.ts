@@ -8,7 +8,7 @@ import { createApi } from '../src/api.js'
 import { createBot } from '../src/bot.js'
 import { ingestText } from '../src/ingest.js'
 import { nextUp, startBlock, stopBlock } from '../src/blocks.js'
-import { breakDown, dueOn, focusTick, pickFromChat, pickReply, sendNudge, sendPick } from '../src/focus.js'
+import { breakDown, dueOn, focusTick, pickFromChat, pickReply, sendNudge, sendPick, pickMessage } from '../src/focus.js'
 import { localDay } from '../src/day.js'
 import { normalizeActions, normalizeBreakdown } from '../src/ai.js'
 import { totalXp } from '../src/day.js'
@@ -17,7 +17,8 @@ import { fakeAi } from './fakes.js'
 const DAY = '2026-10-29' // Thursday, GMT
 const NOW = '2026-10-29T09:00:00.000Z'
 const PICK_LATE = '2026-10-29T10:31:00.000Z' // past the 10:30 backstop: no sleep data needed for the list to go
-const setup = () => { const db = openDb(':memory:'); return { db, store: createStore(db) } }
+// Morning message off: these tests are about the Pick on its own (with it on, the briefing carries the Pick).
+const setup = () => { const db = openDb(':memory:'), store = createStore(db); store.setSetting('morning_on', 'off'); return { db, store } }
 const task = (store: ReturnType<typeof createStore>, title: string, lane: 'client' | 'own' | null = 'client', side: 'work' | 'life' = 'work') =>
   store.addTask({ title, side, lane, estMinutes: null, firstStep: null })
 const sender = () => { const sent: string[] = []; let id = 100; return { sent, send: async (t: string) => { sent.push(t); return ++id } } }
@@ -83,6 +84,15 @@ describe('Pick 3 message', () => {
     expect(store.replyKeys(101)).toEqual(['task_2', 'task_3', 'task_1', 'pick3'])
   })
 
+  it('three already pinned after a failed send: the stored list is not asked again', async () => {
+    const { store } = setup()
+    const ids = ['a', 'b', 'c', 'd'].map((t) => task(store, t).id)
+    await expect(sendPick(store, PICK_LATE, async () => { throw new Error('down') })).rejects.toThrow()
+    pickFromChat(store, '1 2 3', PICK_LATE)
+    expect(store.pinnedOn(PICK_LATE.slice(0, 10))).toHaveLength(3)
+    expect(ids).toHaveLength(4)
+    expect(pickMessage(store, PICK_LATE)).toBeNull()
+  })
   it('0 tasks: nothing; 1 task: only the top-task line, no Pick and no reply keys; 2 tasks: "Pick 2" and a reply that takes 1 or 2 numbers', async () => {
     const zero = setup(), one = setup(), two = setup(), s = sender()
     await sendPick(zero.store, PICK_LATE, s.send)
@@ -383,8 +393,11 @@ describe('nothing-started nudge', () => {
     const ai = fakeAi({ actions: [{ type: 'setting', key: 'nudge', value: 'off' }] })
     expect((await ingestText(store, ai, 'nudge off', NOW)).reply).toBe('Nudge off.')
     const water = fakeAi({ actions: [{ type: 'setting', key: 'water_nudge', value: 'off' }] })
-    expect((await ingestText(store, water, 'stop the water nudges', NOW)).reply).toBe('Water nudges off.')
-    expect(store.getSetting('water_nudge', 'on')).toBe('off')
+    expect((await ingestText(store, water, 'stop the water nudges', NOW)).reply).toBe('Water reminders off, on the desk and the phone.')
+    expect([store.getSetting('water_nudge', 'on'), store.getSetting('bubble_water', 'on')]).toEqual(['off', 'off'])
+    const start = fakeAi({ actions: [{ type: 'setting', key: 'water_nudge', value: 'on' }] })
+    expect((await ingestText(store, start, 'start the water nudges', NOW)).reply).toBe('Water reminders on, on the desk and the phone.')
+    expect([store.getSetting('water_nudge', 'off'), store.getSetting('bubble_water', 'off')]).toEqual(['on', 'on'])
     const s = sender()
     await focusTick(store, T1030, s.send)
     expect(s.sent).toHaveLength(1) // pick only

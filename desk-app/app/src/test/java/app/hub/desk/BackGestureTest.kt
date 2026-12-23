@@ -24,7 +24,7 @@ class BackGestureTest {
         val toMenu = src.substringAfter("private fun openMenu() {").substringBefore("\n    }")
         val end = toMenu.indexOf("Desk.service?.endTalkForMenu()"); val open = toMenu.indexOf(".toMenu()", end.coerceAtLeast(0))
         assertTrue("the talk is not ended before the menu starts: $toMenu", end >= 0 && open > end)
-        assertTrue(src.contains("@JavascriptInterface fun canMenu(): Boolean = !BuildConfig.BRIXO_MODEL_FREE && watch != null"))
+        assertTrue(src.contains("@JavascriptInterface fun canMenu(): Boolean = watch != null"))
         assertTrue("canMenu is read on the WebView's thread", src.contains("@Volatile private var watch: FaceWatch? = null"))
         val service = File("src/main/java/app/hub/desk/WakeService.kt").readText()
         assertTrue(service.contains("fun endTalkForMenu() { session.onMenuBack() }"))

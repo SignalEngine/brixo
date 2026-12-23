@@ -40,7 +40,7 @@ describe('bubble yes: water', () => {
   })
   it('water no writes no row and mutes the kind for 60 min', async () => {
     const { s, b } = await shown()
-    expect(declineBubble(s, b.id, ahead(1))).toEqual({ ok: true, reply: 'OK, later.' })
+    expect(declineBubble(s, b.id, ahead(1))).toEqual({ ok: true, reply: 'OK, not today.' })
     expect(waterRows(s)).toEqual([])
     expect(s.db.prepare('SELECT outcome FROM bubbles').get()).toEqual({ outcome: 'no' })
     expect(runProposal(s, b.proposal_id, ahead(2)).status).toBe('done')
@@ -61,7 +61,7 @@ describe('bubble yes: water', () => {
       const r = runProposal(s, ref.id, ahead(1))
       return r.reply
     }
-    expect(line('gym')).toBe("Go get it! I'll check again in an hour")
+    expect(line('gym')).toBe("Go get it!")
     expect(line('spa')).toBe("Here's the spa")
     expect(line('race')).toBe("Here's your list")
     expect(line('lunch')).toBe('Tell me what you ate.')
@@ -124,12 +124,12 @@ describe('bubble yes: which offer a bare yes means', () => {
 })
 
 describe('bubble yes: the talk lane line', () => {
-  it('yes logs a glass and says "Logged a glass."; no says "OK, later." and logs nothing', async () => {
+  it('yes logs a glass and says "Logged a glass."; no says "OK, not today." and logs nothing', async () => {
     const a = await shown()
     expect(answerBubble(a.s, 'yes', ahead(2))).toBe('Logged a glass.')
     expect(waterRows(a.s)).toHaveLength(1)
     const b = await shown()
-    expect(answerBubble(b.s, 'no', ahead(2))).toBe('OK, later.')
+    expect(answerBubble(b.s, 'no', ahead(2))).toBe('OK, not today.')
     expect(waterRows(b.s)).toEqual([])
   })
   it('nothing on the desk (none drawn, or expired at 10 min): null, nothing logged', async () => {

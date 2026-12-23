@@ -151,7 +151,7 @@ export function createDeskApi(store: Store, deps: { allowed(c: Context): boolean
     return c.body(null, 204)
   })
 
-  // Speech bubbles: the face reports it drew one (only drawn ones count for the 30-min gap), and Robin's Yes / Not now tap.
+  // Speech bubbles: the face reports it drew one (only drawn ones count for the gap, the 4 a day and the rest rule), and Robin's Yes / Not now tap.
   app.post('/api/desk/bubble/:id/shown', (c) => (markShown(store, Number(c.req.param('id')), now()) ? c.body(null, 204) : c.json({ error: 'no such bubble' }, 404)))
   app.post('/api/desk/bubble/:id/answer', async (c) => {
     const b = await c.req.json().catch(() => null) as { answer?: unknown } | null

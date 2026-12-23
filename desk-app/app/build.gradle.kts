@@ -17,23 +17,25 @@ val sha = try {
 } catch (e: Exception) { "dev" }
 val stamp = "$sha ${ZonedDateTime.now(ZoneId.of("Europe/London")).format(DateTimeFormatter.ofPattern("HH:mm"))}"
 val pairingPreview = providers.gradleProperty("brixoPairingPreview").map(String::toBoolean).getOrElse(false)
-val modelFree = providers.gradleProperty("brixoModelFree").map(String::toBoolean).getOrElse(false)
-if (modelFree && !pairingPreview) throw GradleException("brixoModelFree requires brixoPairingPreview=true")
+val brixoPublic = providers.gradleProperty("brixoPublic").map(String::toBoolean).getOrElse(false)
+if (brixoPublic && !pairingPreview) throw GradleException("brixoPublic requires brixoPairingPreview=true")
 val previewTestAbi = providers.gradleProperty("brixoPreviewTestAbi").orNull
 if (previewTestAbi != null && !pairingPreview) throw GradleException("brixoPreviewTestAbi requires brixoPairingPreview=true")
 if (previewTestAbi != null && previewTestAbi != "x86_64") throw GradleException("brixoPreviewTestAbi only supports x86_64")
 val defaultHub = if (pairingPreview) "" else providers.gradleProperty("brixoDefaultHub").getOrElse("https://127.0.0.1:8790")
 if (!pairingPreview && !providers.gradleProperty("brixoDefaultHub").isPresent) logger.warn("brixoDefaultHub is not set: this app has no Hub address until it is paired.")
-val appId = when { modelFree -> "app.hub.desk.export"; pairingPreview -> "app.hub.desk.pairingpreview"; else -> "app.hub.desk" }
-val modelFreeAssetsDir = layout.buildDirectory.dir("generated/modelFreeAssets")
-val prepareModelFreeAssets = tasks.register<Sync>("prepareModelFreeAssets") {
+val appId = when { brixoPublic -> "app.hub.desk.export"; pairingPreview -> "app.hub.desk.pairingpreview"; else -> "app.hub.desk" }
+// The face file: InsightFace (w600k_mbf_h, research use only) stays in the owner's build; the public copy ships SFace (Apache 2.0).
+// The exported copy has no w600k_mbf_h.onnx at all, so a plain build there picks SFace too.
+val publicFace = brixoPublic || !file("src/main/assets/w600k_mbf_h.onnx").exists()
+val faceFile = if (publicFace) "sface_h.onnx" else "w600k_mbf_h.onnx"
+if (publicFace && !brixoPublic) logger.warn("w600k_mbf_h.onnx is missing: this build uses the public face file sface_h.onnx.")
+if (!file("src/main/assets/$faceFile").exists()) throw GradleException("Face file missing: src/main/assets/$faceFile")
+val assetsDir = layout.buildDirectory.dir("generated/brixoAssets")
+val prepareAssets = tasks.register<Sync>("prepareAssets") {
     from("src/main/assets")
-    exclude("**/*.onnx", "**/*.tflite", "**/*.task")
-    into(modelFreeAssetsDir)
-    doLast {
-        val remaining = fileTree(modelFreeAssetsDir).matching { include("**/*.onnx", "**/*.tflite", "**/*.task") }.files
-        check(remaining.isEmpty()) { "Model-free assets still contain model files: ${remaining.joinToString()}" }
-    }
+    exclude(if (publicFace) "w600k_mbf_h.onnx" else "sface_h.onnx") // the face file this build does not use
+    into(assetsDir)
 }
 
 android {
@@ -49,11 +51,9 @@ android {
         ndk { abiFilters += (previewTestAbi ?: "arm64-v8a") } // the Fold 5, or x86_64 only for disposable preview-emulator tests
         buildConfigField("String", "STAMP", "\"$stamp\"")
         buildConfigField("boolean", "BRIXO_PAIRING_PREVIEW", pairingPreview.toString())
-        buildConfigField("boolean", "BRIXO_MODEL_FREE", modelFree.toString())
+        buildConfigField("boolean", "PUBLIC_FACE_MODEL", publicFace.toString())
         buildConfigField("String", "DEFAULT_HUB", "\"$defaultHub\"")
         resValue("string", "shortcut_target_package", appId)
-        manifestPlaceholders["brixoModelFreeEnabled"] = (!modelFree).toString()
-        manifestPlaceholders["brixoShortcuts"] = if (modelFree) "@xml/shortcuts_model_free" else "@xml/shortcuts"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -62,10 +62,8 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { buildConfig = true }
     androidResources { noCompress += listOf("onnx", "task") }
-    if (modelFree) {
-        sourceSets.getByName("main").assets.setSrcDirs(listOf(modelFreeAssetsDir))
-        tasks.named("preBuild").configure { dependsOn(prepareModelFreeAssets) }
-    }
+    sourceSets.getByName("main").assets.setSrcDirs(listOf(assetsDir))
+    tasks.named("preBuild").configure { dependsOn(prepareAssets) }
     packaging { jniLibs { useLegacyPackaging = true } } // compressed native libs: 55 MB -> 38 MB, under the 50 MB Telegram file limit
 }
 

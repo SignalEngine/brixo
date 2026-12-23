@@ -7,7 +7,8 @@ vi.mock('preact/hooks', () => ({
     if (!(i in hk.slots)) hk.slots[i] = typeof init === 'function' ? (init as () => unknown)() : init
     return [hk.slots[i], (v: unknown) => { hk.slots[i] = typeof v === 'function' ? (v as (o: unknown) => unknown)(hk.slots[i]) : v }]
   },
-  useRef: () => ({ current: null }),
+  useRef: (v: unknown) => ({ current: v }),
+  useContext: () => new Set(),
   useEffect: () => {},
 }))
 vi.mock('../src/api', () => ({
@@ -18,6 +19,7 @@ vi.mock('../src/api', () => ({
 import type { VNode } from 'preact'
 import { api } from '../src/api'
 import { SettingsSheet } from '../src/cards/SettingsSheet'
+import { SettingRow, Swatches } from '../src/settings/SettingRow'
 import { ACCENTS, readAccent } from '../src/look'
 
 const store = new Map<string, string>()
@@ -34,28 +36,42 @@ const walk = (v: unknown, out: N[] = []): N[] => {
   else if (v && typeof v === 'object') { const n = v as N; out.push(n); walk(n.props?.children, out) }
   return out
 }
-const sheet = () => { hk.idx = 0; hk.slots[0] = { focus_min: '20' }; return walk((SettingsSheet as any)({ onClose() {}, onSaved() {} })) }
+// The Brixo group page with settings loaded: slot 0 is the saver's view.
+const sheet = () => { hk.idx = 0; hk.slots[0] ??= { settings: { focus_min: '20' }, rows: {}, offline: false }; return walk((SettingsSheet as any)({ page: 'brixo', onPage() {}, onBack() {}, onSaved() {}, fail() {} })) }
+const row = (id: string) => sheet().find((n) => (n.props.item as { id?: string } | undefined)?.id === id)!
+const pick = (id: string, value: string) => (row(id).props.onChange as (v: string) => void)(value)
+const settle = () => new Promise((r) => setTimeout(r, 0))
 
 describe('Brixo\'s colour row', () => {
+  beforeEach(() => vi.stubGlobal('window', { setTimeout: () => 0 }))
   it('has one pressable swatch per preset, named, none with a hex in its style', () => {
-    const sw = sheet().filter((n) => n.props['aria-pressed'] !== undefined)
+    const sw = walk(Swatches({ value: 'teal', onPick() {} })).filter((n) => n.props['aria-pressed'] !== undefined)
     expect(sw.map((n) => n.props['aria-label'])).toEqual(['Teal', 'Blue', 'Purple', 'Pink', 'Lime', 'Red', 'Yellow', 'White'])
     expect(sw.map((n) => n.props['aria-pressed'])).toEqual([true, false, false, false, false, false, false, false])
     expect(JSON.stringify(sw)).not.toMatch(/#[0-9a-f]{3,6}\b/i)
     expect(JSON.stringify(sw)).toContain('var(--seed-purple)')
   })
   it('tapping a swatch sets data-accent, caches it and saves it', () => {
-    const blue = sheet().find((n) => n.props['aria-label'] === 'Blue')!
+    let picked = ''
+    const blue = walk(Swatches({ value: 'teal', onPick: (a) => { picked = a } })).find((n) => n.props['aria-label'] === 'Blue')!
     ;(blue.props.onClick as () => void)()
+    pick('accent', picked)
     expect(root.dataset.accent).toBe('blue')
     expect(store.get('hub.accent')).toBe('blue')
-    expect(api.saveSettings).toHaveBeenCalledWith({ accent: 'blue', body: 'black' })
-    expect(sheet().find((n) => n.props['aria-label'] === 'Blue')!.props['aria-pressed']).toBe(true)
+    expect(api.saveSettings).toHaveBeenCalledWith({ accent: 'blue', body: 'black' }, expect.anything())
+    expect((row('accent').props.view as { accent: string }).accent).toBe('blue')
   })
   it('tapping the body switch saves the body too', () => {
-    const white = sheet().find((n) => n.props.role === 'radio' && JSON.stringify(n.props.children) === '"White"')!
+    const p = row('body').props as unknown as Parameters<typeof SettingRow>[0]
+    const white = walk(SettingRow(p)).find((n) => n.props.role === 'radio' && n.props.children === 'White')!
     ;(white.props.onClick as () => void)()
-    expect(api.saveSettings).toHaveBeenCalledWith({ accent: 'teal', body: 'white' })
+    expect(api.saveSettings).toHaveBeenCalledWith({ accent: 'teal', body: 'white' }, expect.anything())
+  })
+  it('a failed save keeps the look on this device and says so', async () => {
+    vi.mocked(api.saveSettings).mockRejectedValueOnce(new Error('offline'))
+    pick('accent', 'red'); await settle()
+    expect(root.dataset.accent).toBe('red')
+    expect(row('accent').props.state).toEqual({ state: 'failed', text: 'Shown here, but not saved to your computer.', retry: true })
   })
 })
 

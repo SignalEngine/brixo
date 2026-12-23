@@ -95,10 +95,10 @@ describe('desk bubble routes', () => {
     expect(again.status).toBe(409)
     expect(waterRows(r.store)).toHaveLength(1)
   })
-  it('Not now: "OK, later.", nothing logged; then Yes does nothing', async () => {
+  it('Not now: "OK, not today.", nothing logged; then Yes does nothing', async () => {
     const r = mk(); await r.tick()
     const id = (await r.status()).bubble.id
-    expect(await (await r.post(`/api/desk/bubble/${id}/answer`, { answer: 'no' })).json()).toMatchObject({ ok: true, line: 'OK, later.' })
+    expect(await (await r.post(`/api/desk/bubble/${id}/answer`, { answer: 'no' })).json()).toMatchObject({ ok: true, line: 'OK, not today.' })
     expect((await r.post(`/api/desk/bubble/${id}/answer`, { answer: 'yes' })).status).toBe(409)
     expect(waterRows(r.store)).toEqual([])
   })

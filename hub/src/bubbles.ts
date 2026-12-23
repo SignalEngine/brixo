@@ -4,7 +4,8 @@ import { featureOn, type Feature } from './features.js'
 import { SUMMARIZE_MODEL, runClaude, type Proposal, type RunClaude } from './ai.js'
 import type { CalEvent } from './calendar.js'
 import { londonTime } from './calendar.js'
-import { addDays, localDay, londonMinuteOfDay } from './day.js'
+import { addDays, brixoDay, localDay, londonMinuteOfDay } from './day.js'
+import { BUBBLE_TTL_MS, HIDDEN_SQL } from './deskFirst.js'
 import { appCard, clip, type Card } from './deskCards.js'
 import type { QuickApp } from './quickCards.js'
 import { todayTasks } from './todayParts.js'
@@ -15,18 +16,24 @@ import { runProposal, saveProposals } from './proposals.js'
 import { readSpa, type Spa } from './spa.js'
 import type { Store } from './store.js'
 import { addTurn } from './turns.js'
-import { logWater, waterNudgeOn, waterToday } from './water.js'
+import { logWater, waterNudgeDefault, waterToday } from './water.js'
 import { bedtimeEstimate, winddownText } from './winddown.js'
 
-export type BubbleKind = 'water' | 'gym' | 'spa' | 'race' | 'meeting' | 'lunch' | 'dinner' | 'wind_down' | 'comment'
-export type SkipReason = 'night' | 'talk' | 'calendar' | 'meeting' | 'away' | 'live' | 'gap' | 'muted' | 'cap'
+export type BubbleKind = 'water' | 'gym' | 'spa' | 'race' | 'meeting' | 'lunch' | 'dinner' | 'wind_down' | 'comment' | 'note'
+export type SkipReason = 'night' | 'talk' | 'calendar' | 'meeting' | 'away' | 'live' | 'gap' | 'muted' | 'cap' | 'rest'
+
+// The pop-up switches: their keys and defaults, used here and by the settings API. Water follows the health extra, like the phone ping.
+export const BUBBLE_SWITCH_DEFAULTS = { bubble_water: 'on', bubble_race: 'on', bubble_wind_down: 'on', bubble_gym: 'off', bubble_meals: 'off' } as const
+export type BubbleSwitch = keyof typeof BUBBLE_SWITCH_DEFAULTS
+export const bubbleSwitchDefault = (k: BubbleSwitch): 'on' | 'off' => (k === 'bubble_water' ? waterNudgeDefault() : BUBBLE_SWITCH_DEFAULTS[k])
 
 export type BubbleRow = {
   kind: BubbleKind; text: string; createdAt: string; shownAt: string | null; expiresAt: string
-  answeredAt: string | null; outcome: string | null; eventId?: string | null
+  answeredAt: string | null; outcome: string | null; eventId?: string | null; taskId?: number | null // the raced task
 }
 export type BubbleFacts = {
-  on: boolean; commentsOn: boolean; waterOn: boolean; talk: boolean; deskLastSeen: string | null
+  on: boolean; commentsOn: boolean; waterOn: boolean; raceOn: boolean; windDownOn: boolean; gymOn: boolean; mealsOn: boolean
+  talk: boolean; deskLastSeen: string | null
   rows: BubbleRow[]; events: CalEvent[] | null // null = the calendar could not be read: fail closed
   water: { ml: number; byNow: number; glass: number }
   gym: { day: boolean; done: boolean }
@@ -39,23 +46,35 @@ export type BubbleFacts = {
 export type Bubble = { kind: BubbleKind; text: string; action: boolean; taskId?: number; eventId?: string }
 export type Pick = Bubble | { skip: SkipReason; kind: BubbleKind } | null
 
-export const BUBBLE_TTL_MS = 10 * 60_000
-const MIN = 60_000, GAP_MS = 30 * MIN, MUTE_MS = 60 * MIN, AWAY_MS = 10 * MIN, MEETING_SOON_MS = 10 * MIN
+const MIN = 60_000, GAP_MS = 60 * MIN, SPA_FRESH_MS = 30 * MIN, SKIP_EVERY_MS = 30 * MIN, DAY_MS = 24 * 60 * MIN, MUTE_MS = 60 * MIN, AWAY_MS = 10 * MIN, MEETING_SOON_MS = 10 * MIN
 const PRIORITY: BubbleKind[] = ['meeting', 'water', 'lunch', 'dinner', 'gym', 'wind_down', 'race', 'spa', 'comment']
 const hm = (s: string) => { const [h, m] = s.split(':').map(Number); return h * 60 + m }
 const live = (r: BubbleRow, nowMs: number) => r.answeredAt === null && r.outcome === null && Date.parse(r.expiresAt) > nowMs
-// Daily caps (brain decision 2026-12-01): water has none; meeting is deduped per event id instead. Meeting and water do not use up the global 8.
-const KIND_CAP: Partial<Record<BubbleKind, number>> = { gym: 2, spa: 1, race: 2, lunch: 1, dinner: 1, wind_down: 1, comment: 3 }
-const GLOBAL_CAP = 8
+// Daily caps (owner decision 2026-12-23): meeting is deduped per event id instead and does not use up the global 4.
+const KIND_CAP: Partial<Record<BubbleKind, number>> = { water: 2, gym: 1, spa: 1, race: 2, lunch: 1, dinner: 1, wind_down: 1, comment: 1 }
+const GLOBAL_CAP = 4
+const MADE_CAP = 8 // fail-safe: rows made in a day, drawn or not, so a lost "shown" report cannot remove the limit
+const YES_ENDS_DAY: BubbleKind[] = ['wind_down', 'gym', 'lunch', 'dinner']
+const REST_AFTER = 5, REST_MS = 7 * DAY_MS
 const ran = (r: BubbleRow) => !(r.outcome ?? '').startsWith('skipped:')
 const drawn = (r: BubbleRow) => ran(r) && r.shownAt !== null // caps count what he saw; a bubble that expired unshown costs nothing
 const timed = (e: CalEvent) => !e.allDay && !e.cancelled
+const shownOn = (rows: BubbleRow[], day: string) => rows.filter((r) => drawn(r) && brixoDay(r.shownAt!) === day)
+// Hidden from a stranger (deskApi hideBubbles): no answer and cut short of its 10 min. He did not ignore it.
+const hidden = (r: BubbleRow) => r.answeredAt === null && Date.parse(r.expiresAt) < Date.parse(r.createdAt) + BUBBLE_TTL_MS
+const finished = (r: BubbleRow, nowMs: number) => r.outcome === 'yes' || r.outcome === 'no' || r.outcome === 'expired' || (r.outcome === null && Date.parse(r.expiresAt) <= nowMs)
+// Five drawn questions in a row without a yes: the kind rests for a week, then gets one try.
+function resting(kind: BubbleKind, rows: BubbleRow[], nowMs: number): boolean {
+  if (kind === 'meeting' || kind === 'comment') return false
+  const last = rows.filter((r) => r.kind === kind && r.shownAt !== null && !hidden(r) && finished(r, nowMs)).sort((a, b) => a.shownAt!.localeCompare(b.shownAt!)).slice(-REST_AFTER)
+  return last.length === REST_AFTER && !last.some((r) => r.outcome === 'yes') && nowMs - Date.parse(last[REST_AFTER - 1].shownAt!) < REST_MS
+}
 
 // A bubble that belongs to an extra is not drawn while it is off.
 const BUBBLE_FEATURE: Partial<Record<BubbleKind, Feature>> = { gym: 'gym', spa: 'spa', lunch: 'health', dinner: 'health', wind_down: 'health' } // meals and wind down log to health
 
 function triggers(f: BubbleFacts, now: string): Bubble[] {
-  const nowMs = Date.parse(now), min = londonMinuteOfDay(now), today = localDay(now)
+  const nowMs = Date.parse(now), min = londonMinuteOfDay(now), today = localDay(now), shownToday = shownOn(f.rows, brixoDay(now))
   const within = (from: string, to: string) => min >= hm(from) && min < hm(to)
   const events = (f.events ?? []).filter(timed)
   const startsIn = (e: CalEvent) => Date.parse(e.start) - nowMs
@@ -66,31 +85,34 @@ function triggers(f: BubbleFacts, now: string): Bubble[] {
   if (f.waterOn && within('08:00', '21:00') && f.water.byNow - f.water.ml >= f.water.glass) out.push({ kind: 'water', text: 'How about some water?', action: true })
   const left = f.kcalLeft === null ? '' : ` ${f.kcalLeft} kcal left`
   const ate = (since: string) => f.meals.some((m) => localDay(m) === today && londonMinuteOfDay(m) >= hm(since))
-  if (within('12:45', '15:00') && !ate('11:00')) out.push({ kind: 'lunch', text: `Lunch?${left}`, action: true })
-  if (within('19:15', '21:00') && !ate('17:00')) out.push({ kind: 'dinner', text: `Dinner?${left}`, action: true })
-  if (f.gym.day && !f.gym.done && within('07:00', '20:00') && !events.some((e) => startsIn(e) > 0 && startsIn(e) <= 60 * MIN)) out.push({ kind: 'gym', text: 'Gym time?', action: true })
+  if (f.mealsOn && within('12:45', '15:00') && !ate('11:00')) out.push({ kind: 'lunch', text: `Lunch?${left}`, action: true })
+  if (f.mealsOn && within('19:15', '21:00') && !ate('17:00')) out.push({ kind: 'dinner', text: `Dinner?${left}`, action: true })
+  if (f.gymOn && f.gym.day && !f.gym.done && within('07:00', '20:00') && !events.some((e) => startsIn(e) > 0 && startsIn(e) <= 60 * MIN)) out.push({ kind: 'gym', text: 'Gym time?', action: true })
   const bed = hm(f.bedtime) < 720 ? hm(f.bedtime) + 1440 : hm(f.bedtime)
   const m = min < 720 ? min + 1440 : min // a bedtime after midnight: 00:20 is 24:20
-  if (m >= bed - 45 && m < bed) out.push({ kind: 'wind_down', text: 'Wind down soon?', action: true })
-  if (within('09:00', '18:00') && f.quick.length >= 2) out.push({ kind: 'race', text: `Got 2 min for ${clip(f.quick[0].title, 32)}?`, action: true, taskId: f.quick[0].id })
+  if (f.windDownOn && m >= bed - 45 && m < bed) out.push({ kind: 'wind_down', text: 'Wind down soon?', action: true })
+  const raced = new Set(f.rows.filter((r) => r.kind === 'race' && r.shownAt !== null && nowMs - Date.parse(r.shownAt) < 7 * DAY_MS).map((r) => r.taskId))
+  const fresh = f.quick.find((q) => !raced.has(q.id))
+  if (f.raceOn && within('09:00', '18:00') && f.quick.length >= 2 && fresh) out.push({ kind: 'race', text: `Got 2 min for ${clip(fresh.title, 32)}?`, action: true, taskId: fresh.id })
   const sp = f.spa
-  if (sp && sp.headcount <= 5 && nowMs - Date.parse(sp.checkedAt) <= GAP_MS && within('07:00', '21:00') && !f.rows.some((r) => r.kind === 'spa' && drawn(r) && localDay(r.createdAt) === today)) out.push({ kind: 'spa', text: "Spa's quiet, wanna go?", action: true })
+  if (sp && sp.headcount <= 5 && nowMs - Date.parse(sp.checkedAt) <= SPA_FRESH_MS && within('07:00', '21:00') && !shownToday.some((r) => r.kind === 'spa')) out.push({ kind: 'spa', text: "Spa's quiet, wanna go?", action: true })
   if (!out.length && f.commentsOn && within('10:00', '20:00')) {
     const said = f.rows.filter((r) => r.kind === 'comment' && ran(r))
-    const todays = said.filter((r) => drawn(r) && localDay(r.createdAt) === today)
     const last = said.reduce((a, r) => Math.max(a, Date.parse(r.createdAt)), 0)
-    if (todays.length < 3 && nowMs - last >= 120 * MIN) out.push({ kind: 'comment', text: '', action: false })
+    if (!shownToday.some((r) => r.kind === 'comment') && nowMs - last >= 120 * MIN) out.push({ kind: 'comment', text: '', action: false })
   }
   return PRIORITY.flatMap((k) => out.filter((b) => b.kind === k && (!BUBBLE_FEATURE[k] || featureOn(BUBBLE_FEATURE[k]!))))
 }
 
-const muted = (kind: BubbleKind, rows: BubbleRow[], nowMs: number): boolean => kind !== 'meeting' && rows.some((r) => {
+// "Not now" (and, for some kinds, Yes) ends the kind for the day; an ignored one is quiet for an hour.
+const muted = (kind: BubbleKind, rows: BubbleRow[], nowMs: number, today: string): boolean => kind !== 'meeting' && rows.some((r) => {
   if (r.kind !== kind) return false
-  if (r.answeredAt !== null) return (r.outcome === 'no' || (r.outcome === 'yes' && kind === 'gym')) && nowMs - Date.parse(r.answeredAt) < MUTE_MS
-  return r.outcome === null && Date.parse(r.expiresAt) <= nowMs && nowMs - Date.parse(r.expiresAt) < MUTE_MS
+  if (r.answeredAt !== null) return (r.outcome === 'no' || (r.outcome === 'yes' && YES_ENDS_DAY.includes(kind))) && brixoDay(r.answeredAt) === today
+  return !hidden(r) && r.outcome === null && Date.parse(r.expiresAt) <= nowMs && nowMs - Date.parse(r.expiresAt) < MUTE_MS
 })
 
 export function pickBubble(f: BubbleFacts, now: string): Pick {
+  f = { ...f, rows: f.rows.filter((r) => r.kind !== 'note') } // a note is outside every cap, gap, mute, rest and live check
   if (!f.on) return null
   const nowMs = Date.parse(now), min = londonMinuteOfDay(now)
   const list = triggers(f, now)
@@ -106,17 +128,21 @@ export function pickBubble(f: BubbleFacts, now: string): Pick {
   if (f.events === null) return skip('calendar')
   if (f.events.filter(timed).some((e) => Date.parse(e.start) <= nowMs && nowMs < Date.parse(e.end))) return skip('meeting')
   if (f.deskLastSeen === null || nowMs - Date.parse(f.deskLastSeen) > AWAY_MS) return skip('away')
-  const today = localDay(now), asked = f.rows.filter((r) => drawn(r) && localDay(r.createdAt) === today)
-  const full = (k: BubbleKind) => k in KIND_CAP && (asked.filter((r) => r.kind === k).length >= KIND_CAP[k]! || asked.filter((r) => r.kind !== 'meeting' && r.kind !== 'water').length >= GLOBAL_CAP)
+  const today = brixoDay(now), asked = shownOn(f.rows, today).filter((r) => r.kind !== 'meeting')
+  const made = f.rows.filter((r) => ran(r) && r.kind !== 'meeting' && brixoDay(r.createdAt) === today).length
+  // One of the 4 is kept for wind down while it can still be asked today.
+  const reserve = f.windDownOn && featureOn('health') && !asked.some((r) => r.kind === 'wind_down') && !muted('wind_down', f.rows, nowMs, today) && !resting('wind_down', f.rows, nowMs)
+  const full = (k: BubbleKind) => k in KIND_CAP && (asked.filter((r) => r.kind === k).length >= KIND_CAP[k]! || asked.length >= GLOBAL_CAP - (reserve && k !== 'wind_down' ? 1 : 0) || made >= MADE_CAP)
   const open = list.filter((b) => !full(b.kind))
   if (!open.length) return skip('cap')
   if (!meeting && f.rows.some((r) => live(r, nowMs))) return skip('live')
   if (!meeting && f.rows.some((r) => r.shownAt !== null && nowMs - Date.parse(r.shownAt) < GAP_MS)) return skip('gap')
-  return open.find((b) => !muted(b.kind, f.rows, nowMs)) ?? skip('muted')
+  const held = (k: BubbleKind): SkipReason | null => (resting(k, f.rows, nowMs) ? 'rest' : muted(k, f.rows, nowMs, today) ? 'muted' : null)
+  return open.find((b) => !held(b.kind)) ?? skip(held(open[0].kind)!)
 }
 
 // The app button under a bubble's chat turn (fix 4); the desk shows Yes / Not now.
-export const BUBBLE_BUTTON: Record<BubbleKind, string> = { water: 'Log a glass', gym: 'On my way', spa: 'Show spa', race: 'Show tasks', lunch: 'Food', dinner: 'Food', wind_down: 'Wind down', meeting: '', comment: '' }
+export const BUBBLE_BUTTON: Record<BubbleKind, string> = { water: 'Log a glass', gym: 'On my way', spa: 'Show spa', race: 'Show tasks', lunch: 'Food', dinner: 'Food', wind_down: 'Wind down', meeting: '', comment: '', note: '' }
 
 export type BubbleDeps = {
   events: () => Promise<CalEvent[] | null> // null or a throw = unreadable: no bubble
@@ -126,19 +152,26 @@ export type BubbleDeps = {
   comment?: (ctx: Record<string, unknown>) => Promise<string | null>
 }
 
-type DbRow = { kind: BubbleKind; text: string; created_at: string; shown_at: string | null; expires_at: string; answered_at: string | null; outcome: string | null; event_id: string | null }
+type DbRow = { kind: BubbleKind; text: string; created_at: string; shown_at: string | null; expires_at: string; answered_at: string | null; outcome: string | null; event_id: string | null; task_id: number | null }
 
 export async function bubbleFacts(store: Store, now: string, deps: BubbleDeps): Promise<BubbleFacts> {
   const day = localDay(now), on = (k: string) => store.getSetting(k, 'on') !== 'off'
+  const sw = (k: BubbleSwitch) => store.getSetting(k, bubbleSwitchDefault(k)) === 'on'
   const g = (deps.gym ?? readGym)(store.db), s = (deps.spa ?? readSpa)(day)
   const w = waterToday(store, now), kt = kcalTarget(store.db, now), logs = store.logsOn(day)
   const night = londonMinuteOfDay(now) < 720 ? addDays(day, -1) : day
-  const rows = (store.db.prepare('SELECT kind, text, created_at, shown_at, expires_at, answered_at, outcome, event_id FROM bubbles WHERE created_at >= ? ORDER BY id').all(new Date(Date.parse(now) - 36 * 3_600_000).toISOString()) as DbRow[])
-    .map((r): BubbleRow => ({ kind: r.kind, text: r.text, createdAt: r.created_at, shownAt: r.shown_at, expiresAt: r.expires_at, answeredAt: r.answered_at, outcome: r.outcome, eventId: r.event_id }))
+  // The last day and a half, plus what the longer rules need: each kind's last 5 finished drawn rows, and the races drawn in 7 days.
+  const rows = (store.db.prepare(`SELECT b.kind, b.text, b.created_at, b.shown_at, b.expires_at, b.answered_at, b.outcome, b.event_id, json_extract(p.action, '$.taskId') AS task_id
+    FROM bubbles b LEFT JOIN proposals p ON p.id = b.proposal_id
+    WHERE b.created_at >= ? OR (b.kind = 'race' AND b.shown_at >= ?) OR b.id IN (SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY kind ORDER BY shown_at DESC) AS n FROM bubbles
+      WHERE shown_at IS NOT NULL AND (outcome IN ('yes', 'no', 'expired') OR (outcome IS NULL AND expires_at <= ?))
+        AND NOT ${HIDDEN_SQL}) WHERE n <= ${REST_AFTER})
+    ORDER BY b.id`).all(new Date(Date.parse(now) - 36 * 3_600_000).toISOString(), new Date(Date.parse(now) - 7 * DAY_MS).toISOString(), now) as DbRow[])
+    .map((r): BubbleRow => ({ kind: r.kind, text: r.text, createdAt: r.created_at, shownAt: r.shown_at, expiresAt: r.expires_at, answeredAt: r.answered_at, outcome: r.outcome, eventId: r.event_id, taskId: r.task_id }))
   let events: CalEvent[] | null = null
   try { events = await deps.events() } catch { console.error('bubbles: calendar read failed') }
   return {
-    on: on('bubbles'), commentsOn: on('bubble_comments'), waterOn: waterNudgeOn(store), talk: deps.talkOpen(), deskLastSeen: store.getSetting('desk_last_seen', '') || null,
+    on: on('bubbles'), commentsOn: on('bubble_comments'), waterOn: sw('bubble_water'), raceOn: sw('bubble_race'), windDownOn: sw('bubble_wind_down'), gymOn: sw('bubble_gym'), mealsOn: sw('bubble_meals'), talk: deps.talkOpen(), deskLastSeen: store.getSetting('desk_last_seen', '') || null,
     rows, events, water: { ml: w.ml, byNow: w.byNow, glass: w.glass },
     gym: { day: g ? gymToday(g, day).gym : false, done: g ? trainedOn(g, day) : false },
     spa: s ? { headcount: s.headcount, checkedAt: s.checkedAt } : null,
@@ -161,7 +194,7 @@ export async function bubbleTick(store: Store, now: string, deps: BubbleDeps): P
   if (!p) return
   const db = store.db
   if ('skip' in p) {
-    const recent = db.prepare("SELECT 1 FROM bubbles WHERE kind = ? AND outcome LIKE 'skipped:%' AND created_at > ?").get(p.kind, new Date(Date.parse(now) - GAP_MS).toISOString())
+    const recent = db.prepare("SELECT 1 FROM bubbles WHERE kind = ? AND outcome LIKE 'skipped:%' AND created_at > ?").get(p.kind, new Date(Date.parse(now) - SKIP_EVERY_MS).toISOString())
     if (!recent) db.prepare('INSERT INTO bubbles (kind, text, created_at, expires_at, outcome) VALUES (?, ?, ?, ?, ?)').run(p.kind, '', now, now, `skipped:${p.skip}`)
     return
   }
@@ -170,7 +203,7 @@ export async function bubbleTick(store: Store, now: string, deps: BubbleDeps): P
     text = cleanComment(await deps.comment?.({ time: londonTime(now), waterMl: f.water.ml, mealsToday: f.meals.length, gymDay: f.gym.day, gymDone: f.gym.done })) ?? ''
     if (!text) return
   }
-  if (p.kind === 'meeting') db.prepare("UPDATE bubbles SET outcome = 'replaced' WHERE answered_at IS NULL AND outcome IS NULL AND expires_at > ?").run(now)
+  if (p.kind === 'meeting') db.prepare("UPDATE bubbles SET outcome = 'replaced' WHERE answered_at IS NULL AND outcome IS NULL AND expires_at > ? AND kind != 'note'").run(now)
   const proposalId = p.action ? saveProposals(store, [{ type: 'bubble', kind: p.kind, ...(p.taskId !== undefined ? { taskId: p.taskId } : {}) }], now)[0].id : null
   db.prepare('INSERT INTO bubbles (kind, text, proposal_id, created_at, expires_at, event_id) VALUES (?, ?, ?, ?, ?, ?)').run(p.kind, text, proposalId, now, new Date(Date.parse(now) + BUBBLE_TTL_MS).toISOString(), p.eventId ?? null)
   if (proposalId !== null) addTurn(db, { at: now, source: 'push', who: 'lily', text, keys: [{ text: BUBBLE_BUTTON[p.kind], data: `p:${proposalId}` }] })
@@ -192,7 +225,7 @@ export function createBubbleComment(run: RunClaude = runClaude): NonNullable<Bub
 }
 
 // The line a Yes answers with, per kind (fix 10). Water also names the day's total, in the app chat.
-const RESULT: Partial<Record<BubbleKind, string>> = { gym: "Go get it! I'll check again in an hour", spa: "Here's the spa", race: "Here's your list", lunch: 'Tell me what you ate.', dinner: 'Tell me what you ate.' }
+const RESULT: Partial<Record<BubbleKind, string>> = { gym: 'Go get it!', spa: "Here's the spa", race: "Here's your list", lunch: 'Tell me what you ate.', dinner: 'Tell me what you ate.' }
 export const BUBBLE_PROPOSAL_TTL_MS = 30 * MIN // the app button's window; the desk and the voice only see 10 min
 
 // The page the phone opens after the button: Spa, Food, or the raced task's side (Life today / Work tasks).
@@ -241,8 +274,8 @@ export function takePendingCard(store: Store, at: string): Card | null {
 
 // ONE validity check for the desk, the tap and the voice: bubbles on, not answered, not replaced, not expired.
 type BubbleState = 'live' | 'answered' | 'expired' | 'off'
-const bubbleState = (store: Store, r: { expires_at: string; answered_at: string | null; outcome: string | null }, at: string): BubbleState =>
-  store.getSetting('bubbles', 'on') === 'off' ? 'off' : r.answered_at !== null || r.outcome !== null ? 'answered' : r.expires_at <= at ? 'expired' : 'live'
+const bubbleState = (store: Store, r: { kind?: string; expires_at: string; answered_at: string | null; outcome: string | null }, at: string): BubbleState =>
+  store.getSetting('bubbles', 'on') === 'off' ? 'off' : r.answered_at !== null || (r.outcome !== null && !(r.kind === 'note' && r.outcome === 'seen')) ? 'answered' : r.expires_at <= at ? 'expired' : 'live'
 
 export type LiveBubble = { id: number; proposalId: number; kind: BubbleKind; text: string; createdAt: string }
 // The bubble on the desk now: drawn, unanswered, unexpired and carrying a proposal.
@@ -266,12 +299,12 @@ export function runBubble(store: Store, proposalId: number, kind: BubbleKind, at
   return { reply, key }
 }
 
-// "Not now" from the desk or the voice: no action, the kind is muted for 60 min, and the chat button is closed.
+// "Not now" from the desk or the voice: no action, the kind is muted for the day, and the chat button is closed.
 export function declineBubble(store: Store, bubbleId: number, at: string): { ok: boolean; reply: string } {
   const r = store.db.prepare("UPDATE bubbles SET answered_at = ?, outcome = 'no' WHERE id = ? AND answered_at IS NULL AND outcome IS NULL RETURNING proposal_id").get(at, bubbleId) as { proposal_id: number | null } | undefined
   if (!r) return { ok: false, reply: 'Already done.' }
   if (r.proposal_id !== null) store.db.prepare('UPDATE proposals SET done_at = ? WHERE id = ? AND done_at IS NULL').run(at, r.proposal_id)
-  return { ok: true, reply: 'OK, later.' }
+  return { ok: true, reply: 'OK, not today.' }
 }
 
 // A bare yes / no by voice (the talk lane): the line to say, or null when no bubble is on the desk. Same run path as the tap.
@@ -288,9 +321,29 @@ export function answerBubbleCard(store: Store, answer: 'yes' | 'no', at: string)
 }
 
 // The bubble the desk should draw: newest, unexpired, unanswered, not replaced. `action` = it has Yes / Not now.
+// A note (src/deskFirst.ts) that already went to the phone is never drawn; a live question takes over from a note drawn for 60 s, a meeting at once.
+type DrawRow = { id: number; kind: BubbleKind; text: string; proposal_id: number | null; shown_at: string | null; expires_at: string; answered_at: string | null; outcome: string | null }
+const NOTE_FIRST_MS = 60_000
+const MORE = ' … more in the chat'
+// A note draws its first line; one with more lines, or too long for the face, says where the rest is.
+function noteText(text: string): string {
+  const [first, ...rest] = text.trim().split('\n')
+  if (!rest.length && first.length <= 80) return first
+  const room = 80 - MORE.length
+  return (first.length <= room ? first : first.slice(0, room).replace(/\s+\S*$/, '')) + MORE
+}
 export function currentBubble(store: Store, at: string): { id: number; kind: BubbleKind; text: string; action: boolean; expiresAt: string; beep?: false } | null {
-  const r = store.db.prepare("SELECT id, kind, text, proposal_id, expires_at, answered_at, outcome FROM bubbles WHERE outcome IS NULL OR outcome NOT LIKE 'skipped:%' ORDER BY id DESC LIMIT 1").get() as { id: number; kind: BubbleKind; text: string; proposal_id: number | null; expires_at: string; answered_at: string | null; outcome: string | null } | undefined
-  return r && bubbleState(store, r, at) === 'live' ? { id: r.id, kind: r.kind, text: r.text, action: r.proposal_id !== null, expiresAt: r.expires_at, ...(store.getSetting('bubble_beep', 'on') === 'off' ? { beep: false as const } : {}) } : null // beep:false = the desk draws it silently
+  const newest = (where: string): DrawRow | null => {
+    const r = store.db.prepare(`SELECT id, kind, text, proposal_id, shown_at, expires_at, answered_at, outcome FROM bubbles WHERE ${where} ORDER BY id DESC LIMIT 1`).get() as DrawRow | undefined
+    return r && bubbleState(store, r, at) === 'live' ? r : null
+  }
+  const q = newest("kind != 'note' AND (outcome IS NULL OR outcome NOT LIKE 'skipped:%')")
+  const note = newest("kind = 'note' AND (outcome IS NULL OR outcome = 'seen')")
+  const yields = !!q && !!note && (q.kind === 'meeting' || (q.proposal_id !== null && note.shown_at !== null && Date.parse(at) - Date.parse(note.shown_at) >= NOTE_FIRST_MS))
+  const r = note && !yields && (!q || note.id > q.id) ? note : q
+  if (!r) return null
+  const isNote = r.kind === 'note'
+  return { id: r.id, kind: r.kind, text: isNote ? noteText(r.text) : r.text, action: r.proposal_id !== null, expiresAt: r.expires_at, ...(isNote || store.getSetting('bubble_beep', 'on') === 'off' ? { beep: false as const } : {}) } // beep:false = the desk draws it silently
 }
 export function markShown(store: Store, id: number, at: string): boolean {
   if (!store.db.prepare('SELECT 1 FROM bubbles WHERE id = ?').get(id)) return false

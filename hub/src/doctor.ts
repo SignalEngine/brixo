@@ -9,6 +9,8 @@ import { appUrlGap, run, tailscale, type Run, type Tailscale } from './tailscale
 import { envGaps } from './envGaps.js'
 import { orderPlace } from './home.js'
 import { featureOn, featuresOn, type Feature } from './features.js'
+import { restartCommand } from './configKeys.js'
+import { settingsChanged } from './running.js'
 
 export type Row = { name: string; status: 'ok' | 'warn' | 'fail' | 'pending'; detail: string; fix?: string }
 export type DoctorDeps = {
@@ -20,6 +22,7 @@ export type DoctorDeps = {
   fetch?: typeof fetch
   node?: string
   now?: number
+  envFile?: string // the Hub's .env, for the "Restart needed" row; no file, no row
   tailscale?: () => Promise<Tailscale>
 }
 
@@ -33,16 +36,30 @@ export const ROW_FEATURE: Readonly<Record<string, readonly Feature[]>> = {
 const extrasRow = (env: Record<string, string | undefined>): Row => ({ name: 'Extras on', status: 'ok', detail: env.HUB_FEATURES === undefined ? 'all (HUB_FEATURES not set)' : featuresOn(env).join(', ') || 'none' })
 
 export const exitCode = (rows: Row[]): number => (rows.some((r) => r.status === 'fail') ? 1 : 0)
-const setLine = (key: string) => `add ${key}=... to the Hub's .env`
+const setLine = (...keys: string[]) => `Run: ${keys.map((k) => `hub config set ${k} <value>`).join('; ')}`
+/** A service restarts in one command; a Hub started by hand must be stopped first. */
+export const restartFix = (cmd: string): string => (cmd.startsWith('cd ') ? `Stop the Hub in its terminal, then run: ${cmd}` : `Run: ${cmd}`)
+export const summary = (rows: Row[]): string => {
+  const left = rows.filter((r) => r.status !== 'ok').map((r) => r.name)
+  return left.length ? `Still to do: ${left.length} (${left.join(', ')})` : 'All set.'
+}
 const SILENCE = new URL('../assets/silence-500ms.wav', import.meta.url)
-export const DEEPGRAM_PERMISSION = 'Give the Deepgram key the Member role.'
-export const ELEVENLABS_PERMISSION = 'Give the ElevenLabs key the user_read and text-to-speech permissions.'
+export const DEEPGRAM_PERMISSION = 'Give the Deepgram key the Member role at https://console.deepgram.com.'
+export const ELEVENLABS_PERMISSION = 'Give the ElevenLabs key the user_read and text-to-speech permissions at https://elevenlabs.io/app/settings/api-keys.'
 export const PHONE_FRESH_MS = 10 * 60_000
 
 function setting(file: string, key: string): string {
   if (!existsSync(file)) return ''
   const db = new DatabaseSync(file, { readOnly: true })
   try { return (db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined)?.value ?? '' } catch { return '' } finally { db.close() }
+}
+
+/** Read from the Hub's own database only: no key check, so the setup page may ask often. */
+export function phoneRow(d: Pick<DoctorDeps, 'dataDir' | 'dbFile' | 'now'>): Row {
+  const seen = Date.parse(setting(d.dbFile ?? join(d.dataDir, 'hub.db'), 'phone_last_seen'))
+  return (d.now ?? Date.now()) - seen < PHONE_FRESH_MS
+    ? { name: 'Phone', status: 'ok', detail: 'Phone connected' }
+    : { name: 'Phone', status: 'warn', detail: 'no phone in the last 10 minutes', fix: 'Run: hub pair, then open the app on your phone and scan the code.' }
 }
 
 export async function doctor(d: DoctorDeps): Promise<Row[]> {
@@ -88,6 +105,7 @@ export async function doctor(d: DoctorDeps): Promise<Row[]> {
     await reader.cancel().catch(() => {})
     return out.subarray(0, n)
   }
+  const busy = `Stop the other program on port ${d.port}, then run: ${restartCommand()}`
   const hub = async (): Promise<Row> => {
     try {
       // The page itself, with no code: the token never goes to this port, and no desk card is used up.
@@ -96,11 +114,11 @@ export async function doctor(d: DoctorDeps): Promise<Row[]> {
         // Any HTML server answers "/": the Hub's own page names itself in its title (read at most 64 KB).
         const page = new TextDecoder().decode(await readCapped(r.body, 65_536))
         if (page.includes('<title>Life Hub</title>')) return { name: 'Hub', status: 'ok', detail: `running on port ${d.port}` }
-        return { name: 'Hub', status: 'fail', detail: `port ${d.port} answered, but not with the Hub page`, fix: 'Stop whatever else uses the port, then start the Hub again.' }
+        return { name: 'Hub', status: 'fail', detail: `port ${d.port} answered, but not with the Hub page`, fix: busy }
       }
-      return { name: 'Hub', status: 'fail', detail: `port ${d.port} answered HTTP ${r.status}`, fix: 'Stop whatever else uses the port, then start the Hub again.' }
+      return { name: 'Hub', status: 'fail', detail: `port ${d.port} answered HTTP ${r.status}`, fix: busy }
     } catch {
-      return { name: 'Hub', status: 'fail', detail: `nothing answers on port ${d.port}`, fix: 'Start the Hub (hub.service).' }
+      return { name: 'Hub', status: 'fail', detail: `nothing answers on port ${d.port}`, fix: `Run: ${restartCommand()}` }
     }
   }
 
@@ -108,8 +126,8 @@ export async function doctor(d: DoctorDeps): Promise<Row[]> {
   const ai = async (): Promise<Row[]> => {
     const keyed = aiDriver(env) === 'api_key'
     const r = await (d.exec ?? run)('claude', ['--version'])
-    const install = 'Install Claude Code: curl -fsSL https://claude.ai/install.sh | bash'
-    const row: Row = r.ok ? { name: 'Claude', status: 'ok', detail: keyed ? 'installed' : 'installed (login is checked on the first talk)' } : { name: 'Claude', status: 'fail', detail: 'the claude command did not run', fix: keyed ? install : `${install}, then log in: claude` }
+    const install = 'Run: curl -fsSL https://claude.ai/install.sh | bash'
+    const row: Row = r.ok ? { name: 'Claude', status: 'ok', detail: keyed ? 'installed' : 'installed (login is checked on the first talk)' } : { name: 'Claude', status: 'fail', detail: 'the claude command did not run', fix: keyed ? install : `${install}; claude` }
     return keyed ? [row, await anthropic()] : [row]
   }
   const anthropic = () =>
@@ -164,7 +182,7 @@ export async function doctor(d: DoctorDeps): Promise<Row[]> {
 
   const tokenRow: Row = hasToken
     ? { name: 'Pairing token', status: 'ok', detail: 'exists' }
-    : { name: 'Pairing token', status: 'fail', detail: tokenFault ? 'cannot be trusted' : 'missing', fix: tokenFault || 'Start the Hub once (the first start makes it).' }
+    : { name: 'Pairing token', status: 'fail', detail: tokenFault ? 'cannot be trusted' : 'missing', fix: tokenFault || `Run: ${restartCommand()}` }
 
   const net = async (): Promise<Row[]> => {
     const t = await (d.tailscale ?? (() => tailscale(d.port)))()
@@ -173,19 +191,17 @@ export async function doctor(d: DoctorDeps): Promise<Row[]> {
     return gap ? [row, { name: 'Phone address', status: 'warn', detail: 'APP_URL is not set', fix: 'Run: hub serve' }] : [row]
   }
 
-  const seen = Date.parse(setting(d.dbFile ?? join(d.dataDir, 'hub.db'), 'phone_last_seen'))
-  const phone: Row = (d.now ?? Date.now()) - seen < PHONE_FRESH_MS
-    ? { name: 'Phone', status: 'ok', detail: 'Phone connected' }
-    : { name: 'Phone', status: 'warn', detail: 'no phone in the last 10 minutes', fix: 'Pair your phone (hub pair), then open the app on it.' }
-
   const gaps: Row[] = envGaps(env).map((g) => ({ ...g, status: 'warn' as const }))
   // An extra that is on but has none of its keys yet gets a PENDING row, so setup has a row to check (a half-set pair is a gap above).
   const unset = (name: string, keys: string[], fix: string): Row[] => keys.some((k) => env[k]) || gaps.some((g) => g.name === name) ? [] : [{ name, status: 'pending', detail: 'not entered yet', fix }]
   const todo: Row[] = [
-    ...unset('Google sign-in', ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], 'Run: hub config set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GMAIL_ADDRESS'),
-    ...unset('Health link address', ['HC_MCP_URL', 'HC_MCP_TOKEN'], 'Run: hub config set HC_MCP_URL and HC_MCP_TOKEN'),
-    ...(orderPlace(env) || gaps.some((g) => g.name === 'Home place') ? [] : unset('Order place', [], 'Run: hub config set HOME_LAT and HOME_LON (or UBER_LAT and UBER_LNG for a different order place)')),
+    ...unset('Google sign-in', ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], setLine('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GMAIL_ADDRESS')),
+    ...unset('Health link address', ['HC_MCP_URL', 'HC_MCP_TOKEN'], setLine('HC_MCP_URL', 'HC_MCP_TOKEN')),
+    ...(orderPlace(env) || gaps.some((g) => g.name === 'Home place') ? [] : unset('Order place', [], setLine('HOME_LAT', 'HOME_LON'))),
   ]
-  const rows = [node, extrasRow(env), ...(await Promise.all([hub(), ...keys])).flat(), tokenRow, ...(await net()), ...gaps, ...todo, phone]
+  const checked = (await Promise.all([hub(), ...keys])).flat()
+  const stale: Row[] = d.envFile && checked[0]!.status === 'ok' && settingsChanged(d.dataDir, d.envFile)
+    ? [{ name: 'Restart needed', status: 'warn', detail: 'the running Hub has older settings than .env', fix: restartFix(restartCommand()) }] : []
+  const rows = [node, extrasRow(env), ...checked, ...stale, tokenRow, ...(await net()), ...gaps, ...todo, phoneRow(d)]
   return rows.filter((r) => !ROW_FEATURE[r.name] || ROW_FEATURE[r.name]!.some((f) => featureOn(f, env)))
 }

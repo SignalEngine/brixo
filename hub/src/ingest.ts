@@ -862,8 +862,8 @@ async function ingestTextCore(store: Store, ai: Ai, text: string, at: string, re
       }
     } else if (a.type === 'setting') {
       if (a.key === 'water_nudge') {
-        store.setSetting('water_nudge', a.value)
-        lines.push(a.value === 'on' ? 'Water nudges on.' : 'Water nudges off.')
+        store.setSetting('water_nudge', a.value); store.setSetting('bubble_water', a.value) // one spoken switch for both places
+        lines.push(`Water reminders ${a.value === 'on' ? 'on' : 'off'}, on the desk and the phone.`)
       } else lines.push(setNudge(store, a.value === 'on'))
     } else if (a.type === 'start') {
       lines.push(startFromChat(store, a, at))

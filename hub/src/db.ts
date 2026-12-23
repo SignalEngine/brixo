@@ -257,6 +257,9 @@ export function openDb(path: string): DatabaseSync {
   addColumn('lily_events', 'untrusted', 'INTEGER NOT NULL DEFAULT 1') // rows from before this column are treated as untrusted
   addColumn('reminders', 'below_water', 'INTEGER NOT NULL DEFAULT 0')
   addColumn('bubbles', 'event_id', 'TEXT') // a meeting bubble's calendar event id: one bubble per event
+  // Once, when the pop-up got its own switch: a saved "water nudges off" covered the pop-up too, so it stays off.
+  if (!(db.prepare('PRAGMA table_info(bubbles)').all() as { name: string }[]).some((c) => c.name === 'push')) db.exec("INSERT OR IGNORE INTO settings (key, value) SELECT 'bubble_water', value FROM settings WHERE key = 'water_nudge'")
+  addColumn('bubbles', 'push', 'TEXT') // a note's phone push as JSON (src/deskFirst.ts)
   if (!hadBelowWater) db.exec("UPDATE reminders SET below_water = 1 WHERE status = 'open' AND text LIKE 'Drink water%'")
   addColumn('laptop_asks', 'grantable', 'INTEGER NOT NULL DEFAULT 0')
   addColumn('laptop_asks', 'browser', 'INTEGER NOT NULL DEFAULT 1')

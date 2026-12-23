@@ -51,7 +51,7 @@ export function putLook(): Promise<void> {
   again = true
   drain ??= (async () => {
     let err: unknown
-    try { while (again) { again = false; try { await api.saveSettings({ accent: shownAccent(), body: shownBody() }); err = undefined } catch (x) { err = x } } } finally { drain = null }
+    try { while (again) { again = false; try { await api.saveSettings({ accent: shownAccent(), body: shownBody() }, { signal: AbortSignal.timeout(10_000) }); err = undefined } catch (x) { err = x } } } finally { drain = null }
     if (err) throw err
   })()
   return drain

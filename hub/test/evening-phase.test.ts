@@ -78,8 +78,8 @@ describe('reading action', () => {
     at('2026-10-21T10:00:00.000Z', 40) // Wed
     at('2026-10-25T12:00:00.000Z', 5) // Sun 25 Oct: still this week
     at('2026-10-26T00:05:00.000Z', 7) // Mon 26 Oct: next week
-    expect(readingTotals(store.db, '2026-10-21')).toEqual({ today: 40, week: 65 })
-    expect(readingTotals(store.db, '2026-10-26')).toEqual({ today: 7, week: 7 })
+    expect(readingTotals(store.db, '2026-10-21')).toEqual({ today: 40, yesterday: 0, week: 65 })
+    expect(readingTotals(store.db, '2026-10-26')).toEqual({ today: 7, yesterday: 5, week: 7 })
   })
 
   it('a day with page moves and no minutes logged counts 2 min a page; logged minutes replace the guess that day', () => {
@@ -87,10 +87,78 @@ describe('reading action', () => {
     const book = addBook(db, { title: 'Baited' }, NOW)!
     const mark = (page: number, day: string) => db.prepare('INSERT INTO page_marks (book_id, page, at, day) VALUES (?, ?, ?, ?)').run(book.id, page, `${day}T09:00:00.000Z`, day)
     mark(67, '2026-11-08'); mark(76, '2026-11-10')
-    expect(readingTotals(db, '2026-11-10')).toEqual({ today: 18, week: 18 })
-    expect(readingTotals(db, '2026-11-08')).toEqual({ today: 0, week: 0 }) // first mark: nothing to measure from
-    logReading(store, { minutes: 25, format: 'book' }, '2026-11-10T20:00:00.000Z')
-    expect(readingTotals(db, '2026-11-10')).toEqual({ today: 25, week: 25 })
+    expect(readingTotals(db, '2026-11-10')).toEqual({ today: 18, yesterday: 0, week: 18 })
+    expect(readingTotals(db, '2026-11-08')).toEqual({ today: 0, yesterday: 0, week: 0 }) // first mark: nothing to measure from
+    logReading(store, { minutes: 10, format: 'book' }, '2026-11-10T20:00:00.000Z')
+    expect(readingTotals(db, '2026-11-10')).toEqual({ today: 10, yesterday: 0, week: 10 }) // what he logged, though the guess is larger
+  })
+
+  it('Audible listening counts by itself, on its own day; a logged listen of the same day is not added twice', () => {
+    const { db, store } = setup()
+    const a = addBook(db, { title: 'Heard' }, NOW)!, b = addBook(db, { title: 'Other' }, NOW)!
+    const listen = (id: number, min: number, heard: string) => db.prepare('INSERT INTO book_listens (book_id, at, position_ms, heard_at) VALUES (?, ?, ?, ?)').run(id, heard, min * 60_000, heard)
+    listen(a.id, 0, '2026-11-08T21:00:00.000Z'); listen(a.id, 15, '2026-11-08T21:20:00.000Z') // Sunday: last week, but still "yesterday"
+    listen(a.id, 30, '2026-11-09T08:00:00.000Z'); listen(a.id, 40, '2026-11-09T08:10:00.000Z') // the 15 min before today's first sample are today's
+    listen(b.id, 500, '2026-11-09T09:00:00.000Z'); listen(b.id, 505, '2026-11-09T09:10:00.000Z') // another book: never measured from this one
+    expect(readingTotals(db, '2026-11-09')).toEqual({ today: 30, yesterday: 15, week: 30 })
+    logReading(store, { minutes: 35, format: 'audio' }, '2026-11-09T20:00:00.000Z')
+    expect(readingTotals(db, '2026-11-09').today).toBe(35)
+    logReading(store, { minutes: 30, format: 'book' }, '2026-11-09T21:00:00.000Z')
+    expect(readingTotals(db, '2026-11-09')).toEqual({ today: 65, yesterday: 15, week: 65 })
+  })
+
+  it('each book counts once a day, whatever told us about it; different books add up', () => {
+    const { db, store } = setup()
+    const a = addBook(db, { title: 'Heard' }, NOW)!, b = addBook(db, { title: 'Elsewhere' }, NOW)!
+    const listen = (min: number, heard: string) => db.prepare('INSERT INTO book_listens (book_id, at, position_ms, heard_at) VALUES (?, ?, ?, ?)').run(a.id, heard, min * 60_000, heard)
+    listen(0, '2026-11-09T08:00:00.000Z'); listen(40, '2026-11-09T08:40:00.000Z')
+    const today = () => readingTotals(db, '2026-11-09').today
+    logReading(store, { minutes: 30, format: 'book', book: a }, '2026-11-09T09:00:00.000Z') // the card's switch was left on Book
+    expect(today()).toBe(30) // what he logged wins, as on the History page
+    logReading(store, { minutes: 30, format: 'audio', book: b }, '2026-11-09T10:00:00.000Z') // played in another app
+    expect(today()).toBe(60)
+    logReading(store, { minutes: 5, format: 'audio', title: 'Not on his list' }, '2026-11-09T11:00:00.000Z')
+    expect(today()).toBe(65)
+  })
+  it('a short title, or a book called "Reading", is not counted twice', () => {
+    const { db, store } = setup()
+    const a = addBook(db, { title: 'Heard: Book One' }, NOW)!
+    for (const [min, heard] of [[0, '2026-11-09T08:00:00.000Z'], [40, '2026-11-09T08:40:00.000Z']] as const) db.prepare('INSERT INTO book_listens (book_id, at, position_ms, heard_at) VALUES (?, ?, ?, ?)').run(a.id, heard, min * 60_000, heard)
+    logReading(store, { minutes: 40, format: 'book', title: 'Heard' }, '2026-11-09T09:00:00.000Z') // short title, switch left on Book
+    expect(readingTotals(db, '2026-11-09').today).toBe(40)
+    addBook(db, { title: 'Reading' }, NOW)
+    logReading(store, { minutes: 30, format: 'book' }, '2026-11-09T10:00:00.000Z')
+    expect(readingTotals(db, '2026-11-09').today).toBe(70)
+  })
+  it('a title in other-case Russian letters still counts, and 3 min heard does not hide 30 pages', () => {
+    const { db, store } = setup()
+    logReading(store, { minutes: 30, format: 'book', title: 'война' }, '2026-11-09T09:00:00.000Z')
+    addBook(db, { title: 'Война' }, NOW)
+    expect(readingTotals(db, '2026-11-09').today).toBe(30)
+    const { db: db2 } = setup()
+    const b = addBook(db2, { title: 'Both' }, NOW)!
+    for (const [page, day] of [[10, '2026-11-08'], [40, '2026-11-09']] as const) db2.prepare('INSERT INTO page_marks (book_id, page, at, day) VALUES (?, ?, ?, ?)').run(b.id, page, `${day}T20:00:00.000Z`, day)
+    for (const [min, heard] of [[0, '2026-11-09T08:00:00.000Z'], [3, '2026-11-09T08:10:00.000Z']] as const) db2.prepare('INSERT INTO book_listens (book_id, at, position_ms, heard_at) VALUES (?, ?, ?, ?)').run(b.id, heard, min * 60_000, heard)
+    expect(readingTotals(db2, '2026-11-09').today).toBe(60)
+    logReading(createStore(db2), { minutes: 1, format: 'book' }, '2026-11-09T21:00:00.000Z')
+    expect(readingTotals(db2, '2026-11-09').today).toBe(3) // his log replaces the page guess, never what Audible measured
+  })
+  it('a page he gives for a book Audible heard is not added on top', () => {
+    const { db } = setup()
+    const a = addBook(db, { title: 'Heard' }, NOW)!
+    for (const [min, heard] of [[0, '2026-11-09T08:00:00.000Z'], [40, '2026-11-09T08:40:00.000Z']] as const) db.prepare('INSERT INTO book_listens (book_id, at, position_ms, heard_at) VALUES (?, ?, ?, ?)').run(a.id, heard, min * 60_000, heard)
+    for (const [page, day] of [[10, '2026-11-08'], [20, '2026-11-09']] as const) db.prepare('INSERT INTO page_marks (book_id, page, at, day) VALUES (?, ?, ?, ?)').run(a.id, page, `${day}T09:00:00.000Z`, day)
+    expect(readingTotals(db, '2026-11-09').today).toBe(40)
+  })
+  it('a book that plays on while he sleeps counts only up to when he fell asleep', () => {
+    const { db } = setup()
+    const a = addBook(db, { title: 'Heard' }, NOW)!
+    for (let m = 0; m <= 120; m += 10) { const at = new Date(Date.parse('2026-11-09T00:05:00.000Z') + m * 60_000).toISOString(); db.prepare('INSERT INTO book_listens (book_id, at, position_ms, heard_at) VALUES (?, ?, ?, ?)').run(a.id, at, m * 60_000, at) }
+    expect(readingTotals(db, '2026-11-09').today).toBe(120)
+    db.prepare("INSERT INTO sleep_sessions (start, end, duration_s, stages) VALUES ('2026-11-09T00:30:00.000Z', '2026-11-09T08:00:00.000Z', 27000, '[]')").run()
+    expect(readingTotals(db, '2026-11-09').today).toBe(25)
+    db.prepare('UPDATE sleep_sessions SET stages = ?').run(JSON.stringify([{ stage: 'light', start: '2026-11-09T00:30:00.000Z', end: '2026-11-09T01:15:00.000Z' }, { stage: 'awake', start: '2026-11-09T01:15:00.000Z', end: '2026-11-09T02:05:00.000Z' }]))
+    expect(readingTotals(db, '2026-11-09').today).toBe(75) // awake again from 01:15
   })
 
   it('POST /api/reading: 201 with the reply; bad minutes, format or book are 400', async () => {
@@ -124,7 +192,7 @@ describe('reading action', () => {
     const b = addBook(db, { title: 'Dune', author: 'Frank Herbert' }, NOW)!
     await call(app, '/api/reading', 'POST', { minutes: 25, format: 'book', bookId: b.id })
     const life = await (await call(app, '/api/today?side=life')).json()
-    expect(life.reading).toEqual({ todayMin: 25, weekMin: 25, current: [{ id: b.id, title: 'Dune', author: 'Frank Herbert' }] })
+    expect(life.reading).toEqual({ todayMin: 25, yesterdayMin: 0, weekMin: 25, current: [{ id: b.id, title: 'Dune', author: 'Frank Herbert' }] })
     expect(life.logs.filter((l: any) => l.kind === 'reading')).toHaveLength(1)
     expect((await (await call(app, '/api/today?side=work')).json()).reading).toBeUndefined()
   })

@@ -1,0 +1,4 @@
+.venv-hoover/
+hoover/.env
+.env
+node_modules/

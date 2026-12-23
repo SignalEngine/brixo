@@ -3436,6 +3436,13 @@ describe('DeskScreen speech bubble (2026-12-01)', () => {
     expect(el()).not.toBeNull(); expect(beeps).toBe(0)
     expect(posts.filter((p) => p.url.endsWith('/shown'))).toHaveLength(1)
   })
+  it('a note is silent, and the question it covered does not beep again when it returns', async () => {
+    mount(); await adv(0); drawAll(); expect(beeps).toBe(1)
+    bubble = { id: 8, kind: 'note', text: 'Your week is written up.', action: false }
+    await adv(60_000); drawAll(); expect(text(el())).toContain('written up'); expect(beeps).toBe(1)
+    bubble = WATER
+    await adv(60_000); drawAll(); expect(text(el())).toContain('Time for some water?'); expect(beeps).toBe(1)
+  })
   it('a bubble with no action (a comment) has no buttons and no hint', async () => {
     bubble = { id: 9, kind: 'comment', text: 'Quiet one today.', action: false }
     mount(); await adv(0)

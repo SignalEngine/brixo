@@ -6,7 +6,7 @@ import { answerBubbleCard, pickBubble, type BubbleFacts, type BubbleRow } from '
 const at = (hm: string) => `2026-12-01T${hm}:00.000Z`
 const ago = (now: string, min: number) => new Date(Date.parse(now) - min * 60_000).toISOString()
 const facts = (now: string, o: Partial<BubbleFacts> = {}): BubbleFacts => ({
-  on: true, commentsOn: false, waterOn: true, talk: false, deskLastSeen: ago(now, 1), rows: [], events: [],
+  on: true, commentsOn: false, waterOn: true, raceOn: true, windDownOn: true, gymOn: true, mealsOn: true, talk: false, deskLastSeen: ago(now, 1), rows: [], events: [],
   water: { ml: 2000, byNow: 0, glass: 300 }, gym: { day: false, done: false }, spa: null, quick: [], meals: [], kcalLeft: null, bedtime: '23:00', ...o,
 })
 const row = (o: Partial<BubbleRow> = {}): BubbleRow => ({ kind: 'water', text: 'x', createdAt: at('09:00'), shownAt: at('09:00'), expiresAt: at('09:10'), answeredAt: null, outcome: null, ...o })
@@ -14,11 +14,11 @@ const gone = (kind: BubbleRow['kind'], hm: string, o: Partial<BubbleRow> = {}) =
 const kind = (now: string, o: Partial<BubbleFacts>) => { const p = pickBubble(facts(at(now), o), at(now)); return p ? ('text' in p ? p.kind : `skip:${p.skip}`) : null }
 const gymDay = { gym: { day: true, done: false }, meals: [at('07:30'), at('12:00')] }
 
-describe('per-kind daily caps (decision 2)', () => {
-  it('gym: two asks a day, the third is capped', () => {
-    const two = [gone('gym', '08:00', { outcome: 'yes' }), gone('gym', '09:30', { outcome: 'no' })]
-    expect(kind('13:00', { ...gymDay, rows: two.slice(0, 1) })).toBe('gym')
-    expect(kind('13:00', { ...gymDay, rows: two })).toBe('skip:cap')
+describe('per-kind daily caps (decision 2, tightened 2026-12-23)', () => {
+  it('gym: one ask a day, the second is capped', () => {
+    const one = [gone('gym', '08:00', { outcome: 'yes' })]
+    expect(kind('13:00', { ...gymDay, rows: [] })).toBe('gym')
+    expect(kind('13:00', { ...gymDay, rows: one })).toBe('skip:cap')
   })
   it('spa, lunch, dinner, wind_down: once a day', () => {
     expect(kind('13:00', { rows: [gone('lunch', '12:50')] })).toBe('skip:cap')
@@ -31,18 +31,20 @@ describe('per-kind daily caps (decision 2)', () => {
     const unshown = (k: BubbleRow['kind'], hm: string) => gone(k, hm, { shownAt: null, outcome: null, answeredAt: null })
     expect(kind('14:30', { rows: [unshown('lunch', '12:50')] })).toBe('lunch')
     expect(kind('15:00', { quick, rows: [unshown('race', '10:00'), unshown('race', '12:00')] })).toBe('race')
-    const eight = [8, 9, 10, 11, 12, 13, 14, 15].map((h) => unshown('gym', `${String(h).padStart(2, '0')}:00`))
-    expect(kind('17:00', { ...gymDay, water: { ml: 2000, byNow: 0, glass: 300 }, rows: eight })).toBe('gym')
+    const seven = [8, 9, 10, 11, 12, 13, 14].map((h) => unshown('race', `${String(h).padStart(2, '0')}:00`))
+    expect(kind('17:00', { ...gymDay, water: { ml: 2000, byNow: 0, glass: 300 }, rows: seven })).toBe('gym')
   })
   it('race: twice a day', () => {
     const quick = [{ id: 1, title: 'a' }, { id: 2, title: 'b' }]
-    expect(kind('15:00', { quick, rows: [gone('race', '10:00')] })).toBe('race')
-    expect(kind('15:00', { quick, rows: [gone('race', '10:00'), gone('race', '12:00')] })).toBe('skip:cap')
+    const done = (hm: string) => gone('race', hm, { outcome: 'yes' })
+    expect(kind('15:00', { quick, rows: [done('10:00')] })).toBe('race')
+    expect(kind('15:00', { quick, rows: [done('10:00'), done('12:00')] })).toBe('skip:cap')
   })
-  it('water has no cap, and yesterday does not count', () => {
+  it('water: two a day, and yesterday does not count', () => {
     const water = { ml: 0, byNow: 900, glass: 300 }
-    const many = [8, 9, 10, 11, 12, 13, 14, 15].map((h) => gone('water', `${String(h).padStart(2, '0')}:00`, { outcome: 'yes' }))
-    expect(kind('17:00', { water, rows: many })).toBe('water')
+    const two = [8, 9].map((h) => gone('water', `0${h}:00`, { outcome: 'yes' }))
+    expect(kind('17:00', { water, rows: two.slice(0, 1) })).toBe('water')
+    expect(kind('17:00', { water, rows: two })).toBe('skip:cap')
     expect(kind('13:00', { rows: [{ ...gone('lunch', '12:50'), createdAt: '2026-11-30T12:50:00.000Z', shownAt: '2026-11-30T12:50:00.000Z', answeredAt: null, outcome: 'no' }] })).toBe('lunch')
   })
   it('a skipped row is not an ask: it does not count toward the cap', () => {
@@ -50,18 +52,18 @@ describe('per-kind daily caps (decision 2)', () => {
   })
 })
 
-describe('global daily cap 8 (decision 2)', () => {
-  const used = ['gym', 'gym', 'race', 'race', 'lunch', 'spa', 'comment', 'comment'] as const
-  const eight = used.map((k, i) => gone(k, `${String(8 + i).padStart(2, '0')}:00`))
-  it('after 8 asks nothing new is picked, except water and meeting', () => {
-    expect(kind('19:30', { rows: eight })).toBe('skip:cap') // dinner is due but the day is full
-    expect(kind('17:00', { rows: eight, water: { ml: 0, byNow: 900, glass: 300 } })).toBe('water')
+describe('global daily cap 4 (2026-12-23)', () => {
+  const used = ['gym', 'race', 'water', 'water'] as const
+  const four = used.map((k, i) => gone(k, `${String(8 + i).padStart(2, '0')}:00`, { outcome: 'yes' }))
+  it('after 4 asks nothing new is picked, water included, except a meeting', () => {
+    expect(kind('19:30', { rows: four })).toBe('skip:cap') // dinner is due but the day is full
+    expect(kind('17:00', { rows: four, water: { ml: 0, byNow: 900, glass: 300 }, windDownOn: false })).toBe('skip:cap')
     const e: CalEvent = { id: 'm1', title: 'Standup', start: at('17:05'), end: at('17:35'), allDay: false }
-    expect(kind('17:00', { rows: eight, events: [e] })).toBe('meeting')
+    expect(kind('17:00', { rows: four, events: [e] })).toBe('meeting')
   })
-  it('water and meeting rows do not use up the 8', () => {
-    const w = ['08', '09', '10', '11'].map((h) => gone('water', `${h}:00`, { outcome: 'yes' }))
-    expect(kind('19:30', { rows: [...w, ...eight.slice(0, 7)] })).toBe('dinner') // 7 counted asks
+  it('meeting rows do not use up the 4', () => {
+    const m = ['08', '09', '10', '11'].map((h) => gone('meeting', `${h}:00`, { outcome: null, answeredAt: null }))
+    expect(kind('19:30', { rows: [...m, ...four.slice(0, 2)] })).toBe('dinner') // 2 counted asks, one place kept for wind down
   })
 })
 

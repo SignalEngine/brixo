@@ -24,8 +24,8 @@ export function envGaps(env: NodeJS.ProcessEnv, ok: (p: string) => boolean = run
   }
   const ordering = orderPlace(env) !== null
   for (const { pair, problem } of placeProblems(env)) {
-    if (pair === 'HOME') out.push({ name: 'Home place', detail: `${problem}, so weather${ordering ? ' and the water heat extra have' : ', the water heat extra and ordering have'} no place`, fix: 'Run: hub config set HOME_LAT <latitude> and hub config set HOME_LON <longitude>' })
-    else out.push({ name: 'Order place', detail: `${problem}. A half-set order pair overrides your home place, so ordering has no place`, fix: 'Run: hub config set UBER_LAT <latitude> and hub config set UBER_LNG <longitude>, or remove both lines from .env to order from your home place' })
+    if (pair === 'HOME') out.push({ name: 'Home place', detail: `${problem}, so weather${ordering ? ' and the water heat extra have' : ', the water heat extra and ordering have'} no place`, fix: 'Run: hub config set HOME_LAT <latitude>; hub config set HOME_LON <longitude>' })
+    else out.push({ name: 'Order place', detail: `${problem}. A half-set order pair overrides your home place, so ordering has no place`, fix: 'Run: hub config set UBER_LAT <latitude>; hub config set UBER_LNG <longitude>, or remove both lines from .env to order from your home place' })
   }
   return out
 }

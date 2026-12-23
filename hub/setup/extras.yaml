@@ -3,6 +3,7 @@
 # id: the name used in HUB_FEATURES. does / needs: one plain line each.
 # keys: the questions.yaml keys this extra asks for (those questions carry feature: <id>).
 # row: the `hub doctor` rows that prove it, or none (then why_none says why).
+# ready: no + missing: the setup guide cannot finish this one; the agent offers it last and says why.
 # cost: free, paid account, or a note when the price is the provider's to say.
 - id: lights
   does: Switches and colours your Govee lamps.
@@ -30,7 +31,7 @@
   cost: check the provider's price (TypeSafe)
 - id: health
   does: Tracks food and calories, and pulls steps, sleep and heart records from your phone.
-  needs: The phone health link app on your Android phone (its address and token).
+  needs: The app Health Connect Webhook (by mcnaveen, on Google Play) on your Android phone, for its address and token. The address is the phone's Tailscale address.
   keys: [HC_MCP_URL, HC_MCP_TOKEN, BODY_SEX]
   row: [Health link address, Health link token]
   cost: free
@@ -41,6 +42,8 @@
   row: none
   why_none: No question sets it up yet and doctor has no row for it, so setup cannot prove it. Leave it off unless you run such an app.
   cost: free
+  ready: no
+  missing: It reads a private gym app project. There is no ready-made app to connect.
 - id: language
   does: Daily Russian practice with speech, spelling and pronunciation scores.
   needs: Nothing for the practice. An Azure Speech key is optional and adds pronunciation scores.
@@ -60,6 +63,8 @@
   keys: [UBER_LAT, UBER_LNG]
   row: [Order place]
   cost: check the provider's price
+  ready: no
+  missing: It needs an Uber Eats login cookie, and this guide has no step for that.
 - id: work
   does: Starts and watches coding-agent jobs on this computer.
   needs: Claude Code on this computer.
@@ -74,3 +79,5 @@
   row: none
   why_none: No question sets it up yet and doctor has no row for it, so setup cannot prove it.
   cost: paid account
+  ready: no
+  missing: It needs your own Spotify developer app, and this guide has no step for its ID.

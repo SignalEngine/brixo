@@ -23,7 +23,7 @@
 /* Black body: the default, and the only body the desk face page ever uses (it sets data-body="black" on its own root). */
 :root, [data-body='black'] {
   color-scheme: dark;
-  --ground: #0d0f0f; --screen: #070a09; --slab: #1c201f; --card: #1c201f;
+  --ground: #0d0f0f; --screen: #070a09; --slab: #1c201f; --card: #1c201f; --well: #2b312f;
   --edge: #6b7773; --edge-hi: #8a9692;
   --ink: #eef3f1; --ink-rgb: 238, 243, 241; --dim: #a3aeaa;
   --accent: #2fd4b0; --on-accent: #04140f; --badge: #2fd4b0; --bezel: #2fd4b0; --accent-rgb: 47, 212, 176; /* channel list for rgba(var(--accent-rgb), a) */
@@ -38,7 +38,7 @@
 
 :root[data-body='white'], [data-body='white'] {
   color-scheme: light;
-  --ground: #e8e7e2; --screen: #070a09; --slab: #fbfaf7; --card: #f6f5f0;
+  --ground: #e8e7e2; --screen: #070a09; --slab: #fbfaf7; --card: #f6f5f0; --well: #e4e3dd;
   --edge: #737975; --edge-hi: #4a504d;
   --ink: #151716; --ink-rgb: 21, 23, 22; --dim: #575d5a;
   --accent: #00755f; --on-accent: #ffffff; --badge: #00755f; --bezel: #2fd4b0; --accent-rgb: 0, 117, 95; /* the bezel is decor, never text */

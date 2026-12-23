@@ -353,27 +353,6 @@ class MainActivity : ComponentActivity() {
 
     private fun startCamera() {
         if (destroyed || !Mode.docked || asleep || watch != null || capture != null || !cameraAllowed()) return
-        if (BuildConfig.BRIXO_MODEL_FREE) {
-            val future = ProcessCameraProvider.getInstance(this)
-            val started = camGen // a stop while the provider was loading bumps camGen: that start is then void
-            future.addListener({
-                if (!ModelFreePolicy.cameraCallbackLive(destroyed, capture != null, started, camGen)) return@addListener
-                try {
-                    val cap = ImageCapture.Builder().setJpegQuality(PHOTO_QUALITY)
-                        .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(ResolutionStrategy(Size(PHOTO_SIDE, PHOTO_SIDE * 3 / 4), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build())
-                        .build()
-                    val provider = future.get()
-                    provider.unbindAll()
-                    provider.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, cap)
-                    cameras = provider; capture = cap
-                    turnCamera()
-                } catch (e: Exception) {
-                    Log.e(TalkSocket.TAG, "camera not started", e)
-                    cameras = null; capture = null
-                }
-            }, mainExecutor)
-            return
-        }
         val refreshFeatures: () -> Unit = { TalkSocket.hubOrNull?.let { Features.refresh(this, http, it) }; Unit } // the menu hides what Hub has switched off
         refreshFeatures()
         menuOpenFn = refreshFeatures
@@ -631,6 +610,8 @@ class MainActivity : ComponentActivity() {
         }
         @JavascriptInterface fun docked(): Boolean = Mode.docked
         @JavascriptInterface fun dock(on: Boolean) = later { this@MainActivity.dock(on) }
+        // Life Hub's settings list the phone's own screens (settings/table.ts). Only these names open anything.
+        @JavascriptInterface fun openTool(name: String) = later { phoneTool(name)?.let { startActivity(Intent(this@MainActivity, it)) } }
         @JavascriptInterface fun toggleMute() = later { Desk.service?.toggleMute() }
         @JavascriptInterface fun faceStyle(): String = FaceStyle.read(FaceStyle.prefs(this@MainActivity))
         @JavascriptInterface fun talk() = later { Desk.service?.tapTalk() } // press and hold on the face
@@ -645,7 +626,7 @@ class MainActivity : ComponentActivity() {
         // Retry on the "Camera is off" card: ask again; if Android will not ask any more, onRequestPermissionsResult opens the settings page.
         @JavascriptInterface fun stopGame() = later { watch?.stopGame("tap") } // a tap on the rock paper scissors panel, or on Close in the menu
         // The menu runs on the camera: none (muted, not allowed, off screen) and the page must not offer it.
-        @JavascriptInterface fun canMenu(): Boolean = !BuildConfig.BRIXO_MODEL_FREE && watch != null
+        @JavascriptInterface fun canMenu(): Boolean = watch != null
         // Menu or back on the face. It wins over a talk: the talk ends first, which sets gameAllowed here in the same call (WakeService.state ->
         // faceFn), before the menu's start is queued for the camera's worker. So no frame can close the new menu as "busy".
         @JavascriptInterface fun toMenu() = later { openMenu() }

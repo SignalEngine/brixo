@@ -11,7 +11,7 @@ import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 
-// "Face style" (long-press the Hub Desk icon): two rows. A tap saves at once; Back returns to the face, which reads it on resume.
+// "Face style" (Life Hub settings, or long-press the Hub Desk icon): two rows. A tap saves at once; Back returns to the face, which reads it on resume.
 class FaceStyleActivity : ComponentActivity() {
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)

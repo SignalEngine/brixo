@@ -1,8 +1,35 @@
 # Third-party notices
 
-This lists every sound, font and word list bundled in this repository, with where it came from. The repository licence ([LICENSE](LICENSE)) does not replace the licence of a file listed here.
+This lists every recognition file, sound, font and word list bundled in this repository, with where it came from. The repository licence ([LICENSE](LICENSE)) does not replace the licence of a file listed here.
 
-No machine-learning model files are bundled.
+## Recognition files
+
+The phone app uses these files to hear its wake word and to see hands and faces. All are in `desk-app/app/src/main/assets/`.
+
+| File | What it does | Source | Licence |
+|---|---|---|---|
+| melspectrogram.onnx | Turns sound into the numbers the wake word files read. | openWakeWord, https://github.com/dscripka/openWakeWord | CC BY-NC-SA 4.0 |
+| embedding_model.onnx | Summarises those numbers. | openWakeWord, a re-implementation of Google's speech_embedding model (Apache 2.0) | CC BY-NC-SA 4.0 |
+| hey_jarvis_v0.1.onnx | Hears "Hey Jarvis" to interrupt a reply. | openWakeWord | CC BY-NC-SA 4.0 |
+| jarvis_v1.onnx | Hears "Jarvis" to interrupt a reply. | Made in this project | Repository LICENSE |
+| brixo_v2.onnx | Hears "Brixo" to start a talk. It learned partly from its owner's voice, with the owner's permission. | Made in this project | Repository LICENSE |
+| hand_landmarker.task | Finds hands for gestures. | Google MediaPipe, https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker | Apache License 2.0 |
+| blaze_face_short_range.tflite | Finds a face close to the phone. | Google MediaPipe, https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector | Apache License 2.0 |
+| blaze_face_full_range.tflite | Finds a face farther away. | Google MediaPipe | Apache License 2.0 |
+| sface_h.onnx | Tells one known face from another. | SFace from OpenCV Zoo, https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface | Apache License 2.0 |
+
+The files marked CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/) keep their own licence. It does not allow commercial use. SFace's authors trained it on public research face sets.
+
+## Libraries in the Android app
+
+The build downloads these. The repository does not hold them.
+
+| Library | Licence |
+|---|---|
+| ONNX Runtime | MIT |
+| MediaPipe Tasks | Apache License 2.0 |
+| CameraX, OkHttp, AndroidX (activity, Health Connect client, WorkManager) | Apache License 2.0 |
+| Google ML Kit barcode scanning, with 3 model files. It reads the pairing QR code. | Google's ML Kit terms, https://developers.google.com/ml-kit/terms. It is not open source. |
 
 ## Fonts
 

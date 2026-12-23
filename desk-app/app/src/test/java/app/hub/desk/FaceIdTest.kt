@@ -92,4 +92,13 @@ class FaceIdTest {
         val id = FaceAlign.similarity(FaceAlign.TEMPLATE)
         assertEquals(1f, id[0], 1e-5f); assertEquals(0f, id[1], 1e-5f); assertEquals(0f, id[2], 1e-3f); assertEquals(0f, id[3], 1e-3f)
     }
+
+    @Test fun `each face file keeps its own numbers, whichever this build uses`() {
+        val a = FaceModel.PRIVATE; val b = FaceModel.PUBLIC
+        assertEquals(listOf("w600k_mbf_h.onnx", "sface_h.onnx"), listOf(a.asset, b.asset))
+        assertEquals(listOf(512, 128), listOf(a.size, b.size))
+        assertEquals(listOf(0.40f, 0.50f), listOf(a.threshold, b.threshold))
+        assertEquals(listOf(true, false), listOf(a.scaled, b.scaled))
+        assertEquals(listOf(0.35f, 0.45f), listOf(a.sameMin, b.sameMin))
+    }
 }

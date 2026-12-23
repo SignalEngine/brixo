@@ -80,7 +80,7 @@ export interface DailyToday { id: number; title: string; done: boolean; streak: 
 export type WeekdayId = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
 export interface Daily { id: number; title: string; days: WeekdayId[]; position: number }
 export type ReadingFormat = 'book' | 'audio'
-export interface ReadingToday { todayMin: number; weekMin: number; current: { id: number; title: string; author: string | null }[] }
+export interface ReadingToday { todayMin: number; yesterdayMin: number; weekMin: number; current: { id: number; title: string; author: string | null }[] }
 
 export interface NightSummary {
   day: string; asleep_min: number; bed: string; wake: string
@@ -110,7 +110,8 @@ export interface Spa { headcount: number; checkedAt: string; updatedAt: string; 
 export interface Cinema { checkedAt: string; ok: boolean; slots: Record<string, string[]>; askedAt?: string | null }
 
 export interface VoiceOption { id: string; name: string; about: string; preview: string | null }
-export interface Settings { accent?: string; body?: string; owner_name?: string; water_nudge?: 'on' | 'off'; bubbles?: 'on' | 'off'; bubble_beep?: 'on' | 'off'; bubble_comments?: 'on' | 'off'; winddown_on?: '1' | '0'; focus_min: string; break_min: string; nudge: 'on' | 'off'; voice: 'on' | 'off'; voice_id: string; assistant_name: string; nudge_time: string; pick_time: string; goal_kg_week: '0' | '0.25' | '0.5' | '0.7'; fun_min_day: string; client_min: string; own_min: string; build_ask_time: string; bedtime: string; evening_time: string; protein_g_per_kg: string; morning_on: 'on' | 'off'; water_goal_ml: string; water_glass_ml: string; water_adapt?: 'on' | 'off'; water_limit_ml?: string; brixo_mood?: 'normal' | 'cheeky' | 'grumpy' | 'rude'; features?: string[] }
+export interface Extra { id: string; name: string; on: boolean }
+export interface Settings { accent?: string; body?: string; owner_name?: string; water_nudge?: 'on' | 'off'; bubbles?: 'on' | 'off'; bubble_beep?: 'on' | 'off'; bubble_comments?: 'on' | 'off'; bubble_water?: 'on' | 'off'; bubble_race?: 'on' | 'off'; bubble_wind_down?: 'on' | 'off'; bubble_gym?: 'on' | 'off'; bubble_meals?: 'on' | 'off'; winddown_on?: '1' | '0'; focus_min: string; break_min: string; nudge: 'on' | 'off'; voice: 'on' | 'off'; voice_id: string; assistant_name: string; nudge_time: string; pick_time: string; goal_kg_week: '0' | '0.25' | '0.5' | '0.7'; fun_min_day: string; client_min: string; own_min: string; build_ask_time: string; bedtime: string; evening_time: string; protein_g_per_kg: string; morning_on: 'on' | 'off'; water_goal_ml: string; water_glass_ml: string; water_adapt?: 'on' | 'off'; water_limit_ml?: string; brixo_mood?: 'normal' | 'cheeky' | 'grumpy' | 'rude'; features?: string[]; extras?: Extra[] }
 
 export interface Item {
   id: number; kind: 'note' | 'link' | 'idea'; side: Side; text: string

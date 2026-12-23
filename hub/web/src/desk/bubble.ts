@@ -9,6 +9,19 @@ export const MEMORY_BADGE_MS = 8000
 export const BUBBLE_FADE_MS = 300
 const KEY = 'desk_bubble_beeped'
 
+// The exact init of the "drawn" post (exported so the test sends what the page sends).
+export const shownPost: RequestInit = { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }
+export const SHOWN_RETRY_MS = 5000
+
+// Tells Hub the bubble is drawn: a refusal is logged and tried once more, if it is still the drawn one.
+export function postShown(id: number, stillDrawn: () => boolean, send: typeof fetch = fetch, again = true): Promise<void> {
+  const refused = (status: unknown) => {
+    console.error('bubble shown refused', status)
+    if (again) setTimeout(() => { if (stillDrawn()) void postShown(id, stillDrawn, send, false) }, SHOWN_RETRY_MS)
+  }
+  return send(`/api/desk/bubble/${id}/shown`, shownPost).then((r) => { if (!r.ok) refused(r.status) }, refused)
+}
+
 // True once per new memory id; the last id is kept in storage, so a reload or a later poll does not flash it again.
 export function memoryNew(id: number, store: Pick<Storage, 'getItem' | 'setItem'>): boolean {
   try {

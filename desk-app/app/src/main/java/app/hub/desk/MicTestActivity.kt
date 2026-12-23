@@ -44,7 +44,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-// "Test my mic" (long-press the Hub Desk icon). Records the phone's call mic and any USB mic, Hub grades them, and Brixo switches to the
+// "Test my mic" (Life Hub settings, or long-press the Hub Desk icon). Records the phone's call mic and any USB mic, Hub grades them, and Brixo switches to the
 // winner only when Hub's rule allows. Plain widgets: function over looks.
 // Rule for every exit: the microphone goes back to the talk path (testHold(false)). The saved setup changes only after a successful run.
 class MicTestActivity : ComponentActivity() {
@@ -103,6 +103,7 @@ class MicTestActivity : ComponentActivity() {
             val plan = planned(); val usb = plan.filter { it.external }
             val minutes = MicPlan.minutes(plan.size)
             add(text("Test my mic", 26f))
+            if (status != null) add(text(status, 18f).apply { setTextColor(0xFFFFC857.toInt()) }) // at the top: under the buttons it was easy to miss
             add(text("Mic check, about $minutes minute${if (minutes == 1) "" else "s"}.", 20f))
             add(text("First read one line aloud. Then say stop once while Brixo talks. Sit where you normally sit.", 16f))
             add(text("Brixo uses: ${saved()?.label ?: (MicSetup.DEFAULT.label + " (the default)")}", 16f))
@@ -110,7 +111,6 @@ class MicTestActivity : ComponentActivity() {
             add(button("Start", 20f) { start() })
             add(button("Look again for a USB mic", 16f) { idle() })
             add(button("Reset to the default mic", 16f) { reset() }.apply { isEnabled = saved() != null })
-            add(text(status ?: "", 18f))
             add(stamp())
         }
         armIdleOut()
@@ -129,7 +129,10 @@ class MicTestActivity : ComponentActivity() {
             idle("The microphone is not allowed. Allow it, then tap Start again. Nothing was changed.")
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1); return
         }
-        if (Desk.service == null) { WakeService.start(this); return idle("Brixo was not listening. It is starting now — tap Start again.") }
+        if (Desk.service == null) {
+            screen { add(text("Starting Brixo…", 18f)); add(stamp()) }
+            return WakeService.startThen(this) { up -> if (up) start() else idle("Brixo did not start listening. Open Brixo once, then come back and tap Start. Nothing was changed.") }
+        }
         main.removeCallbacks(idleOut)
         running = true; cancelled.set(false)
         screen { add(text("Checking Hub…", 18f)); add(stamp()) }
@@ -140,7 +143,8 @@ class MicTestActivity : ComponentActivity() {
         super.onRequestPermissionsResult(code, permissions, results)
         if (!asked) return
         val allowed = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        if (!allowed) idle("The microphone is still off. Open Settings > Apps > Brixo > Permissions, allow the microphone, then come back. Nothing was changed.")
+        if (allowed) { asked = false; start() } // he allowed it because he tapped Start: go on
+        else idle("The microphone is still off. Open Settings > Apps > Brixo > Permissions, allow the microphone, then come back. Nothing was changed.")
     }
 
     // ---- the run (worker thread) ----

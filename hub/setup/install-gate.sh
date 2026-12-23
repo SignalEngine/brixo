@@ -10,7 +10,7 @@ trap 'rm -rf "$home"' EXIT
 root=$(pwd)
 before=$(git status --porcelain)
 out=$(env -i PATH="$PATH" HOME="$home" bash setup/install.sh --dry-run)
-for want in "claude.ai/install.sh" "would run: npm link" "$home/.config/systemd/user/brixo.service" "hub serve" "set up my Brixo" "127.0.0.1:8791/setup" ".env (HUB_FEATURES=none only, every optional feature off, mode 600)" "WorkingDirectory=$root" "Environment=\"PATH="; do
+for want in "claude.ai/install.sh" "would write: $home/.local/bin/hub" "$home/.config/systemd/user/brixo.service" "hub serve" "set up my Brixo" "127.0.0.1:8791/setup" ".env (HUB_FEATURES=none only, every optional feature off, mode 600)" "WorkingDirectory=$root" "Environment=\"PATH="; do
   grep -qF "$want" <<<"$out" || { echo "dry run does not mention: $want"; exit 1; }
 done
 # hub serve runs before the service is written and started (the Hub then starts with its address already saved)

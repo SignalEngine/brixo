@@ -74,7 +74,7 @@ export function createPairing(d: PairingDeps) {
   return app
 }
 
-export type SetupDeps = { env: NodeJS.ProcessEnv; token: string; rows: () => Promise<Row[]>; tailscale?: () => Promise<Tailscale>; log?: (line: string) => void; peer?: typeof peerUid; platform?: NodeJS.Platform }
+export type SetupDeps = { env: NodeJS.ProcessEnv; token: string; rows: () => Promise<Row[]>; phone?: () => Row; tailscale?: () => Promise<Tailscale>; log?: (line: string) => void; peer?: typeof peerUid; platform?: NodeJS.Platform }
 
 /** The setup page's own listener on this computer only. Off unless HUB_SETUP=1; a busy port never stops the Hub. */
 export function startSetup(d: SetupDeps): Server | null {
@@ -87,7 +87,7 @@ export function startSetup(d: SetupDeps): Server | null {
   const allowed = (c: Context) => {
     try { const uid = peer(c.env?.incoming?.socket?.remotePort, port); return uid !== null && uid !== undefined && uid === process.getuid!() } catch { return false } // fail closed
   }
-  const app = createSetupApp({ env: d.env, token: d.token, rows: d.rows, tailscale: d.tailscale ?? (() => tailscale(Number(d.env.HUB_PORT ?? 8790))) })
+  const app = createSetupApp({ env: d.env, token: d.token, rows: d.rows, phone: d.phone, tailscale: d.tailscale ?? (() => tailscale(Number(d.env.HUB_PORT ?? 8790))) })
   const guarded = new Hono()
   guarded.use('*', async (c, next) => (allowed(c) ? next() : c.text('forbidden', 403)))
   guarded.route('/', app)

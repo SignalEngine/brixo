@@ -775,7 +775,9 @@ class WakeService : Service(), DeskHost {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        try { WakeService.start(c) } catch (e: Exception) { Log.e(WakeService.TAG, "could not start on boot", e) }
+        val boot = intent.action == Intent.ACTION_BOOT_COMPLETED
+        if (!boot && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        try { AlertService.start(c) } catch (e: Exception) { Log.e(WakeService.TAG, "could not start phone alerts", e) }
+        if (boot) try { WakeService.start(c) } catch (e: Exception) { Log.e(WakeService.TAG, "could not start on boot", e) }
     }
 }

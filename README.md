@@ -41,7 +41,7 @@ It worked when both devices show in the Tailscale app. On the computer, `tailsca
 On the computer, paste this into the Terminal:
 
 ```
-[ -d ~/brixo ] || git clone https://github.com/OWNER/brixo.git ~/brixo; ~/brixo/hub/setup/install.sh
+[ -d ~/brixo ] || git clone https://github.com/SignalEngine/brixo.git ~/brixo; ~/brixo/hub/setup/install.sh
 ```
 
 It takes a few minutes. It ends with the word Installed and a short list of what is left.
@@ -54,7 +54,7 @@ Then type: **set up my Brixo**. Claude asks one question at a time, tells you wh
 
 ### 4. The phone
 
-Claude opens the setup page. Scan code 1 with the phone camera to download the app, allow the install, open it. Press Scan QR, scan code 2. Allow the microphone and the camera when asked. The camera scans the code and sees your gestures. The microphone lets Brixo hear you.
+Claude opens the setup page. Scan code 1 with the phone camera to download the app, allow the install, open it. Press Scan QR, scan code 2. Allow the microphone and the camera when asked. The camera scans the code and sees your gestures. The microphone lets Brixo hear you. If you turn on Phone alerts, the app also asks to send notifications and to run in the background. Notifications show the alerts. Running in the background helps them arrive on time with the screen off. While alerts are on, a quiet notification shows that the app is keeping its connection to your Hub open.
 
 Code 2 is the key to your Brixo. Share it with no one.
 

@@ -82,6 +82,14 @@ describe('voice relay', () => {
     expect(got.sock).toBeUndefined()
   })
 
+  it('a bad frame right after a refusal is not an uncaught error', async () => {
+    const { connect } = await rig(undefined, { allowed: () => false })
+    const { ws, seen } = connect()
+    ws.once('open', () => (ws as unknown as { _socket: { write(b: Buffer): void } })._socket.write(Buffer.from([0xff, 0x80, 1, 2, 3, 4])))
+    await until(() => seen.code !== undefined)
+    await new Promise((r) => setTimeout(r, 30))
+  })
+
   it('closes the browser side when Deepgram closes', async () => {
     const { got, connect } = await rig()
     const { ws, seen } = connect()

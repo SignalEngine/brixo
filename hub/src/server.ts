@@ -75,8 +75,9 @@ import { createStore } from './store.js'
 import { createVoices } from './voices.js'
 import { createAnnounce, createSay } from './announce.js'
 import { ruNudgeTick } from './russianNudge.js'
-import { chatUrl, createAppAlert, createNtfy, namedAlert } from './ntfy.js'
+import { chatUrl, createAppAlert, createNtfy, namedAlert, type NtfyPush } from './ntfy.js'
 import { createDeskFirst, deskFirstTick } from './deskFirst.js'
+import { createPhoneAlerts } from './phoneAlerts.js'
 import { createTts, DEFAULT_DAILY_CHARS, VOICE_SAMPLE } from './tts.js'
 import { deepgramWords, transcribe } from './voice.js'
 import type { IncomingMessage } from 'node:http'
@@ -153,10 +154,12 @@ const tts = createTts({
   key: process.env.ELEVENLABS_API_KEY, voiceId, model: process.env.ELEVENLABS_MODEL ?? 'eleven_v4_turbo',
   dailyChars: Number(process.env.VOICE_DAILY_CHARS ?? DEFAULT_DAILY_CHARS), db, onSay: lastSaid.said,
 })
-const phone = createNtfy({ topic: process.env.NTFY_TOPIC, url: process.env.NTFY_URL, token: process.env.NTFY_TOKEN })
+const ntfyOut = createNtfy({ topic: process.env.NTFY_TOPIC, url: process.env.NTFY_URL, token: process.env.NTFY_TOKEN })
+// Alerts go to the Brixo app when a phone has turned them on, with ntfy as the fallback (src/phoneAlerts.ts). Spoken clips join them once headphones are ticked there.
+const phone = createPhoneAlerts({ db, store, ntfy: ntfyOut, hasNtfy: !!process.env.NTFY_TOPIC, appUrl: APP_URL })
 // Every sender goes through here: at the desk a text alert shows on Brixo's face first (src/deskFirst.ts).
 const ntfy = createDeskFirst({ store, ntfy: phone, bubblesOn: () => store.getSetting('bubbles', 'on') !== 'off' })
-const announceWith = (to: typeof phone) => createAnnounce({ ai, tts, ntfy: to, click: chatUrl(APP_URL), voiceOn: () => !!process.env.NTFY_TOPIC && store.getSetting('voice', 'on') === 'on' }) // no topic = nowhere to play it, so spend no voice quota
+const announceWith = (to: { push(p: NtfyPush): Promise<void> }) => createAnnounce({ ai, tts, ntfy: to, click: chatUrl(APP_URL), voiceOn: () => (!!process.env.NTFY_TOPIC || phone.clips()) && store.getSetting('voice', 'on') === 'on' }) // no topic and no ticked headphones = nowhere to play it, so spend no voice quota
 const announce = announceWith(ntfy)
 const ringAnnounce = announceWith(phone) // the end of a block or break rings at the desk too: a note on the face is silent
 // shortcut: no Settings switch (Robin turned Telegram off for good on 2026-10-31); add one if he ever wants it back.
@@ -205,7 +208,7 @@ if (sweepWanted()) void heaterSweep() // and once at startup, so a heater alread
 const talkModel = claudeModel(TALK_MODEL()) // built here: a settings save must reach it as soon as the server listens
 // Pairing code for the desk routes (the rest of the access setup is below, where the token is loaded).
 let pairedAccess: (c: any) => boolean = () => false
-const app = createApi(db, { onOwnerChange: () => talkModel.drop?.(), russian: { has: (s) => ruAudio.has(s), wav: (s) => ruAudio.wav(s), topUp: () => { void ruAudio.topUp(); void ruStories.topUp() }, listen: process.env.DEEPGRAM_API_KEY ? (audio, mime, hint) => deepgramWords(audio, mime, process.env.DEEPGRAM_API_KEY!, fetch, hint) : undefined, score: process.env.AZURE_SPEECH_KEY ? (audio, ref) => azureScore(audio, ref, process.env.AZURE_SPEECH_KEY!, process.env.AZURE_SPEECH_REGION || 'uksouth') : undefined, stories: { picFile: (n) => ruStories.picFile(n), busy: (id) => ruStories.busy(id), renew: (id) => ruStories.renew(id), repicture: (id) => ruStories.repicture(id), capped: () => picturesLeft(db, new Date().toISOString()) <= 0 } } /* ruAudio is made below; this only runs on a request */, heater, spotify, govee, uber, ai, art, engines, bookAdded: covers.kick, refreshHealth: healthPull, refreshGym: gymPull, announce, say, voiceSample: (id: string) => tts.say(VOICE_SAMPLE, new Date().toISOString(), id), push: (t: string) => bot.push(t), voices: { list: () => voices.list(), current: voiceId }, stack: sessionStack, rootPeer: (c: any) => peerUid(c.env?.incoming?.socket?.remotePort, Number(process.env.HUB_PORT ?? 8790)) === 0, paired: (c: any) => pairedAccess(c), stackCallers, tell, appAlert: process.env.NTFY_TOPIC ? chatAlert : undefined, telegramOut, chatKey: (d) => bot.chatKey(d), pcKey: process.env.PC_KEY, laptopKey: process.env.LAPTOP_KEY, laptopOnline: () => laptop.online(), transcribe, mail: mail ?? undefined, slop: slop ?? undefined })
+const app = createApi(db, { onOwnerChange: () => talkModel.drop?.(), russian: { has: (s) => ruAudio.has(s), wav: (s) => ruAudio.wav(s), topUp: () => { void ruAudio.topUp(); void ruStories.topUp() }, listen: process.env.DEEPGRAM_API_KEY ? (audio, mime, hint) => deepgramWords(audio, mime, process.env.DEEPGRAM_API_KEY!, fetch, hint) : undefined, score: process.env.AZURE_SPEECH_KEY ? (audio, ref) => azureScore(audio, ref, process.env.AZURE_SPEECH_KEY!, process.env.AZURE_SPEECH_REGION || 'uksouth') : undefined, stories: { picFile: (n) => ruStories.picFile(n), busy: (id) => ruStories.busy(id), renew: (id) => ruStories.renew(id), repicture: (id) => ruStories.repicture(id), capped: () => picturesLeft(db, new Date().toISOString()) <= 0 } } /* ruAudio is made below; this only runs on a request */, heater, spotify, govee, uber, ai, art, engines, bookAdded: covers.kick, refreshHealth: healthPull, refreshGym: gymPull, announce, say, voiceSample: (id: string) => tts.say(VOICE_SAMPLE, new Date().toISOString(), id), push: (t: string) => bot.push(t), voices: { list: () => voices.list(), current: voiceId }, stack: sessionStack, rootPeer: (c: any) => peerUid(c.env?.incoming?.socket?.remotePort, Number(process.env.HUB_PORT ?? 8790)) === 0, paired: (c: any) => pairedAccess(c), stackCallers, tell, appAlert: chatAlert, appAlertReady: () => phone.ready(), telegramOut, chatKey: (d) => bot.chatKey(d), pcKey: process.env.PC_KEY, laptopKey: process.env.LAPTOP_KEY, laptopOnline: () => laptop.online(), transcribe, mail: mail ?? undefined, slop: slop ?? undefined })
 // Gmail sign-in: his own devices only, like every /api route (start would otherwise reset a sign-in in progress).
 // The sign-in redirect back from Google carries no code: with no HUB_OWNER_LOGIN only that GET passes, and it checks its own one-use state.
 app.use('/oauth/*', async (c: any, next) => signInCallback(c.req.method, c.req.path, stackCallers) || stackAllowedBy((n) => c.req.header(n), peerUid(c.env?.incoming?.socket?.remotePort, hubPort) === 0, stackCallers, pairedAccess(c)) ? next() : c.text('Hub only works from your own phone or PC.', 403))
@@ -237,7 +240,7 @@ const deskCardCache = new Map<string, { at: number; card: Card }>()
 const cookKitchen = { list: () => kitchenList(db).map((k) => k.item), remove: (item: string) => void kitchenRemoveByName(db, item), add: (item: string) => void kitchenAdd(db, item, null, new Date().toISOString()) }
 const missingAdapt = createMissingAdapt()
 app.route('/', createDeskApi(store, { screen: deskScreen, cookKitchen, cookAdapt: missingAdapt, allowed: deskAllowed, gameLine: (id) => { const text = gameLineText(id); if (text) lastSaid.said(text); const pcm = text ? clips.pcm(text) : null; return pcm ? voiceWav(pcm) : null }, // clips is made below; this only runs on a request
-   events: deskEvents, pictures: deskPictures, cookAlert, micTest: { dir: 'data/mictest', flux: process.env.DEEPGRAM_API_KEY ? (pcm) => fluxFile(pcm, { key: process.env.DEEPGRAM_API_KEY! }) : undefined }, wakeClips: { dir: 'data/wakeclips', audioDir: 'data/wakeaudio' } }))
+   events: deskEvents, pictures: deskPictures, cookAlert, alerts: phone, testSay: (t) => tts.say(t, new Date().toISOString()), micTest: { dir: 'data/mictest', flux: process.env.DEEPGRAM_API_KEY ? (pcm) => fluxFile(pcm, { key: process.env.DEEPGRAM_API_KEY! }) : undefined }, wakeClips: { dir: 'data/wakeclips', audioDir: 'data/wakeaudio' } }))
 app.route('/', laptop.app)
 app.use('/*', serveStatic({ root: 'web/dist' }))
 
@@ -259,6 +262,7 @@ for (const g of envGaps(process.env)) console.warn(`${g.detail}. ${g.fix}`)
 startSetup({ env: process.env, token: pairToken, rows: () => doctor({ dataDir: dataDirFor(process.env), dbFile: dbPath, port: hubPort, envFile: join(HUB_DIR, '.env') }), phone: () => phoneRow({ dataDir: dataDirFor(process.env), dbFile: dbPath }) }) // off unless HUB_SETUP=1
 attachVoiceRelay(server, process.env, { allowed: socketAllowed })
 laptop.attach(server)
+phone.attach(server, { allowed: socketAllowed })
 // Talk speed (docs/superpowers/specs/2026-11-15-lily-speed-design.md). `prepare` and `wake` go to attachTalk below: prepare runs before the talk model on every talk turn, wake once per session open.
 const clips = createClipStore('data/clips', voiceId)
 const rawVoice = elevenVoice({ key: process.env.ELEVENLABS_API_KEY, voiceId, model: process.env.ELEVENLABS_MODEL ?? 'eleven_v4_turbo' })
@@ -457,6 +461,7 @@ function meetingTick(now: string): void {
 let ticking = false
 setInterval(() => {
   deskFirstTick(store, new Date().toISOString(), phone).catch((e) => console.error('desk note tick failed', e instanceof Error ? e.message : 'error')) // own guard: a slow chain never delays a note
+  phone.tick(new Date().toISOString()).catch((e) => console.error('phone alert tick failed', e instanceof Error ? e.message : 'error')) // own guard: the ntfy fallback never waits for the chain below
   if (ticking) return
   ticking = true
   const now = new Date().toISOString()
@@ -469,7 +474,7 @@ setInterval(() => {
   // Live listening position every 10 min (silent without a login); a session starting after 4 h away pushes "previously on". Voice on = the announce clip carries it, so plain bot.push for the chat/Telegram text.
   if (on('reading')) audibleLiveTick(db, now)
     .then((listens) => pushBriefs(store, listens, now, defaultBriefWriter, async (text, keys) => {
-      const voiced = !!process.env.NTFY_TOPIC && store.getSetting('voice', 'on') === 'on' && await announce({ heard: 'previously on', reply: text, nowIso: now }).then(() => true, () => false)
+      const voiced = (!!process.env.NTFY_TOPIC || phone.clips()) && store.getSetting('voice', 'on') === 'on' && await announce({ heard: 'previously on', reply: text, nowIso: now }).then(() => true, () => false)
       if (voiced) await bot.push(text, keys); else await pushNamed('Previously on', text, keys) // a failed voice alert falls back to the named push, so a brief is never counted without reaching him
     }))
     .catch((e) => console.error('audible live error', e instanceof Error ? e.message : 'error'))
@@ -481,7 +486,7 @@ setInterval(() => {
   // The transcript scan is slow: detached like mail, never awaited in the tick chain.
   if (on('work')) buildAskTick(store, now, (text, keys, alert) => bot.push(text, keys, alert), announce).catch((e) => console.error('build ask error', e instanceof Error ? e.message : 'error'))
   ensureSeasonIntro(db, ai, now).catch(() => {}) // detached: Lily writes a new season's intro once
-  if (on('language') && process.env.NTFY_TOPIC) ruNudgeTick(db, now, (p) => ntfy.push(p)).catch((e) => console.error('russian nudge error', e instanceof Error ? e.message : 'error')) // detached: practice reminders, 08:00-21:00 London
+  if (on('language') && phone.ready()) ruNudgeTick(db, now, (p) => ntfy.push(p)).catch((e) => console.error('russian nudge error', e instanceof Error ? e.message : 'error')) // detached: practice reminders, 08:00-21:00 London
   try { gameSync(db, now) } catch (e) { console.error('game sync error', e instanceof Error ? e.message : 'error') } // passive game points; never holds up a break
   drawNextMemory(db, store, engines, notifyPicture, now).catch((e) => console.error('memory draw error', e instanceof Error ? e.message : 'error')) // detached; one picture at a time
   // Breaks and reminders run independently: a failed break send must not hold up a due reminder.

@@ -121,6 +121,7 @@ class PairActivity : ComponentActivity() {
                         return@removeAllCookies
                     }
                     Server.save(p)
+                    AlertService.paired(this)
                     if (BuildConfig.BRIXO_PAIRING_PREVIEW && Mode.fresh(this)) Mode.set(this, false)
                     HealthSync.now(this) // a stale "401" line is replaced at once, not at the next 5-min gap
                     stopService(Intent(this, WakeService::class.java)) // the voice session may still be on the old computer; MainActivity starts it again

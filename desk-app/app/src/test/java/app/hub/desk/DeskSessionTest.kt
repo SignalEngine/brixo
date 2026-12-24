@@ -165,7 +165,7 @@ class DeskSessionTest {
     }
 
     @Test fun `nothing while quiet closes immediately without a face`() {
-        val f = rig(); f.s.onWake(); f.take(); f.s.onSocketOpen(); f.take()
+        val f = Fake().also { it.s = DeskSession(it, nowMs = { 100L }) }; f.s.onWake(); f.take(); f.s.onSocketOpen(); f.take()
         f.s.onServer(msg("nothing"))
         assertEquals(listOf("send {\"type\":\"devices\",\"quietWake\":\"closed\",\"afterMs\":0}", "close", "state waiting", "detector true"), f.take())
         assertTrue(f.s.idle)

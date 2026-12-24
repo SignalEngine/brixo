@@ -54,6 +54,16 @@ function setting(file: string, key: string): string {
   try { return (db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined)?.value ?? '' } catch { return '' } finally { db.close() }
 }
 
+// Text alerts in the Brixo app, from the settings phoneAlerts.ts writes (doctor may run outside the Hub process).
+export function phoneAlertsRow(d: Pick<DoctorDeps, 'dataDir' | 'dbFile' | 'now' | 'env'>): Row {
+  const file = d.dbFile ?? join(d.dataDir, 'hub.db'), name = 'Phone alerts'
+  if (!setting(file, 'alert_phone')) return { name, status: 'pending', detail: 'Turn on Phone alerts in the app: Settings, This phone' }
+  const seen = Date.parse(setting(file, 'alert_phone_seen'))
+  if (!((d.now ?? Date.now()) - seen < 2 * 60_000)) return { name, status: 'warn', detail: `Brixo's app is out of reach${(d.env ?? process.env).NTFY_TOPIC ? '; ntfy is used' : ''}` }
+  if (setting(file, 'alert_phone_exempt') === 'false') return { name, status: 'warn', detail: 'Allow Brixo to run in the background' }
+  return { name, status: 'ok', detail: 'The Brixo app gets them' }
+}
+
 /** Read from the Hub's own database only: no key check, so the setup page may ask often. */
 export function phoneRow(d: Pick<DoctorDeps, 'dataDir' | 'dbFile' | 'now'>): Row {
   const seen = Date.parse(setting(d.dbFile ?? join(d.dataDir, 'hub.db'), 'phone_last_seen'))
@@ -202,6 +212,6 @@ export async function doctor(d: DoctorDeps): Promise<Row[]> {
   const checked = (await Promise.all([hub(), ...keys])).flat()
   const stale: Row[] = d.envFile && checked[0]!.status === 'ok' && settingsChanged(d.dataDir, d.envFile)
     ? [{ name: 'Restart needed', status: 'warn', detail: 'the running Hub has older settings than .env', fix: restartFix(restartCommand()) }] : []
-  const rows = [node, extrasRow(env), ...checked, ...stale, tokenRow, ...(await net()), ...gaps, ...todo, phoneRow(d)]
+  const rows = [node, extrasRow(env), ...checked, ...stale, tokenRow, ...(await net()), ...gaps, ...todo, phoneAlertsRow(d), phoneRow(d)]
   return rows.filter((r) => !ROW_FEATURE[r.name] || ROW_FEATURE[r.name]!.some((f) => featureOn(f, env)))
 }

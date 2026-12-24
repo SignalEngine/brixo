@@ -19,6 +19,7 @@ import type { Store } from './store.js'
 import { waterToday } from './water.js'
 import { answerOnDesk, currentBubble, markShown, takePendingCard } from './bubbles.js'
 import type { DatabaseSync } from 'node:sqlite'
+import { ALERT_DEVICE, SPOKEN_TEST, type PhoneAlerts } from './phoneAlerts.js'
 
 // The desk robot's own routes. The face page polls status once a minute for things to react to; nothing here is spoken.
 export type DeskEvents = (fromIso: string, toIso: string) => Promise<CalEvent[] | null>
@@ -73,7 +74,7 @@ function memoryFlash(db: DatabaseSync, nowIso: string): { id: number; text: stri
   return r && age >= 0 && age <= MEMORY_FLASH_MS ? { id: r.id, text: r.text.split(/\s+/).slice(0, 6).join(' '), at: r.at } : null
 }
 
-export function createDeskApi(store: Store, deps: { allowed(c: Context): boolean; events?: DeskEvents; pictures?: PictureStore; now?: () => string; micTest?: MicTestDeps; wakeClips?: WakeClipsDeps; gameLine?: (id: string) => Buffer | null; cookDir?: string; cookAlert?: () => void; cookKitchen?: Kitchen; cookAdapt?: (c: Cook, ids: string[], said: string) => Promise<Adapted | null>; screen?: ScreenHolder }): Hono {
+export function createDeskApi(store: Store, deps: { allowed(c: Context): boolean; events?: DeskEvents; pictures?: PictureStore; now?: () => string; micTest?: MicTestDeps; wakeClips?: WakeClipsDeps; gameLine?: (id: string) => Buffer | null; cookDir?: string; cookAlert?: () => void; cookKitchen?: Kitchen; cookAdapt?: (c: Cook, ids: string[], said: string) => Promise<Adapted | null>; screen?: ScreenHolder; alerts?: Pick<PhoneAlerts, 'claim' | 'release' | 'status' | 'test' | 'push' | 'clips' | 'clip'>; testSay?: (text: string) => Promise<Buffer | null> }): Hono {
   const app = new Hono()
   const db = store.db
   const now = deps.now ?? (() => new Date().toISOString())
@@ -103,6 +104,50 @@ export function createDeskApi(store: Store, deps: { allowed(c: Context): boolean
   }
 
   app.use('/api/desk/*', async (c, next) => (deps.allowed(c) ? next() : c.json({ error: 'not allowed' }, 403)))
+
+  // Phone alerts in the Brixo app. Each phone makes its own random id; one phone at a time gets the alerts.
+  const alerts = deps.alerts
+  if (alerts) {
+    const device = (v: unknown): v is string => typeof v === 'string' && ALERT_DEVICE.test(v)
+    const post = async (c: { req: { json: () => Promise<unknown> } }) => ((await c.req.json().catch(() => null)) ?? {}) as { device?: unknown; name?: unknown; inS?: unknown; spoken?: unknown }
+    app.post('/api/desk/alerts/claim', async (c) => {
+      const b = await post(c)
+      if (!device(b.device) || typeof b.name !== 'string' || b.name.length < 1 || b.name.length > 40) return c.json({ error: 'bad claim' }, 400)
+      alerts.claim(b.device, b.name)
+      return c.json({ ok: true })
+    })
+    app.post('/api/desk/alerts/release', async (c) => {
+      const b = await post(c)
+      if (!device(b.device)) return c.json({ error: 'bad release' }, 400)
+      alerts.release(b.device)
+      return c.json({ ok: true })
+    })
+    app.get('/api/desk/alerts/status', (c) => {
+      const d = c.req.query('device')
+      if (d !== undefined && !device(d)) return c.json({ error: 'bad device' }, 400)
+      return c.json({ ...alerts.status(), mine: d !== undefined && store.getSetting('alert_phone', '') === d })
+    })
+    app.get('/api/desk/alerts/clip', (c) => {
+      const d = c.req.query('device'), id = c.req.query('id') ?? ''
+      if (!device(d) || !/^[1-9]\d{0,14}$/.test(id)) return c.json({ error: 'bad clip' }, 400)
+      if (store.getSetting('alert_phone', '') !== d) return c.json({ error: 'another phone gets the alerts' }, 409)
+      const audio = alerts.clip(Number(id))
+      if (!audio) return c.json({ error: 'no clip' }, 404)
+      return c.body(new Uint8Array(audio), 200, { 'content-type': 'audio/ogg', 'cache-control': 'no-store' })
+    })
+    app.post('/api/desk/alerts/test', async (c) => {
+      const b = await post(c)
+      if (!device(b.device) || (b.inS !== 0 && b.inS !== 300) || (b.spoken === true && b.inS !== 0)) return c.json({ error: 'bad test' }, 400)
+      if (store.getSetting('alert_phone', '') !== b.device) return c.json({ error: 'another phone gets the alerts' }, 409)
+      if (b.spoken !== true) { alerts.test(b.inS); return c.json({ ok: true }) }
+      if (!alerts.clips()) return c.json({ error: 'no headphones ticked' }, 409) // before the speech: it costs voice quota
+      const audio = await deps.testSay?.(SPOKEN_TEST).catch(() => null)
+      if (!audio) return c.json({ error: 'no voice' }, 503)
+      if (!alerts.clips()) return c.json({ error: 'no headphones ticked' }, 409) // unticked while the speech was made: never on to ntfy
+      await alerts.push({ message: SPOKEN_TEST, audio })
+      return c.json({ ok: true })
+    })
+  }
 
   app.get('/api/desk/features', (c) => c.json({ features: featuresOn(process.env) })) // which parts of Hub are on; the phone menu hides the rest
   app.get('/api/desk/status', async (c) => {

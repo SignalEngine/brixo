@@ -194,7 +194,7 @@ class MainActivity : ComponentActivity() {
                 if (opensOutside(url, hub, Mode.docked)) try { startActivity(Intent(Intent.ACTION_VIEW, request.url)) } catch (e: Exception) { Toast.makeText(this@MainActivity, "No app can open this link", Toast.LENGTH_SHORT).show() }
                 return true
             }
-            override fun onPageFinished(view: WebView, url: String?) { val w = clearWhenDocked; val hub = TalkSocket.hubOrNull; if (w != null && url != null && hub != null && isTarget(url, w, hub)) { clearWhenDocked = null; view.clearHistory() } } // Back in the hand never returns to the face
+            override fun onPageFinished(view: WebView, url: String?) { val w = clearWhenDocked; val hub = TalkSocket.hubOrNull; if (w != null && url != null && hub != null && isTarget(url, w, hub)) { clearWhenDocked = null; view.clearHistory() }; val a = afterHome; if (a != null && !offline && url != null && hub != null && url.startsWith("$hub/")) { afterHome = null; view.loadUrl(a) } } // Back in the hand never returns to the face
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) { if (request.isForMainFrame) showOffline() }
             override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
                 if (!request.isForMainFrame) return
@@ -223,7 +223,9 @@ class MainActivity : ComponentActivity() {
         Desk.camera = cameraFn
         Desk.game = gameFn
         Desk.undock = undockFn
-        web.loadUrl(home())
+        if (saved != null || !openAlert(intent)) web.loadUrl(home())
+        AlertService.start(this)
+        AlertService.releaseIfPending(this)
         if (BuildConfig.BRIXO_PAIRING_PREVIEW) Server.pairing?.let(::checkPreviewPairing)
         HealthSync.schedule(this) // KEEP: safe on every launch; the worker checks the permissions itself
         if (tap) dock(false)
@@ -261,11 +263,28 @@ class MainActivity : ComponentActivity() {
         setIntent(i)
         if (!Server.ready()) { openPairing(refused = false); return }
         if (launcherTap(i.action, i.categories, i.flags)) dock(false)
+        if (::web.isInitialized) openAlert(i)
+    }
+
+    // A tap on a phone alert. In the hand it opens the alert's page; docked, the face stays. Any app can send this intent, so the path is checked here.
+    private var afterHome: String? = null // the alert's page, loaded once the first load has set the cookie
+    private fun openAlert(i: Intent?): Boolean {
+        if (i?.action != AlertRules.OPEN) return false
+        i.action = null // once
+        val hub = TalkSocket.hubOrNull ?: return false
+        if (Mode.docked) return false
+        leaveOffline() // else a check that is still running loads home over the alert
+        val to = hub + AlertRules.safePath(hub, i.getStringExtra(AlertRules.PATH))
+        val p = Server.pairing
+        if (p != null && !hasCookie(p)) { afterHome = to; web.loadUrl(home()) } else web.loadUrl(to)
+        return true
     }
 
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putBoolean(DOCKED, Mode.docked) }
 
     // Docked: the face page, kept on, camera. In the hand: the Life Hub pages. The wake word only listens when docked (WakeService.syncMode).
+    private fun leaveOffline() { offline = false; checkGen++; main.removeCallbacks(retry); check?.cancel() }
+
     private fun home() = Server.pairing?.let { it.page(hasCookie(it), Mode.docked) } ?: TalkSocket.hubOrNull?.let { if (Mode.docked) "$it/?desk=1" else "$it/" } ?: "about:blank"
 
     private fun dock(on: Boolean, unlocked: Boolean = false) {
@@ -280,7 +299,7 @@ class MainActivity : ComponentActivity() {
         Mode.set(this, on)
         Desk.service?.modeChanged()
         clearWhenDocked = on
-        offline = false; checkGen++; main.removeCallbacks(retry); check?.cancel()
+        afterHome = null; leaveOffline()
         stopCamera()
         stamp.visibility = if (on) View.VISIBLE else View.GONE
         if (on) {
@@ -611,6 +630,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun docked(): Boolean = Mode.docked
         @JavascriptInterface fun dock(on: Boolean) = later { this@MainActivity.dock(on) }
         // Life Hub's settings list the phone's own screens (settings/table.ts). Only these names open anything.
+        @JavascriptInterface fun hasAlerts(): Boolean = true // this app has the Phone alerts screen
         @JavascriptInterface fun openTool(name: String) = later { phoneTool(name)?.let { startActivity(Intent(this@MainActivity, it)) } }
         @JavascriptInterface fun toggleMute() = later { Desk.service?.toggleMute() }
         @JavascriptInterface fun faceStyle(): String = FaceStyle.read(FaceStyle.prefs(this@MainActivity))

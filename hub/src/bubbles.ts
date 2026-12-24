@@ -295,13 +295,13 @@ export function runBubble(store: Store, proposalId: number, kind: BubbleKind, at
   } else if (kind === 'wind_down') {
     reply = winddownText(store, londonMinuteOfDay(at) < 720 ? addDays(localDay(at), -1) : localDay(at), at)
   } else reply = RESULT[kind] ?? ''
-  store.db.prepare("UPDATE bubbles SET answered_at = ?, outcome = 'yes' WHERE proposal_id = ?").run(at, proposalId)
+  store.db.prepare("UPDATE bubbles SET answered_at = ?, shown_at = COALESCE(shown_at, ?), outcome = 'yes' WHERE proposal_id = ?").run(at, at, proposalId) // he can answer before the desk's "shown" post
   return { reply, key }
 }
 
 // "Not now" from the desk or the voice: no action, the kind is muted for the day, and the chat button is closed.
 export function declineBubble(store: Store, bubbleId: number, at: string): { ok: boolean; reply: string } {
-  const r = store.db.prepare("UPDATE bubbles SET answered_at = ?, outcome = 'no' WHERE id = ? AND answered_at IS NULL AND outcome IS NULL RETURNING proposal_id").get(at, bubbleId) as { proposal_id: number | null } | undefined
+  const r = store.db.prepare("UPDATE bubbles SET answered_at = ?, shown_at = COALESCE(shown_at, ?), outcome = 'no' WHERE id = ? AND answered_at IS NULL AND outcome IS NULL RETURNING proposal_id").get(at, at, bubbleId) as { proposal_id: number | null } | undefined
   if (!r) return { ok: false, reply: 'Already done.' }
   if (r.proposal_id !== null) store.db.prepare('UPDATE proposals SET done_at = ? WHERE id = ? AND done_at IS NULL').run(at, r.proposal_id)
   return { ok: true, reply: 'OK, not today.' }

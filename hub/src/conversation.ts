@@ -2202,6 +2202,7 @@ export function attachTalk(server: { on(ev: 'upgrade', fn: (req: IncomingMessage
   server.on('upgrade', (req, sock, head) => {
     if (pathOf(req) !== TALK_PATH) return // other paths are the relay's
     wss.handleUpgrade(req, sock, head, (browser) => {
+      browser.on('error', () => {}) // a refusal below returns early: a bad frame after it would stop the Hub
       const key = a.env.DEEPGRAM_API_KEY
       if (!key) return browser.close(1008, 'voice not configured')
       if (!sameOrigin(req) || !a.allowed(req)) { // before Flux opens or anything is spent

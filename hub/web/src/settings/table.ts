@@ -17,7 +17,7 @@ export interface Item {
   options?: readonly (readonly [value: string, label: string])[] // choice
 }
 // What the pages show. settings is null until the first GET answers, so nothing is ever made up.
-export interface View { settings: Settings | null; accent: string; body: string; phone: boolean; voiceName?: string }
+export interface View { settings: Settings | null; accent: string; body: string; phone: boolean; alerts: boolean; voiceName?: string }
 export interface Group { id: GroupId; name: string; icon: string }
 
 export const groups = (): Group[] => [
@@ -64,6 +64,7 @@ export function items(extras: readonly Extra[] = []): Item[] {
     open('brixo', 'memory', 'What he remembers', 'See it or delete it.', 'memory remember', { page: 'memory' }),
     sw('voice', 'voice', 'Voice replies', 'Voice notes you send get a spoken reply.', 'sound volume quiet'),
     row('voice', 'open', 'voice_id', 'His voice', 'Hear each one before you pick.', 'sound volume quiet', { page: 'voicepick' }),
+    open('phone', 'alerts', 'Phone alerts', 'Brixo rings this phone by himself.', 'notification message headphones voice', { tool: 'alerts' }),
     open('phone', 'learn-face', 'Learn a face', 'He greets that person by name.', '', { tool: 'learn-face' }),
     open('phone', 'teach', 'Teach the wake word', 'Record yourself saying it.', 'microphone', { tool: 'teach' }),
     open('phone', 'mic-test', 'Test my mic', 'Finds the mic that hears you best.', 'microphone sound', { tool: 'mic-test' }),
@@ -92,8 +93,8 @@ export function items(extras: readonly Extra[] = []): Item[] {
   ]
 }
 
-// Only two things ever hide: the phone group outside the app, and Nudge time while the nudge is off.
-export const visible = (i: Item, v: View): boolean => (i.group !== 'phone' || v.phone) && (i.key !== 'nudge_time' || v.settings?.nudge === 'on')
+// Only three things ever hide: the phone group outside the app, Phone alerts in an app without that screen, and Nudge time while the nudge is off.
+export const visible = (i: Item, v: View): boolean => (i.group !== 'phone' || v.phone) && (i.tool !== 'alerts' || v.alerts) && (i.key !== 'nudge_time' || v.settings?.nudge === 'on')
 
 // The raw value of a row, as the server holds it. Body and colour belong to look.ts.
 export const valueOf = (key: Key, v: View): string => (key === 'accent' ? v.accent : key === 'body' ? v.body : String(v.settings?.[key] ?? ''))

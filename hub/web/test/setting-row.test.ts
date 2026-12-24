@@ -119,6 +119,6 @@ describe('other controls', () => {
       expect(key.props.type).toBe('button')
       run(key, 'onClick')
     }
-    expect(openTool.mock.calls.map((c) => c[0])).toEqual(['learn-face', 'teach', 'mic-test', 'face-style'])
+    expect(openTool.mock.calls.map((c) => c[0])).toEqual(['alerts', 'learn-face', 'teach', 'mic-test', 'face-style'])
   })
 })

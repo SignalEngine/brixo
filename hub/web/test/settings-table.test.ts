@@ -15,7 +15,7 @@ const SETTINGS = {
   assistant_name: 'Brixo', bubbles: 'on', voice: 'on', voice_id: '', water_goal_ml: '2000', water_limit_ml: '', bedtime: '23:00', focus_min: '20', break_min: '5',
   nudge: 'on', nudge_time: '10:30', water_nudge: 'on', evening_time: '18:00', extras: EXTRAS,
 } as unknown as Settings
-const view = (o: Partial<View> = {}, s: Partial<Settings> = {}): View => ({ settings: { ...SETTINGS, ...s }, accent: 'teal', body: 'black', phone: true, voiceName: 'Charlie', ...o })
+const view = (o: Partial<View> = {}, s: Partial<Settings> = {}): View => ({ settings: { ...SETTINGS, ...s }, accent: 'teal', body: 'black', phone: true, alerts: true, voiceName: 'Charlie', ...o })
 const ids = (q: string, v = view()) => find(q, v).map((i) => i.id)
 
 describe('one list of settings', () => {
@@ -100,7 +100,13 @@ describe('search', () => {
     expect(ids('nudge time')).toContain('nudge_time')
     expect(ids('nudge time', view({}, { nudge: 'off' }))).not.toContain('nudge_time')
     expect(items().filter((i) => i.group === 'phone' && visible(i, view({ phone: false })))).toEqual([])
-    expect(items().filter((i) => i.group === 'phone').map((i) => i.tool)).toEqual(['learn-face', 'teach', 'mic-test', 'face-style'])
+    expect(items().filter((i) => i.group === 'phone').map((i) => i.tool)).toEqual(['alerts', 'learn-face', 'teach', 'mic-test', 'face-style'])
+  })
+  it('the phone alerts row shows only in an app that has the screen: not in an old app, not in a browser', () => {
+    expect(ids('rings')).toEqual(['alerts'])
+    expect(ids('rings', view({ alerts: false }))).toEqual([])
+    expect(ids('rings', view({ phone: false, alerts: false }))).toEqual([])
+    expect(items().find((i) => i.group === 'phone')!.label).toBe('Phone alerts')
   })
 })
 

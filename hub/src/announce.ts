@@ -4,7 +4,7 @@ import type { NtfyPush } from './ntfy.js'
 
 export type Announce = (o: { heard: string; reply: string; nowIso: string; click?: string }) => Promise<void>
 
-// Lily's line to the phone via ntfy: spoken (with audio) when voice is on, plain text otherwise.
+// Lily's line to the phone (the Brixo app or ntfy): spoken (with audio) when voice is on, plain text otherwise.
 // A speak/TTS failure falls back to the plain reply; only an ntfy failure throws, so callers catch.
 export function createAnnounce(d: {
   ai: Ai

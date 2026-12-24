@@ -5,7 +5,7 @@ import QRCode from 'qrcode'
 import { serviceExists, shellPath } from './configKeys.js'
 import { summary, type Row } from './doctor.js'
 import { REPO_ROOT } from './paths.js'
-import { BRIXO_REPO_URL, published } from './project.js'
+import { BRIXO_REPO_URL } from './project.js'
 import { appUrlGap, type Tailscale } from './tailscaleState.js'
 
 export const pairLink = (url: string, token: string): string => `brixo://pair?url=${encodeURIComponent(url)}&token=${token}`
@@ -20,10 +20,8 @@ const qr = async (text: string, label: string): Promise<string> =>
 async function page(t: Tailscale, token: string, rows: Row[], env: NodeJS.ProcessEnv, service: boolean): Promise<string> {
   const folder = shellPath(REPO_ROOT.replace(/\/$/, ''))
   const gap = appUrlGap(env, t)
-  const apk = published()
-    ? `${await qr(`${BRIXO_REPO_URL}/releases`, 'QR code for the app download page')}
+  const apk = `${await qr(`${BRIXO_REPO_URL}/releases`, 'QR code for the app download page')}
 <p>Scan this with your phone's camera, or open <a href="${BRIXO_REPO_URL}/releases">${BRIXO_REPO_URL}/releases</a></p>`
-    : '<p>APK link appears after publish.</p>'
   const pair = gap ? `<p>No pairing link yet. ${esc(gap)}</p><p>Then <a href="/setup">check again</a>.</p>` : t.state === 'ok'
     ? `<p>On your phone, open Brixo, press "Scan QR" and point it at this code.</p>
 ${await qr(pairLink(t.url, token), 'QR code to pair your phone')}

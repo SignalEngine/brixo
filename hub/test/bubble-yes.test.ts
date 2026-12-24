@@ -48,6 +48,18 @@ describe('bubble yes: water', () => {
     expect(s.db.prepare('SELECT COUNT(*) AS n FROM bubbles').get()).toEqual({ n: 2 }) // one skipped:gap row, no new bubble
     expect(s.db.prepare("SELECT COUNT(*) AS n FROM bubbles WHERE outcome IS NULL").get()).toEqual({ n: 0 })
   })
+  // 23 Dec: he tapped a pop-up before its full draw time, "shown" was never saved, and the same question came back 2 min later.
+  it.each(['yes', 'no'] as const)('an answer before the shown post counts as shown: %s, then the hour gap holds', async (how) => {
+    const s = createStore(openDb(':memory:'))
+    s.setSetting('water_goal_ml', '2500'); s.setSetting('desk_last_seen', T0)
+    await bubbleTick(s, T0, deps)
+    const b = s.db.prepare('SELECT id, proposal_id FROM bubbles').get() as { id: number; proposal_id: number }
+    if (how === 'yes') runProposal(s, b.proposal_id, ahead(0.3)); else declineBubble(s, b.id, ahead(0.3))
+    expect(s.db.prepare('SELECT shown_at, outcome FROM bubbles').get()).toEqual({ shown_at: ahead(0.3), outcome: how })
+    s.setSetting('desk_last_seen', ahead(2))
+    await bubbleTick(s, ahead(2), deps)
+    expect(s.db.prepare("SELECT COUNT(*) AS n FROM bubbles WHERE text != ''").get()).toEqual({ n: 1 })
+  })
   it('a bubble proposal expires 30 min after it was made, not after 24 h', async () => {
     const { s, b } = await shown()
     expect(runProposal(s, b.proposal_id, ahead(31)).status).toBe('expired')

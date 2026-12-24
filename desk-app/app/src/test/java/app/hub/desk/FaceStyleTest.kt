@@ -29,7 +29,7 @@ class FaceStyleTest {
     // The face follows the phone sideways without being recreated (the page must not reload); every other screen stays upright.
     @Test fun `only the face screen turns with the phone, and a turn does not recreate it`() {
         val activities = Regex("<activity\\s[^>]*>").findAll(File("src/main/AndroidManifest.xml").readText()).map { it.value }.toList()
-        assertEquals(8, activities.size) // an <activity-alias> is not a screen
+        assertEquals(9, activities.size) // an <activity-alias> is not a screen
         for (a in activities) assertTrue(a, a.contains("android:screenOrientation=\"${if (a.contains("\".MainActivity\"")) "sensor" else "portrait"}\""))
         val face = activities.single { it.contains("\".MainActivity\"") }
         val handled = Regex("android:configChanges=\"([^\"]*)\"").find(face)!!.groupValues[1].split("|")

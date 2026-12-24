@@ -8,6 +8,8 @@ const PATH = '/api/voice/stream'
 export const TALK_PATH = '/api/voice/talk'
 // Brixo's laptop link (laptop.ts) listens on this one: left alone too.
 export const LAPTOP_LINK_PATH = '/laptop/link'
+// The app's alert socket (phoneAlerts.ts) listens on this one: left alone too.
+export const ALERTS_PATH = '/api/desk/alerts/socket'
 const MAX_SESSION_MS = 5 * 60_000
 
 // allowed: who may open a session (server.ts passes the owner rule, as the talk socket does).
@@ -26,9 +28,10 @@ export function attachVoiceRelay(server: { on(ev: 'upgrade', fn: (req: IncomingM
   const wss = new WebSocketServer({ noServer: true })
   server.on('upgrade', (req, sock, head) => {
     const path = pathOf(req)
-    if (path === TALK_PATH || path === LAPTOP_LINK_PATH) return
+    if (path === TALK_PATH || path === LAPTOP_LINK_PATH || path === ALERTS_PATH) return
     if (path !== PATH) return void sock.destroy()
     wss.handleUpgrade(req, sock, head, (browser) => {
+      browser.on('error', () => {}) // a refusal below returns early: a bad frame after it would stop the Hub
       const key = env.DEEPGRAM_API_KEY
       if (!key) return browser.close(1008, 'voice not configured')
       if (!sameOrigin(req)) return browser.close(1008, 'bad origin')

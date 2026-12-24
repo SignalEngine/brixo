@@ -216,6 +216,7 @@ export function openDb(path: string): DatabaseSync {
       PRIMARY KEY (daily_id, day)
     );
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS phone_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, message TEXT NOT NULL, title TEXT, priority INTEGER, click TEXT, expires_at INTEGER NOT NULL, sent_at INTEGER, granted_at INTEGER, acked_at INTEGER, via TEXT, phone_state TEXT, fallback_tried_at INTEGER); -- text alerts for the Brixo app (src/phoneAlerts.ts). times are epoch ms; via app|ntfy|expired, null = open; kept 14 days
     CREATE TABLE IF NOT EXISTS tracked (id INTEGER PRIMARY KEY AUTOINCREMENT, start TEXT NOT NULL, end TEXT NOT NULL, source TEXT NOT NULL, key TEXT NOT NULL, created_at TEXT NOT NULL, label TEXT); -- work time found by itself (src/track.ts). source claude|meeting|checkin|pc; key = project folder | event id | choice | PC group (src/pc.ts); lane is resolved at read time; label = meeting title | window title
     CREATE INDEX IF NOT EXISTS tracked_start ON tracked(start);
     CREATE TABLE IF NOT EXISTS track_offsets (file TEXT PRIMARY KEY, bytes INTEGER NOT NULL); -- how far each Claude transcript has been read
@@ -288,6 +289,9 @@ export function openDb(path: string): DatabaseSync {
   addColumn('tasks', 'chase_day', 'TEXT')       // London YYYY-MM-DD to ask whether it is done; null = not chased
   addColumn('tasks', 'chase_count', 'INTEGER NOT NULL DEFAULT 0') // times the 17:00 chase has asked about it
   addColumn('logs', 'demoted_from', 'TEXT')     // meal/habit/metric a removal turned into a note
+  // Spoken alerts in the Brixo app (src/phoneAlerts.ts). audio is dropped after 1 h.
+  addColumn('phone_alerts', 'audio', 'BLOB')
+  addColumn('phone_alerts', 'clip_result', 'TEXT') // '' = has a clip, no outcome yet; null = a text row
   // Reading memory: where Robin is in each book, and what he has read (see src/bookMemory.ts).
   addColumn('books', 'series', 'TEXT')
   addColumn('books', 'series_no', 'REAL')

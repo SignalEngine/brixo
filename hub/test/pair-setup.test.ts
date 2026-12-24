@@ -6,6 +6,7 @@ import QRCode from 'qrcode'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { doctor, exitCode, type Row } from '../src/doctor.js'
 import { orderPlace } from '../src/home.js'
+import { BRIXO_REPO_URL } from '../src/project.js'
 import { createSetupApp, pairLink } from '../src/setupPage.js'
 import { applyServe, tailscale, type Run } from '../src/tailscaleState.js'
 
@@ -75,7 +76,7 @@ describe('doctor', () => {
 
   it('keys not entered are pending and do not fail; Tailscale and the phone only warn', async () => {
     const rows = await check({ HUB_AI_DRIVER: 'api_key', HUB_FEATURES: '' })
-    expect(rows.filter((r) => r.status === 'pending').map((r) => r.name)).toEqual(['Anthropic key', 'Deepgram key', 'ElevenLabs key'])
+    expect(rows.filter((r) => r.status === 'pending').map((r) => r.name)).toEqual(['Anthropic key', 'Deepgram key', 'ElevenLabs key', 'Phone alerts'])
     expect(rows.filter((r) => r.status === 'warn').map((r) => r.name)).toEqual(['Tailscale', 'Phone'])
     expect(exitCode(rows)).toBe(0)
   })
@@ -183,30 +184,31 @@ describe('/setup', () => {
     const html = await res.text()
     expect(html).toContain(pairLink(`https://${NAME}`, token).replace('&', '&#38;'))
     expect(html).toContain('&#60;rejected&#62;')
-    expect(html).toContain('APK link appears after publish')
     expect(res.headers.get('cache-control')).toBe('no-store')
   })
   const svg = (text: string) => QRCode.toString(text, { type: 'svg', width: 260 })
-  it('draws the pairing QR in box 2 and no download QR before publish', async () => {
+  it('draws the download QR in box 1 and the pairing QR in box 2', async () => {
     const html = await (await get(createSetupApp({ token, rows, tailscale: async () => ({ state: 'ok', url: `https://${NAME}` }), env: { APP_URL: 'https://x.example/' } }))).text()
     expect(html.split('<h2>2. Connect the app</h2>')[1]).toContain(await svg(pairLink(`https://${NAME}`, token)))
-    expect(html.match(/<svg/g)).toHaveLength(1)
+    expect(html.split('<h2>2. Connect')[0]).toContain(await svg(`${BRIXO_REPO_URL}/releases`))
+    expect(html.match(/<svg/g)).toHaveLength(2)
   })
-  it('draws the download QR in box 1 once the repo is published', async () => {
-    const url = 'https://github.com/example/brixo'
-    vi.resetModules()
-    vi.doMock('../src/project.js', () => ({ BRIXO_REPO_URL: url, published: () => true, MIN_NODE: 24 }))
-    const fresh = await import('../src/setupPage.js')
-    const html = await (await get(fresh.createSetupApp({ token, rows, tailscale: off, env: { APP_URL: 'https://x.example/' } }))).text()
-    expect(html.split('<h2>2. Connect')[0]).toContain(await svg(`${url}/releases`))
-    expect(html.match(/<svg/g)).toHaveLength(1)
-    vi.doUnmock('../src/project.js')
+  it('names a real repository, never the OWNER placeholder', () => {
+    expect(BRIXO_REPO_URL).toMatch(/^https:\/\/github\.com\/[A-Za-z0-9-]+\/brixo$/)
+    expect(BRIXO_REPO_URL).not.toContain('OWNER')
+  })
+  it('offers the app download before the phone link is ready', async () => {
+    const html = await (await get(createSetupApp({ token, rows, tailscale: off, env: { APP_URL: 'https://x.example/' } }))).text()
+    const [app, pair] = html.split('<h2>2. Connect the app</h2>')
+    expect(app).toContain(await svg(`${BRIXO_REPO_URL}/releases`))
+    expect(app).toContain(`href="${BRIXO_REPO_URL}/releases"`)
+    expect(pair).not.toContain('<svg')
   })
   it('shows the fix instead of a link without a Tailscale address', async () => {
     const html = await (await get(createSetupApp({ token, rows, tailscale: off, env: { APP_URL: 'https://x.example/' } }))).text()
     expect(html).toContain('get it')
     expect(html).not.toContain(token)
-    expect(html).not.toContain('<svg')
+    expect(html.match(/<svg/g)).toHaveLength(1) // the download code only, never a pairing code
   })
   it('refuses any other host name', async () => {
     const res = await get(createSetupApp({ token, rows, tailscale: off, env: { APP_URL: 'https://x.example/' } }), 'evil.example')

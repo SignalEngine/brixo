@@ -146,6 +146,7 @@ export interface ApiDeps extends IngestDeps {
   push?: (text: string) => Promise<unknown> // launch-failure notices from app-started sessions: into the chat
   telegramOut?: () => boolean // false: hub say goes only to the app's chat and the phone
   appAlert?: (text: string) => Promise<void> // hub say --app-only: phone alert that opens the chat, ignores the voice setting, throws when not accepted
+  appAlertReady?: () => boolean // false = nothing can take an alert now; read per call, so a phone that turns alerts on needs no restart
   tell?: (text: string, o?: SayExtra) => Promise<unknown> // a line to Telegram (with an Open link and/or a file for hub say): hub say, and launch-failure notices
   transcribe?: (path: string) => Promise<string>
   hoover?: Hoover // test seam; default is the real robot
@@ -679,7 +680,7 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
     if (b.appOnly !== undefined && typeof b.appOnly !== 'boolean') return bad(c, 'appOnly must be true or false')
     if (b.quiet !== undefined && typeof b.quiet !== 'boolean') return bad(c, 'quiet must be true or false')
     const off = deps.telegramOut?.() === false
-    if ((b.appOnly || off) && (!deps.appAlert || (!b.appOnly && !deps.announce))) return c.json({ error: 'phone alerts are not set up' }, 503)
+    if ((b.appOnly || off) && (!deps.appAlert || deps.appAlertReady?.() === false || (!b.appOnly && !deps.announce))) return c.json({ error: 'phone alerts are not set up' }, 503)
     // The chat's own copy: he may open it after the session has deleted the original.
     // shortcut: copies outlive their turn (turns go after 30 days), add a sweep if data/photos grows.
     let kept: string | undefined

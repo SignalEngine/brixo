@@ -122,7 +122,7 @@ export function SettingsSheet(p: { page: string; onPage: (page: string) => void;
 
   const settings = save?.settings ?? null
   const voiceId = settings?.voice_id || voices?.current || ''
-  const view: View = { settings, accent, body, phone: typeof window !== 'undefined' && !!window.HubDesk?.openTool, voiceName: voices?.voices.find((v) => v.id === voiceId)?.name }
+  const view: View = { settings, accent, body, phone: typeof window !== 'undefined' && !!window.HubDesk?.openTool, alerts: typeof window !== 'undefined' && !!window.HubDesk?.hasAlerts, voiceName: voices?.voices.find((v) => v.id === voiceId)?.name }
   const offline = loadFailed || !!save?.offline
   const all = items(settings?.extras)
   const home = p.page === 'home'

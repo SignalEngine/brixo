@@ -1,12 +1,12 @@
 // The one list of optional parts of Brixo. HUB_FEATURES is a comma list of the ids that are ON.
 // Not set at all = everything on (the live Hub keeps working); set but empty, or the word `none` = everything off.
-export const FEATURES = ['lights', 'hoover', 'heaters', 'mail', 'health', 'gym', 'language', 'reading', 'takeaway', 'work', 'music', 'spa', 'cinema', 'laptop'] as const
+export const FEATURES = ['lights', 'hoover', 'heaters', 'mail', 'health', 'gym', 'language', 'reading', 'takeaway', 'work', 'music', 'spa', 'cinema', 'laptop', 'engineer'] as const
 export type Feature = (typeof FEATURES)[number]
 
 // What a person reads when an extra is off.
 export const FEATURE_NAME: Record<Feature, string> = {
   lights: 'Lights', hoover: 'The hoover', heaters: 'The heaters', mail: 'Email and calendar', health: 'Food and health tracking', gym: 'The gym',
-  language: 'Russian practice', reading: 'Books', takeaway: 'Takeaway ordering', work: 'Work sessions', music: 'Music', spa: 'The spa', cinema: 'The cinema', laptop: 'The laptop',
+  language: 'Russian practice', reading: 'Books', takeaway: 'Takeaway ordering', work: 'Work sessions', music: 'Music', spa: 'The spa', cinema: 'The cinema', laptop: 'The laptop', engineer: 'The engineer',
 }
 
 const isFeature = (id: string): id is Feature => (FEATURES as readonly string[]).includes(id)
@@ -37,7 +37,7 @@ export const ACTION_FEATURE: Record<string, Feature> = {
   hoover_clean: 'hoover', hoover_start: 'hoover', hoover_dock: 'hoover', hoover_pause: 'hoover',
   heater: 'heaters', music: 'music', lights: 'lights', basket: 'takeaway',
   stack_status: 'work', stack_start: 'work', stack_tell: 'work',
-  laptop: 'laptop', laptop_routine: 'laptop',
+  laptop: 'laptop', laptop_routine: 'laptop', part_design: 'engineer', part_answer: 'engineer',
 }
 export const CORE_ACTIONS = [
   'task', 'habit', 'water', 'note', 'remove', 'correct', 'unclear', 'reminder', 'idea', 'link', 'question', 'done', 'start', 'stop', 'breakdown', 'setting', 'tick', 'worked',
@@ -78,7 +78,7 @@ export const proposalFeature = (type: string): Feature | null =>
 // Not listed on purpose (a core page shares them): /api/art, /api/kitchen, /api/items, /api/shopping, /api/blocks, /api/energy, /api/nap, /api/watch, /api/progress-photo, /api/game, /api/today.
 export const ROUTE_FEATURE: readonly (readonly [string, Feature])[] = [
   ['/api/hoover', 'hoover'], ['/api/heater', 'heaters'], ['/api/spotify', 'music'], ['/api/lights', 'lights'], ['/api/basket', 'takeaway'],
-  ['/api/spa', 'spa'], ['/api/cinema', 'cinema'], ['/api/laptop', 'laptop'], ['/api/pc', 'laptop'], ['/api/stack', 'work'], ['/api/buildtime', 'work'],
+  ['/api/spa', 'spa'], ['/api/cinema', 'cinema'], ['/api/laptop', 'laptop'], ['/api/pc', 'laptop'], ['/api/stack', 'work'], ['/api/part-jobs', 'engineer'], ['/api/buildtime', 'work'],
   ['/api/books', 'reading'], ['/api/book-research', 'reading'], ['/api/reading', 'reading'], ['/api/russian', 'language'], ['/api/mail', 'mail'],
   // The doors that are not under /api: the PC logger, the phone's health push, and the laptop's MCP.
   ['/ingest/pc', 'laptop'], ['/ingest/health', 'health'], ['/mcp/laptop', 'laptop'],

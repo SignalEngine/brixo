@@ -130,7 +130,7 @@ describe('lights on the Music & lights tile', () => {
   const today = { reminders: [], tasks: [], logs: [], kcalToday: 0 } as never
   const paused = { connected: true, playing: false, device: null, track: null } as const
   const tile = (lights: LightsData | null | undefined, music: SpotifyStatus | null = paused) => { const t = tiles(today, 'life', { now: 0, music, lights }).find((x) => x.id === 'music')!; return [t.label, t.big, t.small] }
-  it('is a card on the music page, not a tile', () => { expect(TILE_IDS.life).not.toContain('lights'); expect(TILE_IDS.life).toHaveLength(13); expect(LIFE_PAGES.music).toEqual(['music', 'lights']) })
+  it('is a card on the music page, not a tile', () => { expect(TILE_IDS.life).not.toContain('lights'); expect(TILE_IDS.life).toHaveLength(14); expect(LIFE_PAGES.music).toEqual(['music', 'lights']) })
   it('lamps data in: the small line counts the lamps that are on', () => {
     expect(tile(OK)).toEqual(['Music & lights', '–', '3 lamps on'])
     expect(tile({ ...OK, lamps: OK.lamps.slice(0, 1) })[2]).toBe('1 lamp on')

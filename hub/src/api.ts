@@ -80,6 +80,7 @@ import { opusDemoToOgg } from './opusDemo.js'
 import { fastDrinkWarn, logWater, waterLine, waterNudgeDefault, waterToday } from './water.js'
 import { addRussianRoutes, type RussianApiDeps } from './russianApi.js'
 import { VOICE_MOODS } from './voiceMood.js'
+import type { PartJobs, R as PartR } from './partJobs.js'
 import { BUBBLE_SWITCH_DEFAULTS, bubbleKeyStates, bubbleOpen, bubbleSwitchDefault, queueAppCard, type BubbleSwitch } from './bubbles.js'
 
 const SETTING_DEFAULTS: Record<string, string> = { focus_min: '20', break_min: '5', nudge: 'on', voice: 'on', voice_id: '', assistant_name: 'Brixo', nudge_time: '10:30', pick_time: '08:30', goal_kg_week: '0.5', fun_min_day: '60', client_min: '240', own_min: '120', build_ask_time: BUILD_ASK_TIME, water_goal_ml: '2000', water_glass_ml: '300', water_nudge: 'on', ...BUBBLE_SWITCH_DEFAULTS, bubbles: 'on', bubble_beep: 'on', bubble_comments: 'on', water_adapt: 'on', water_limit_ml: '', winddown_on: '1', brixo_mood: 'normal', owner_name: '', ...EVENING_DEFAULTS, ...MORNING_DEFAULTS }
@@ -139,6 +140,7 @@ export interface ApiDeps extends IngestDeps {
   voices?: { list(): Promise<Voice[]>; current(): string } // Settings' voice picker: ElevenLabs voices and the one in use
   voiceSample?: (voiceId: string) => Promise<Buffer | null> // the picker's Play: the test line through the real model; null = no voice (no key, cap)
   say?: Say // the app's Hear it button: Lily's reply as an audio clip
+  partJobs?: PartJobs // the 3D-print design jobs; absent = the /api/part-jobs routes answer 503
   stack?: Pick<StackDeps, 'exec' | 'fallback'> // stack control (start/tell/list Claude sessions); absent = off
   stackCallers?: StackCallers // HUB_OWNER_LOGIN set: the owner is that tailscale login + source IP. Absent (a plain install): the pairing code is the owner
   paired?: (c: any) => boolean // the phone's pairing code (Bearer, or the cookie from the Hub's own page). With no stackCallers it IS the owner (stackAllowed); with stackCallers it opens every /api route except the owner-only ones
@@ -214,7 +216,7 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
   const spotify = deps.spotify ?? createSpotify()
   const govee = deps.govee ?? createGovee()
   const uber = deps.uber ?? createUber()
-  const ingestDeps: IngestDeps = { hoover, heater, spotify, govee, uber, fetchPage: deps.fetchPage, onBackground: deps.onBackground, stack: deps.stack && { ...deps.stack, send: deps.push ?? deps.tell, announce: deps.announce }, bookAdded: deps.bookAdded, refreshHealth: deps.refreshHealth, refreshGym: deps.refreshGym, calendarAdd: calendarAddFor(deps.mail), calendarChange: calendarChangeFor(deps.mail), calendarEvents: deps.mail ? (a, b) => deps.mail!.events(a, b) : undefined, openMail: deps.mail ? (at) => deps.mail!.openMail(at) : undefined, art: deps.art, briefWriter: deps.briefWriter, engines: deps.engines }
+  const ingestDeps: IngestDeps = { partJobs: deps.partJobs, hoover, heater, spotify, govee, uber, fetchPage: deps.fetchPage, onBackground: deps.onBackground, stack: deps.stack && { ...deps.stack, send: deps.push ?? deps.tell, announce: deps.announce }, bookAdded: deps.bookAdded, refreshHealth: deps.refreshHealth, refreshGym: deps.refreshGym, calendarAdd: calendarAddFor(deps.mail), calendarChange: calendarChangeFor(deps.mail), calendarEvents: deps.mail ? (a, b) => deps.mail!.events(a, b) : undefined, openMail: deps.mail ? (at) => deps.mail!.openMail(at) : undefined, art: deps.art, briefWriter: deps.briefWriter, engines: deps.engines }
   // Reaching this API proves only tailnet access, and his TV is on the tailnet too. tailscale serve overwrites the login header
   // and appends the real source IP to x-forwarded-for, so both must match. Hub binds loopback, and non-root users on this box could forge them, so the peer must be root too.
   // A calendar move/delete key or a mail draft: owner only, like the stack (reaching the API proves only tailnet access).
@@ -730,6 +732,107 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
     !stackAllowed(c) ? c.json({ error: 'not allowed' }, 403) : !deps.stack ? c.json({ error: 'off' }, 503) : null
   const stackText = (v: unknown) => (typeof v === 'string' && v.trim() && v.length <= 1000 ? v.trim() : null)
   const stackBody = bodyLimit({ maxSize: 4 * 1024, onError: (c) => c.json({ error: 'too large' }, 413) })
+
+  // The engineer's jobs (partJobs.ts). Same owner gate as the stack card; the extra's own switch is the route table in features.ts.
+  const jobGate = (c: Parameters<typeof stackAllowed>[0] & { json: (b: unknown, s: 403 | 503) => Response }) =>
+    !stackAllowed(c) ? c.json({ error: 'not allowed' }, 403) : !deps.partJobs ? c.json({ error: 'off' }, 503) : null
+  const jobReply = (c: any, r: PartR, ok = 200) => (r.refused ? c.json(r, 409) : r.bad ? c.json({ error: r.reply }, 400) : c.json({ ok: r.ok, reply: r.reply, job: r.job ?? null, ...(r.note ? { note: true } : {}) }, ok))
+  const jobOwnedPhoto = (p: string) => !!db.prepare("SELECT 1 FROM lily_turns t, json_each(t.media) m WHERE t.who = 'james' AND json_extract(m.value, '$.kind') = 'photo' AND coalesce(json_extract(m.value, '$.foreign'), 0) = 0 AND json_extract(m.value, '$.path') = ? LIMIT 1").get(p)
+  app.get('/api/part-jobs/ready', (c) => jobGate(c) ?? c.json(deps.partJobs!.readiness()))
+  app.get('/api/part-jobs', (c) => jobGate(c) ?? c.json({ jobs: deps.partJobs!.list(), done: deps.partJobs!.counts() }))
+  // Words, a photo or both. `jpeg` is checked like one photo of /api/chat/send.
+  app.post('/api/part-jobs', bodyLimit({ maxSize: 28 * 1024 * 1024, onError: (c) => c.json({ error: 'too large' }, 413) }), async (c) => {
+    const no = jobGate(c)
+    if (no) return no
+    const b = await body(c)
+    const text = stackText(b.text)
+    if (b.photo !== undefined && b.jpeg !== undefined) return bad(c, 'send one photo')
+    if (!text && ((typeof b.text === 'string' && b.text.trim()) || (b.photo === undefined && b.jpeg === undefined))) return bad(c, 'text required')
+    let photo = typeof b.photo === 'string' && b.photo && jobOwnedPhoto(b.photo) ? b.photo : undefined
+    if (b.photo !== undefined && !photo) return bad(c, 'photo not found')
+    if (b.jpeg !== undefined) {
+      if (typeof b.jpeg !== 'string') return bad(c, 'not a JPEG')
+      const jpeg = Buffer.from(b.jpeg, 'base64')
+      if (jpeg.length < 3 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8) return bad(c, 'not a JPEG')
+      if (jpeg.length > 8 * 1024 * 1024) return c.json({ error: 'photo too large' }, 413)
+      mkdirSync(photosDir, { recursive: true })
+      photo = join(photosDir, `part-${Date.now()}-${randomUUID().slice(0, 8)}.jpg`)
+      writeFileSync(photo, jpeg)
+    }
+    const job = deps.partJobs!.create({ words: text ?? 'Make a part from this photo.', ...(photo ? { photo } : {}), at: new Date().toISOString() })
+    void deps.partJobs!.thinkAndTell(job.id).catch((e) => console.error('part job failed', safeErr(e))) // the first question comes later; the screen reads the job
+    return c.json({ ok: true, reply: 'Thinking of my first question.', job: deps.partJobs!.get(job.id) }, 202)
+  })
+  app.get('/api/part-jobs/:id', (c) => {
+    const no = jobGate(c)
+    if (no) return no
+    const j = deps.partJobs!.get(Number(c.req.param('id')))
+    if (!j) return c.json({ error: 'not found' }, 404)
+    if (c.req.query('touch') === '1') deps.partJobs!.looked(j.id, j.status) // he is on this page: no phone alert for what it shows
+    return c.json({ job: j })
+  })
+  // `seen` is what the screen showed. A caller that sends none is not checked.
+  const jobLate = (id: number, seen: any): PartR | null =>
+    seen && typeof seen.statusAt === 'string' && typeof seen.asking === 'number' ? deps.partJobs!.stale(id, { statusAt: seen.statusAt, asking: seen.asking, ...(typeof seen.agreed === 'string' ? { agreed: seen.agreed } : {}) }) : null
+  const jobAction = (name: string, text: boolean, run: (jobs: PartJobs, id: number, t: string) => PartR) =>
+    app.post(`/api/part-jobs/:id/${name}`, stackBody, async (c) => {
+      const no = jobGate(c)
+      if (no) return no
+      const id = Number(c.req.param('id'))
+      if (!deps.partJobs!.get(id)) return c.json({ error: 'not found' }, 404)
+      const b = await body(c)
+      const t = text ? stackText(b.text) : ''
+      if (t === null) return bad(c, 'text required')
+      const late = name === 'stop' ? null : jobLate(id, b.seen) // stop is always allowed
+      return jobReply(c, late ?? run(deps.partJobs!, id, t))
+    })
+  jobAction('idea', true, (j, id, t) => j.changeIdea(id, t))
+  jobAction('use', false, (j, id) => j.use(id))
+  jobAction('keep', false, (j, id) => j.keepLast(id))
+  app.post('/api/part-jobs/:id/talk', stackBody, async (c) => {
+    const no = jobGate(c)
+    if (no) return no
+    const id = Number(c.req.param('id'))
+    if (!deps.partJobs!.get(id)) return c.json({ error: 'not found' }, 404)
+    const b = await body(c)
+    const t = stackText(b.text)
+    if (t === null) return bad(c, 'text required')
+    const r = await deps.partJobs!.chat(id, t, b.again === true)
+    return r.lost ? c.json({ error: r.reply, job: r.job }, 502) : jobReply(c, r)
+  })
+  app.post('/api/part-jobs/:id/answers/:n', stackBody, async (c) => {
+    const no = jobGate(c)
+    if (no) return no
+    const id = Number(c.req.param('id'))
+    if (!deps.partJobs!.get(id)) return c.json({ error: 'not found' }, 404)
+    const b = await body(c)
+    const t = stackText(b.text)
+    if (t === null) return bad(c, 'text required')
+    return jobReply(c, jobLate(id, b.seen) ?? deps.partJobs!.editAnswer(id, Number(c.req.param('n')), t))
+  })
+  app.get('/api/part-jobs/:id/file/brief', (c) => {
+    const no = jobGate(c)
+    if (no) return no
+    const text = deps.partJobs!.briefText(Number(c.req.param('id')))
+    return text === null ? c.json({ error: 'not found' }, 404) : new Response(text, { headers: { 'content-type': 'text/plain; charset=utf-8', 'content-disposition': 'attachment; filename="brief.txt"' } })
+  })
+  jobAction('answer', true, (j, id, t) => j.answer(id, t))
+  jobAction('change', true, (j, id, t) => j.change(id, t))
+  jobAction('here', false, (j, id) => j.makeHere(id))
+  jobAction('laptop', false, (j, id) => j.toLaptop(id))
+  jobAction('approve', false, (j, id) => j.approve(id))
+  jobAction('stop', false, (j, id) => j.stop(id))
+  jobAction('retry', false, (j, id) => j.retry(id))
+  app.get('/api/part-jobs/:id/file/:name', (c) => {
+    const no = jobGate(c)
+    if (no) return no
+    const name = c.req.param('name')
+    if (name !== 'idea' && name !== 'look' && name !== 'model' && name !== 'print') return c.json({ error: 'not found' }, 404)
+    const n = c.req.query('n') === undefined ? 0 : Number(c.req.query('n'))
+    const f = deps.partJobs!.fileOf(Number(c.req.param('id')), name, n)
+    if (!f) return c.json({ error: 'not found' }, 404)
+    return new Response(readFileSync(f.path), { headers: { 'content-type': f.type, ...(f.download ? { 'content-disposition': `attachment; filename="${f.download.replace(/[^\w. -]/g, '_')}"` } : {}) } })
+  })
 
   app.get('/api/stack', async (c) => {
     const no = stackGate(c)

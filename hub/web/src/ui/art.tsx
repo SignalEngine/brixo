@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact'
 
 // One small drawing per page. The markup is the settled drawing; app.css plays the entrance from it once (art-* keyframes).
 // `d` = a path drawn with pathLength 1. Motion is transform/opacity (and dashoffset for the drawn lines).
-export type ArtKind = 'spa' | 'cinema' | 'food' | 'sleep' | 'water' | 'today' | 'reminders' | 'mail' | 'read' | 'focus' | 'tasks' | 'hours' | 'sessions' | 'chat' | 'talk'
+export type ArtKind = 'spa' | 'cinema' | 'food' | 'sleep' | 'water' | 'today' | 'reminders' | 'mail' | 'read' | 'engineer' | 'focus' | 'tasks' | 'hours' | 'sessions' | 'chat' | 'talk'
 
 const D = { class: 'd', pathLength: 1 }
 
@@ -20,6 +20,7 @@ const DRAWING: Record<ArtKind, ComponentChildren> = {
   tasks: <><path class="a-row r1" d="M8 12l3 3 5-6M22 12h18" /><path class="a-row r2" d="M8 24h8M22 24h18" /><path class="a-row r3" d="M8 36h8M22 36h18" /></>,
   hours: <><rect class="a-bar b1" x="8" y="26" width="8" height="14" rx="2" /><rect class="a-bar b2" x="20" y="10" width="8" height="30" rx="2" /><rect class="a-bar b3" x="32" y="19" width="8" height="21" rx="2" /></>,
   sessions: <><rect x="5" y="9" width="38" height="30" rx="4" /><path class="a-chev" d="M13 19l6 5-6 5" /><path class="a-cursor" d="M24 30h8" /></>,
+  engineer: <><path d="M24 6l16 9v18l-16 9-16-9V15z" /><path d="M8 15l16 9 16-9M24 24v18" /></>,
   chat: <><rect {...D} x="5" y="8" width="38" height="26" rx="8" /><path class="a-tail" d="M15 34v8l9-8" /><path class="a-say s1" d="M15 21h.01" /><path class="a-say s2" d="M24 21h.01" /><path class="a-say s3" d="M33 21h.01" /></>,
   talk: <><path class="a-wave v1" d="M8 19v10" /><path class="a-wave v2" d="M18 10v28" /><path class="a-wave v3" d="M28 15v18" /><path class="a-wave v4" d="M38 20v8" /></>,
 }

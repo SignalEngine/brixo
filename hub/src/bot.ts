@@ -178,6 +178,7 @@ export function createBot(token: string | null, configuredChatId: number | null,
   const govee = deps.govee ?? createGovee()
   const uber = deps.uber ?? createUber()
   const ingestDeps: IngestDeps = {
+    partJobs: deps.partJobs,
     fetchPage: deps.fetchPage, onBackground: deps.onBackground,
     stack: deps.stack && { ...deps.stack, send: (t) => bot.push(t), announce: deps.announce },
     calendarAdd: calendarAddFor(deps.mail),

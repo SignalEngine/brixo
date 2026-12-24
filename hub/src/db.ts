@@ -426,5 +426,14 @@ export function openDb(path: string): DatabaseSync {
   addColumn('ru_cards', 'mem_pic_fails', 'INTEGER') // 1 = one picture already failed the check, so the next fail is final
   addColumn('ru_cards', 'later_until', 'TEXT')   // "Too hard": ISO time the card stays out of every queue until; null = not parked
   db.exec(`CREATE TABLE IF NOT EXISTS ru_story_rejects (id INTEGER PRIMARY KEY AUTOINCREMENT, card_id INTEGER NOT NULL REFERENCES ru_cards(id), at TEXT NOT NULL, keyword TEXT NOT NULL, story TEXT NOT NULL, prompt TEXT NOT NULL, pic TEXT); -- one row per story the owner turned down`)
+  // 3D-print design jobs (src/partJobs.ts). The folder data/part-jobs/<id>/ holds the work; this row holds the state. status thinking|question|picturing|choose|working|design|finishing|done|failed|stopped|laptop.
+  db.exec(`CREATE TABLE IF NOT EXISTS part_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, updated_at TEXT NOT NULL, title TEXT NOT NULL DEFAULT 'design', words TEXT NOT NULL, photo TEXT, status TEXT NOT NULL, resume_status TEXT, say TEXT NOT NULL DEFAULT '', questions TEXT NOT NULL DEFAULT '[]', answers TEXT NOT NULL DEFAULT '[]', change_text TEXT, picture TEXT, files TEXT NOT NULL DEFAULT '[]', problem TEXT, next_step TEXT, waiting TEXT, repaired INTEGER NOT NULL DEFAULT 0, pictures INTEGER NOT NULL DEFAULT 0, session TEXT, dir TEXT NOT NULL DEFAULT '', approved INTEGER NOT NULL DEFAULT 0, asking INTEGER NOT NULL DEFAULT 0, fails TEXT NOT NULL DEFAULT '[]')`)
+  addColumn('part_jobs', 'asking', 'INTEGER NOT NULL DEFAULT 0')
+  addColumn('part_jobs', 'fails', "TEXT NOT NULL DEFAULT '[]'")
+  addColumn('part_jobs', 'rev', 'INTEGER NOT NULL DEFAULT 0') // +1 on every write: the screen keeps the higher one
+  addColumn('part_jobs', 'status_at', "TEXT NOT NULL DEFAULT ''") // when the status last changed
+  addColumn('part_jobs', 'talk', "TEXT NOT NULL DEFAULT '[]'") // the "Talk it through" messages, newest 40
+  addColumn('part_jobs', 'agreed', 'TEXT') // what the talk settled, until "Use this"
+  addColumn('part_jobs', 'saved_as', "TEXT NOT NULL DEFAULT '[]'") // the copies this job put in the designs folder
   return db
 }

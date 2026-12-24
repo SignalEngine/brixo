@@ -55,7 +55,7 @@ const DOC_EXT = /\.(pdf|docx|txt|md|csv|json)$/i
 const HOME = homedir()
 // The owner's helper scripts; another computer has none, so those steps are skipped.
 const STACK_INIT = `${HOME}/.claude/scripts/stack-init.sh`, WATCHDOG = `${HOME}/.claude/scripts/pane-watchdog.sh`
-const ENGINEERING_PROJECT = `${HOME}/parts`
+export const ENGINEERING_PROJECT = `${HOME}/parts`
 const PART_WAKE = String.raw`(?:(?:hey|ok|okay)\W+)?${NAME}\W+`
 const PART_POLITE = String.raw`(?:(?:please|can you|could you|i want (?:you )?to)\s+)*`
 const PART_REQUEST = new RegExp(
@@ -197,7 +197,7 @@ export function matchAgent(agents: SessionAgent[], target: string): Match {
 // Set per user: replace with your own project names
 const ALIASES: Record<string, string> = {}
 
-const isDirReal = (p: string) => { try { return statSync(p).isDirectory() } catch { return false } }
+export const isDirReal = (p: string) => { try { return statSync(p).isDirectory() } catch { return false } }
 
 // a-z0-9- only, so the slug is the only thing that can reach a path. null = unusable.
 export function slugOf(project: string | null): string | null {
@@ -468,15 +468,15 @@ export function sessionCandidates(agents: SessionAgent[], rows: LilyRow[], a: { 
 export type Started = { reply: string; entryKeys: string[]; launch: Promise<void> }
 
 // Replies at once; the launch runs detached and never throws.
-export function startSession(d: StackDeps, o: LaunchContext & { text: string; project: string | null; isNew: boolean; at: string; photos?: string[]; partPhoto?: string }): Started {
+export function startSession(d: StackDeps, o: LaunchContext & { text: string; project: string | null; isNew: boolean; at: string; photos?: string[]; partPhoto?: string; projectDir?: string }): Started {
   const day = localDay(o.at)
   const [sd, sn] = d.store.getSetting('stack_starts_day', '').split(':')
   const used = sd === day ? Number(sn) || 0 : 0
   if (used >= DAILY_CAP) return { reply: CAP_REPLY, entryKeys: [], launch: Promise.resolve() }
-  if (o.partPhoto && !isDirReal(ENGINEERING_PROJECT)) return { reply: "The 3D-printing project isn't available.", entryKeys: [], launch: Promise.resolve() }
+  if ((o.partPhoto || o.projectDir) && !isDirReal(o.projectDir ?? ENGINEERING_PROJECT)) return { reply: "The 3D-printing project isn't available.", entryKeys: [], launch: Promise.resolve() }
   d.store.setSetting('stack_starts_day', `${day}:${used + 1}`)
   // A new folder another start has claimed but not made yet counts as taken.
-  const { cwd, isNew } = o.partPhoto ? { cwd: ENGINEERING_PROJECT, isNew: false } : resolveProject(o.project, o.isNew, { now: o.at, claimed: (p) => !!d.store.db.prepare("SELECT 1 FROM lily_sessions WHERE cwd = ? AND status = 'starting'").get(p) })
+  const { cwd, isNew } = o.projectDir ? { cwd: o.projectDir, isNew: false } : o.partPhoto ? { cwd: ENGINEERING_PROJECT, isNew: false } : resolveProject(o.project, o.isNew, { now: o.at, claimed: (p) => !!d.store.db.prepare("SELECT 1 FROM lily_sessions WHERE cwd = ? AND status = 'starting'").get(p) })
   const id = Number(d.store.db.prepare("INSERT INTO lily_sessions (name, pane, cwd, text, status, started_at, fallback_enabled) VALUES ('', '', ?, ?, 'starting', ?, ?)").run(cwd, o.text, o.at, d.fallback && (o.partPhoto || o.productResearch || o.research) ? 1 : 0).lastInsertRowid)
   const name = `brixo-${id}`
   d.store.db.prepare('UPDATE lily_sessions SET name = ? WHERE id = ?').run(name, id)

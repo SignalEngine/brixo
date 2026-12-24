@@ -8,6 +8,7 @@ import { WorkPage, workDone, type Pick } from './Work'
 import { AddControl } from './cards/AddControl'
 import { TILE_IDS, tileShown, pageAfterBlockEnd, tileLabel, type LifeTile, type TileId, type WorkTile, LOAD_NOTICE, loadFailure } from './homeView'
 import { landing } from './landing'
+import { openEngineerJob } from './cards/EngineerCard'
 import { askReminderRound } from './russianView'
 import { EditSheet } from './cards/EditSheet'
 import { SettingsSheet } from './cards/SettingsSheet'
@@ -247,6 +248,7 @@ export function App() {
       sideRef.current = 'life'; setSide('life') // the page is a Life page; hub.side is not saved, so the next open still picks its own side
       if (landed.text) setFlash({ tile: landed.tile, text: landed.text })
       if (landed.round) askReminderRound()
+      if (landed.job) openEngineerJob(landed.job)
       goRef.current(landed.tile) // PageHero focuses the page title
     })
     return () => window.removeEventListener('popstate', pop)

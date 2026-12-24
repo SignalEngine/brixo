@@ -13,7 +13,7 @@ import type { GameSheet } from './game/sheet'
 
 // Mail and Sessions counts come from the endpoints those cards read; null = failed or not connected, absent = not answered yet, so the tile never says 0 by guessing.
 // Kept per side outside the component: Home remounts on every Back, and the tile shouldn't flash checking each time.
-const lastCounts: Record<Side, { mail?: number | null; mailIn: number | null; sessions?: number | null; hoover?: HooverState | null; heaters?: HeaterRow[] | null; music?: SpotifyStatus | null; lights?: LightsData | null; russian?: { due: number; newLeft: number; deck: number } | null }> = { life: { mailIn: null }, work: { mailIn: null } }
+const lastCounts: Record<Side, { mail?: number | null; mailIn: number | null; sessions?: number | null; hoover?: HooverState | null; heaters?: HeaterRow[] | null; music?: SpotifyStatus | null; lights?: LightsData | null; russian?: { due: number; newLeft: number; deck: number } | null; engineer?: Extras['engineer'] }> = { life: { mailIn: null }, work: { mailIn: null } }
 function useCounts(today: Today, side: Side, features?: string[]) {
   const [, redraw] = useState(0)
   useEffect(() => {
@@ -25,6 +25,7 @@ function useCounts(today: Today, side: Side, features?: string[]) {
     if (side === 'life' && on('music')) api.spotifyState().then((m) => { lastCounts.life.music = m; if (live) redraw((c) => c + 1) }).catch(() => { lastCounts.life.music = null; if (live) redraw((c) => c + 1) })
     if (side === 'life' && on('lights')) api.lightsState().then((l) => { lastCounts.life.lights = l; if (live) redraw((c) => c + 1) }).catch(() => { lastCounts.life.lights = null; if (live) redraw((c) => c + 1) })
     if (side === 'life' && on('language')) api.russian().then((r) => { lastCounts.life.russian = { due: r.progress.due, newLeft: r.progress.newLeft, deck: r.deck }; if (live) redraw((c) => c + 1) }).catch(() => { lastCounts.life.russian = null; if (live) redraw((c) => c + 1) })
+    if (side === 'life' && on('engineer')) api.engList().then((e) => { lastCounts.life.engineer = e; if (live) redraw((c) => c + 1) }).catch(() => { lastCounts.life.engineer = null; if (live) redraw((c) => c + 1) })
     if (on('mail')) api.mail(side).then((m) => { const s = mailState(m); set('mailIn', m.arrived.count); set('mail', s === 'list' ? m.items.length : s === 'empty' ? 0 : null) }).catch(() => set('mail', null))
     if (side === 'work' && on('work')) api.stack().then((v) => {
       const n = stackRows(v).spaces.flatMap((sp) => sp.rows).filter((r) => r.group === 'Working' || r.group === 'Starting').length

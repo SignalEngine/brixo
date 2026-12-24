@@ -19,11 +19,13 @@ describe('K saveAppUrl', () => {
 
 describe('K half-set pairs', () => {
   it('names a token without an address and Google keys without a mailbox; says nothing when complete', () => {
-    expect(envGaps({ HC_MCP_TOKEN: 't' }, () => true).map((g) => g.name)).toEqual(['Health link address'])
-    expect(envGaps({ GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b' }, () => true).map((g) => g.name)).toEqual(['Mail address'])
-    expect(envGaps({ HC_MCP_TOKEN: 't', HC_MCP_URL: 'u', GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', GMAIL_ADDRESS: 'm@example.com', TYPESAFE_API_KEY: 'k' }, () => true).map((g) => g.name)).toEqual(['Mail sorting key'])
-    expect(envGaps({ GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', GMAIL_ADDRESS: 'm@example.com' }, () => true, '/nonexistent/typesafe-key').map((g) => g.name)).toEqual(['Mail sorting key'])
-    expect(envGaps({}, () => true)).toEqual([])
+    expect(envGaps({ PATH: '/bin', HC_MCP_TOKEN: 't' }, () => true).map((g) => g.name)).toEqual(['Health link address'])
+    expect(envGaps({ PATH: '/bin', GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b' }, () => true).map((g) => g.name)).toEqual(['Mail address'])
+    expect(envGaps({ PATH: '/bin', HC_MCP_TOKEN: 't', HC_MCP_URL: 'u', GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', GMAIL_ADDRESS: 'm@example.com', TYPESAFE_API_KEY: 'k' }, () => true).map((g) => g.name)).toEqual(['Mail sorting key'])
+    expect(envGaps({ PATH: '/bin', GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', GMAIL_ADDRESS: 'm@example.com' }, () => true, '/nonexistent/typesafe-key').map((g) => g.name)).toEqual(['Mail sorting key'])
+    expect(envGaps({ PATH: '/bin' }, () => true)).toEqual([])
+    expect(envGaps({ PATH: '/bin' }, (p) => p !== '/bin/print-engineer').map((g) => g.name)).toContain('Print Engineer')
+    expect(envGaps({ PATH: '/bin', HUB_FEATURES: 'mail' }, () => false).map((g) => g.name)).not.toContain('Print Engineer')
   })
   it('hub config set accepts both keys', () => {
     const f = file()

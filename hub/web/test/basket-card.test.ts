@@ -379,7 +379,7 @@ describe('basketFlow', () => {
 describe('Uber basket on the Food page', () => {
   it('is a card after Shopping, not a tile', () => {
     expect(LIFE_PAGES.food).toEqual(['rings', 'meals', 'kitchen', 'shopping', 'basket'])
-    expect(TILE_IDS.life).toHaveLength(13)
+    expect(TILE_IDS.life).toHaveLength(14)
     expect(TILE_IDS.life).not.toContain('basket')
   })
 })

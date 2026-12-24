@@ -27,7 +27,7 @@ The owner may not be a programmer. Use these words. Hub: "the program on your co
    - Pairing. After a Hub restart the browser may show an error page: reload it. The setup page is Linux only: open it yourself and print its address: `xdg-open http://127.0.0.1:8791/setup`. In the app, the owner presses "Scan QR", scans code 2 and allows the microphone and the camera. On Mac and Windows, or if the page will not open, run `hub pair`: it shows the same code in the terminal.
    - Code 2 does not connect: check that Tailscale is on, on both devices, with the same account. Then press "Check again" on the setup page and scan again.
    - After pairing the app shows Brixo's face, and the setup page says to type: done.
-4. **First talk.** Ask the owner to say "Brixo", then "what can you do?". Brixo should answer out loud. Wait for "yes, he answered". If not: run `hub doctor`, look at the Deepgram and ElevenLabs rows first, then at the microphone permission. When it works, say: "Keep the computer on. Brixo stops when it is off." and "Later you can say: add lights to my Brixo, add reading, add health."
+4. **First talk.** Ask the owner to say "Brixo", then "what can you do?". Brixo should answer out loud. Wait for "yes, he answered". If not: run `hub doctor`, look at the Deepgram and ElevenLabs rows first, then at the microphone permission. When it works, say: "Keep the computer on. Brixo stops when it is off." and "Later you can say: add lights to my Brixo, add reading, add health, add engineer."
 5. **The extras list.** Read `setup/extras.yaml` and show the owner each extra: its id, what it does, what it needs, and its cost. Every extra is off. Show the ready ones first. Show the ones with `ready: no` last, say plainly that this guide cannot finish them (their `missing:` line says why), and do not recommend them. Ask which ones they want. Do not switch on one they did not pick. Save: `hub config set HUB_FEATURES <comma list>`, or `none`.
 6. **The questions of the picked extras:** the ones whose `feature` is its id.
 
@@ -61,13 +61,21 @@ Check: steps show on the History page within 30 minutes. If the owner types "hea
 
 Check: ask Brixo to start the hoover, or to turn on a heater. If it does not, run `hub doctor` and look at the "Hoover and heater tools" row.
 
+### Engineer
+
+1. It needs Linux (Ubuntu 24.04 or newer, or Debian 13 or newer), Claude Code signed in, and 3 GB of free space. It does not work on a Mac or on Windows. Codex signed in is optional: it only draws the idea pictures.
+2. Run `hub install engineer`. If it prints a `sudo` line, the owner pastes that line in their own terminal. Then run `hub install engineer` again.
+3. If Engineer is off, run `hub features on engineer`.
+
+Check: say "design me a hook for my headphones". Brixo must ask a question back. If Brixo does not, run `hub doctor` and look at the "Print Engineer" row.
+
 ## When something must wait
 
 A missing key, account or Tailscale never stops the rest. Skip it, go on, and keep a list.
 
 At the end, tell the owner in plain words what works now, what does not work yet and why, and the one line to say later: "continue setting up my Brixo".
 
-To resume: run `hub doctor` and ask only for the rows that say PENDING, WARN or FAIL. Then ALWAYS list the extras that are off (from `setup/extras.yaml`) and ask "Which one do you want to add?", also when doctor says "All set". The owner can also say "add lights to my Brixo", "add reading" or "add health".
+To resume: run `hub doctor` and ask only for the rows that say PENDING, WARN or FAIL. Then ALWAYS list the extras that are off (from `setup/extras.yaml`) and ask "Which one do you want to add?", also when doctor says "All set". The owner can also say "add lights to my Brixo", "add reading", "add health" or "add engineer".
 
 ## When setup is done
 

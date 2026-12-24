@@ -5,6 +5,7 @@ import type { MemoryFact } from './memoryView'
 import type { TalkTurn } from './talk/talkView'
 import type { ChatTurn } from './chat/chatView'
 import { takeGains, type Gain } from './game/gains'
+import type { EngJob, Ready } from './engineerView'
 import type { GameSheet } from './game/sheet'
 import type { PcChoice, PcData } from './pcView'
 import type { MoodRating } from './moodLinesView'
@@ -55,8 +56,22 @@ async function speak(heard: string, reply: string, exact = false): Promise<Blob 
   return res.blob()
 }
 
+// The engineer's POSTs. A refusal (409) says why in `reply`, not in `error`.
+async function engPost(path: string, body: unknown = {}): Promise<{ job: EngJob | null; reply: string; tell: boolean }> {
+  const url = `/api/part-jobs${path}`
+  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; note?: boolean; job?: EngJob | null; reply?: string; error?: string } | null
+  if (!res.ok) throw new ApiError(url, res.status, json?.error ?? json?.reply ?? null)
+  // tell = nothing moved on the screen: a 200 that says no, or a change that was only noted.
+  return { job: json?.job ?? null, reply: json?.reply ?? '', tell: json?.ok === false || !!json?.note }
+}
+
 export const api = {
   speak,
+  engPost,
+  engReady: () => call<Ready>('/api/part-jobs/ready'),
+  engList: () => call<{ jobs: EngJob[]; done: number }>('/api/part-jobs'),
+  engJob: (id: number, touch: boolean) => call<{ job: EngJob }>(`/api/part-jobs/${id}${touch ? '?touch=1' : ''}`).then((r) => r.job),
   game: () => call<GameSheet>('/api/game'),
   gameGains: () => call<{ gains: Gain[] }>('/api/game/gains'),
   gameSeen: (ids: number[]) => fetch('/api/game/gains/seen', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids }) }).then((r) => { if (!r.ok) throw new ApiError('/api/game/gains/seen', r.status, null) }),

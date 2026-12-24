@@ -82,9 +82,9 @@ describe('formatting', () => {
 })
 
 describe('History tile', () => {
-  it('sits after Read on Life, opens a page of its own card, has a label and an icon', () => {
+  it('sits last on Life, opens a page of its own card, has a label and an icon', () => {
     expect(TILE_IDS.life.at(-1)).toBe('history')
-    expect(TILE_IDS.life.indexOf('history')).toBe(TILE_IDS.life.indexOf('read') + 1)
+    expect(TILE_IDS.life.indexOf('history')).toBe(TILE_IDS.life.indexOf('read') + 2) // engineer sits between them
     expect(LIFE_PAGES.history).toEqual(['history'])
     expect(tileLabel('history')).toBe('History')
     expect(ICON.history.length).toBeGreaterThan(0)

@@ -34,6 +34,8 @@ import { GYM_EVERY_MS, gymSilenceTick, pullGym, saveGym } from './gym.js'
 import { breakNotifier, tick } from './blocks.js'
 import { createBot, parseTelegramConfig } from './bot.js'
 import { codexEngine, draw, openaiEngine, picturesLeft } from './artDraw.js'
+import { codexOnlyDraw, createPartJobs } from './partJobs.js'
+import { haveCommand, runTurn } from './partRunner.js'
 import { createArt } from './bookArt.js'
 import { openDb } from './db.js'
 import { createSlopCheck } from './slop.js'
@@ -167,20 +169,28 @@ const telegramOut = () => store.getSetting('telegram_out', 'off') === 'on'
 // Pictures: codex on his ChatGPT plan, the OpenAI API as fallback. Done notices go into the chat (with the picture), the phone alert and, when Telegram is on, Telegram.
 const HUB_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const engines = { codex: codexEngine(), api: openaiEngine(process.env.OPENAI_API_KEY) }
-const notifyPicture = async (text: string, file?: string) => {
+// `o` is the engineer's: the phone may show shorter words and open the job; quiet = he is looking at it, so the chat only.
+const notifyPicture = async (text: string, file?: string, o: { alert?: string; to?: string; quiet?: boolean } = {}) => {
   addTurn(db, { at: new Date().toISOString(), source: 'push', who: 'lily', text, ...(file ? { media: [{ kind: 'photo' as const, path: relative(HUB_ROOT, file), name: basename(file) }] } : {}) })
-  await Promise.resolve(chatAlert(text)).catch((e) => console.error('art alert failed', e instanceof Error ? e.message : 'error'))
+  if (o.quiet) return
+  await Promise.resolve(chatAlert(o.alert ?? text, o.to)).catch((e) => console.error('art alert failed', e instanceof Error ? e.message : 'error'))
   if (telegramOut()) await bot.deliver(text, file ? { file } : {}).catch((e) => console.error('art telegram failed', e instanceof Error ? e.message : 'error'))
 } // bot and chatAlert are defined below; this only runs once a job finishes
 const art = createArt({ db, ai, engines, artDir: join(HUB_ROOT, 'data/art'), notify: notifyPicture })
 console.log(`art: ${art.failStale()} stale job(s) marked failed`)
+// The engineer's design jobs: idea pictures on Codex only (the paid OpenAI engine is never passed), laptop hand-off through the normal session start.
+const partJobs = createPartJobs({
+  store, run: runTurn, draw: codexOnlyDraw(db, engines.codex), notify: (text, file, job, o) => notifyPicture(text, file, { ...o, to: `?tile=engineer${job ? `&job=${job}` : ''}` }), now: () => new Date().toISOString(), canDraw: () => haveCommand('codex'),
+  startSession: (o) => startSession({ store, ...sessionStack, send: (t) => bot.push(t), announce }, o),
+})
+console.log(`engineer: ${partJobs.recover()} job(s) were half way when the Hub stopped`)
 // Russian memory stories (src/russianStories.ts): claude writes them on the subscription only; pictures go through the shared daily cap.
 const ruStories = createRuStories({ db, write: createStoryWriter(), check: createPicChecker(), draw: (prompt, out) => draw(db, engines, prompt, [], out, new Date().toISOString()), left: () => picturesLeft(db, new Date().toISOString()), dir: join(HUB_ROOT, 'data/russian/pics') })
 const heater = createHeater()
 const spotify = createSpotify() // one instance: the app's Connect and every command share its token and login state
 const govee = createGovee()
 const uber = createUber() // one client for the bot, the app and Talk
-const bot = createBot(telegramConfig?.token ?? null, telegramConfig?.chatId ?? null, { heater, spotify, govee, uber, store, ai, art, engines, transcribe, tts, mail, slop, stack: sessionStack, announce, telegramOut, voices: { list: () => voices.list(), current: voiceId }, pushVoice: (message, audio) => ntfy.push({ message, audio }) })
+const bot = createBot(telegramConfig?.token ?? null, telegramConfig?.chatId ?? null, { partJobs, heater, spotify, govee, uber, store, ai, art, engines, transcribe, tts, mail, slop, stack: sessionStack, announce, telegramOut, voices: { list: () => voices.list(), current: voiceId }, pushVoice: (message, audio) => ntfy.push({ message, audio }) })
 bot.catch((e) => console.error('bot error', e.error))
 if (telegramConfig) void bot.start({ onStart: (me) => console.log(`bot @${me.username} polling`) })
 
@@ -197,7 +207,7 @@ const lily = (text: string) => ai.line(text, londonNow(new Date().toISOString())
 const pushNamed = (name: string, text: string, keys?: { text: string; data: string }[], line?: typeof lily) => bot.push(text, keys, () => chatAlert(namedAlert(name)), line)
 let lastActKeys: string[] = []
 const covers = createCoverRunner(() => fetchCovers(db, fetch, new Date().toISOString(), 20, { root: HUB_ROOT }))
-const ingestDeps: IngestDeps = { art, engines, bookAdded: on('reading') ? covers.kick : undefined, refreshHealth: healthPull, refreshGym: gymPull, stack: { ...sessionStack, send: (t) => bot.push(t), announce }, calendarAdd: calendarAddFor(mail), calendarChange: calendarChangeFor(mail), calendarEvents: mail ? (a, b) => mail.events(a, b) : undefined, openMail: mail ? (at) => mail.openMail(at) : undefined, hoover: createHoover(), heater, spotify, govee, uber } // same sessions as the app's capture routes
+const ingestDeps: IngestDeps = { partJobs, art, engines, bookAdded: on('reading') ? covers.kick : undefined, refreshHealth: healthPull, refreshGym: gymPull, stack: { ...sessionStack, send: (t) => bot.push(t), announce }, calendarAdd: calendarAddFor(mail), calendarChange: calendarChangeFor(mail), calendarEvents: mail ? (a, b) => mail.events(a, b) : undefined, openMail: mail ? (at) => mail.openMail(at) : undefined, hoover: createHoover(), heater, spotify, govee, uber } // same sessions as the app's capture routes
 // Brixo's laptop link. Safe on the shared deps: the action also needs confirmStack, which only the desk passes. No LAPTOP_KEY = every link refused.
 const laptop = createLaptop({ db, tell: (t, keys) => void bot.push(t, keys).catch((e) => console.error('laptop tell failed', e)), key: () => process.env.LAPTOP_KEY, port: hubPort, peerRoot: (c: any) => peerUid(c.env?.incoming?.socket?.remotePort, hubPort) === 0 })
 ingestDeps.laptop = laptop
@@ -208,7 +218,7 @@ if (sweepWanted()) void heaterSweep() // and once at startup, so a heater alread
 const talkModel = claudeModel(TALK_MODEL()) // built here: a settings save must reach it as soon as the server listens
 // Pairing code for the desk routes (the rest of the access setup is below, where the token is loaded).
 let pairedAccess: (c: any) => boolean = () => false
-const app = createApi(db, { onOwnerChange: () => talkModel.drop?.(), russian: { has: (s) => ruAudio.has(s), wav: (s) => ruAudio.wav(s), topUp: () => { void ruAudio.topUp(); void ruStories.topUp() }, listen: process.env.DEEPGRAM_API_KEY ? (audio, mime, hint) => deepgramWords(audio, mime, process.env.DEEPGRAM_API_KEY!, fetch, hint) : undefined, score: process.env.AZURE_SPEECH_KEY ? (audio, ref) => azureScore(audio, ref, process.env.AZURE_SPEECH_KEY!, process.env.AZURE_SPEECH_REGION || 'uksouth') : undefined, stories: { picFile: (n) => ruStories.picFile(n), busy: (id) => ruStories.busy(id), renew: (id) => ruStories.renew(id), repicture: (id) => ruStories.repicture(id), capped: () => picturesLeft(db, new Date().toISOString()) <= 0 } } /* ruAudio is made below; this only runs on a request */, heater, spotify, govee, uber, ai, art, engines, bookAdded: covers.kick, refreshHealth: healthPull, refreshGym: gymPull, announce, say, voiceSample: (id: string) => tts.say(VOICE_SAMPLE, new Date().toISOString(), id), push: (t: string) => bot.push(t), voices: { list: () => voices.list(), current: voiceId }, stack: sessionStack, rootPeer: (c: any) => peerUid(c.env?.incoming?.socket?.remotePort, Number(process.env.HUB_PORT ?? 8790)) === 0, paired: (c: any) => pairedAccess(c), stackCallers, tell, appAlert: chatAlert, appAlertReady: () => phone.ready(), telegramOut, chatKey: (d) => bot.chatKey(d), pcKey: process.env.PC_KEY, laptopKey: process.env.LAPTOP_KEY, laptopOnline: () => laptop.online(), transcribe, mail: mail ?? undefined, slop: slop ?? undefined })
+const app = createApi(db, { partJobs, onOwnerChange: () => talkModel.drop?.(), russian: { has: (s) => ruAudio.has(s), wav: (s) => ruAudio.wav(s), topUp: () => { void ruAudio.topUp(); void ruStories.topUp() }, listen: process.env.DEEPGRAM_API_KEY ? (audio, mime, hint) => deepgramWords(audio, mime, process.env.DEEPGRAM_API_KEY!, fetch, hint) : undefined, score: process.env.AZURE_SPEECH_KEY ? (audio, ref) => azureScore(audio, ref, process.env.AZURE_SPEECH_KEY!, process.env.AZURE_SPEECH_REGION || 'uksouth') : undefined, stories: { picFile: (n) => ruStories.picFile(n), busy: (id) => ruStories.busy(id), renew: (id) => ruStories.renew(id), repicture: (id) => ruStories.repicture(id), capped: () => picturesLeft(db, new Date().toISOString()) <= 0 } } /* ruAudio is made below; this only runs on a request */, heater, spotify, govee, uber, ai, art, engines, bookAdded: covers.kick, refreshHealth: healthPull, refreshGym: gymPull, announce, say, voiceSample: (id: string) => tts.say(VOICE_SAMPLE, new Date().toISOString(), id), push: (t: string) => bot.push(t), voices: { list: () => voices.list(), current: voiceId }, stack: sessionStack, rootPeer: (c: any) => peerUid(c.env?.incoming?.socket?.remotePort, Number(process.env.HUB_PORT ?? 8790)) === 0, paired: (c: any) => pairedAccess(c), stackCallers, tell, appAlert: chatAlert, appAlertReady: () => phone.ready(), telegramOut, chatKey: (d) => bot.chatKey(d), pcKey: process.env.PC_KEY, laptopKey: process.env.LAPTOP_KEY, laptopOnline: () => laptop.online(), transcribe, mail: mail ?? undefined, slop: slop ?? undefined })
 // Gmail sign-in: his own devices only, like every /api route (start would otherwise reset a sign-in in progress).
 // The sign-in redirect back from Google carries no code: with no HUB_OWNER_LOGIN only that GET passes, and it checks its own one-use state.
 app.use('/oauth/*', async (c: any, next) => signInCallback(c.req.method, c.req.path, stackCallers) || stackAllowedBy((n) => c.req.header(n), peerUid(c.env?.incoming?.socket?.remotePort, hubPort) === 0, stackCallers, pairedAccess(c)) ? next() : c.text('Hub only works from your own phone or PC.', 403))

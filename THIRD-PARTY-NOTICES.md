@@ -31,6 +31,14 @@ The build downloads these. The repository does not hold them.
 | CameraX, OkHttp, AndroidX (activity, Health Connect client, WorkManager) | Apache License 2.0 |
 | Google ML Kit barcode scanning, with 3 model files. It reads the pairing QR code. | Google's ML Kit terms, https://developers.google.com/ml-kit/terms. It is not open source. |
 
+## Libraries in the web app
+
+The build downloads these. The repository does not hold them.
+
+| Library | Licence |
+|---|---|
+| three.js (the 3D view of a design) | MIT, copyright 2010-2026 three.js authors, https://github.com/mrdoob/three.js |
+
 ## Fonts
 
 | File | Source | Licence |

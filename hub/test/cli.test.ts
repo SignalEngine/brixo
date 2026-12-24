@@ -1,8 +1,11 @@
 import { serve } from '@hono/node-server'
 import type { AddressInfo } from 'node:net'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApi } from '../src/api.js'
-import { formatTasks, formatToday, parseArgs, run, type ApiTask, type ApiToday } from '../src/cli.js'
+import { formatTasks, formatToday, installEngineer, parseArgs, run, type ApiTask, type ApiToday } from '../src/cli.js'
 import { openDb } from '../src/db.js'
 
 describe('parseArgs', () => {
@@ -144,5 +147,36 @@ describe('cli against a live API', () => {
     const evil = '"; rm -rf / # ../../x?y=1&z'
     expect((await hub('add', evil)).out).toMatch(/^Added #\d+: /)
     expect((await hub('tasks', 'work')).out).toContain(evil)
+  })
+})
+
+describe('hub install engineer', () => {
+  const say = () => { const lines: string[] = []; return { lines, f: (s: string) => void lines.push(s) } }
+  const envFile = (text: string) => { const f = join(mkdtempSync(join(tmpdir(), 'brixo-cli-')), '.env'); writeFileSync(f, text); return f }
+  const SWITCH = 'Engineer is switched off in Brixo. To switch it on, run: hub features on engineer'
+  it('parses, and --help and -h give help', () => {
+    expect(parseArgs(['install', 'engineer'])).toEqual({ cmd: 'install' })
+    for (const bad of [['install'], ['install', 'x'], ['install', 'engineer', '--dry-run']]) expect(parseArgs(bad)).toEqual({ usage: 'usage: hub install engineer' })
+    for (const h of ['--help', '-h']) expect(parseArgs([h])).toEqual({ cmd: 'help' })
+  })
+  it('runs setup/engineer.sh with inherited stdio and passes its exit code on', () => {
+    const spawn = vi.fn(() => ({ status: 3 })), out = say()
+    expect(installEngineer(out.f, out.f, spawn, envFile('HUB_FEATURES=none\n'), 'linux')).toBe(3)
+    expect(spawn).toHaveBeenCalledWith('bash', [expect.stringMatching(/\/setup\/engineer\.sh$/)], { stdio: 'inherit' })
+    expect(out.lines).toEqual([])
+    expect(installEngineer(out.f, out.f, () => ({ status: null }), envFile(''), 'linux')).toBe(1)
+  })
+  it('says how to switch Engineer on only after success and only while it is off', () => {
+    const off = say(), on = say()
+    installEngineer(off.f, off.f, () => ({ status: 0 }), envFile('HUB_FEATURES=none\n'), 'linux')
+    installEngineer(on.f, on.f, () => ({ status: 0 }), envFile('HUB_FEATURES=engineer\n'), 'linux')
+    expect(off.lines).toEqual([SWITCH])
+    expect(on.lines).toEqual([])
+  })
+  it('refuses a computer that is not Linux without running anything', () => {
+    const spawn = vi.fn(() => ({ status: 0 })), out = say()
+    expect(installEngineer(out.f, out.f, spawn, envFile(''), 'darwin')).toBe(1)
+    expect(spawn).not.toHaveBeenCalled()
+    expect(out.lines).toEqual(['Brixo Engineer needs Linux: Ubuntu 24.04 or newer, or Debian 13 or newer.'])
   })
 })

@@ -1,6 +1,7 @@
 import { orderPlace, placeProblems } from './home.js'
 import { jevKey } from './mail/index.js'
 import { featureOn } from './features.js'
+import { haveCommand } from './partRunner.js'
 import { heaterPython, hooverPython, pythonFound, runnable, venvHint, venvPython } from './python.js'
 import { TYPESAFE_NOTE } from './configKeys.js'
 
@@ -22,6 +23,7 @@ export function envGaps(env: NodeJS.ProcessEnv, ok: (p: string) => boolean = run
       : venvHint()
     out.push({ name: 'Hoover and heater tools', detail: `${py} is missing or cannot run, so ${what} cannot run`, fix })
   }
+  if (featureOn('engineer', env) && !haveCommand('print-engineer', env, ok)) out.push({ name: 'Print Engineer', detail: 'the print-engineer command is not on this computer, so designing things to print cannot run', fix: 'Run: hub install engineer' })
   const ordering = orderPlace(env) !== null
   for (const { pair, problem } of placeProblems(env)) {
     if (pair === 'HOME') out.push({ name: 'Home place', detail: `${problem}, so weather${ordering ? ' and the water heat extra have' : ', the water heat extra and ordering have'} no place`, fix: 'Run: hub config set HOME_LAT <latitude>; hub config set HOME_LON <longitude>' })

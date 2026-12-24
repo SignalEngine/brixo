@@ -9,7 +9,7 @@ const w = (o: Partial<Water> = {}): Water => ({ ml: 600, goal: 2500, glass: 300,
 
 describe('water tile', () => {
   it('sits third, between sleep and today, with its own page', () => {
-    expect(TILE_IDS.life).toEqual(['food', 'sleep', 'water', 'today', 'reminders', 'spa', 'hoover', 'heaters', 'music', 'mail', 'russian', 'read', 'history'])
+    expect(TILE_IDS.life).toEqual(['food', 'sleep', 'water', 'today', 'reminders', 'spa', 'hoover', 'heaters', 'music', 'mail', 'russian', 'read', 'engineer', 'history'])
     expect(LIFE_PAGES.water).toEqual(['water'])
   })
   it('big litres, small goal', () => {

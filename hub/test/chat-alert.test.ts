@@ -20,3 +20,9 @@ describe('chatAlert', () => {
     await expect(createAppAlert({ push: async () => { throw new Error('ntfy 500') } }, 'https://h/')('x')).rejects.toThrow('ntfy 500')
   })
 })
+
+it('an alert can open another page of the app', async () => {
+  const pushed: { click?: string }[] = []
+  await createAppAlert({ push: async (p) => void pushed.push(p) }, 'https://box.example:8443/')('Ready', '?tile=engineer&job=3')
+  expect(pushed[0]!.click).toBe('https://box.example:8443/?tile=engineer&job=3')
+})

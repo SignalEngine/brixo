@@ -185,6 +185,7 @@ class MainActivity : ComponentActivity() {
                 return true
             }
         }
+        web.setDownloadListener { url, _, disposition, _, _ -> download(url, disposition) }
         web.webViewClient = object : WebViewClient() {
             // Only Hub's own pages (and the bundled offline page) may load here: the HubDesk bridge is theirs alone.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -617,6 +618,25 @@ class MainActivity : ComponentActivity() {
         "${u.scheme}://${u.host}:${port}" == pairing.origin
     } catch (_: Exception) { false }
 
+    // A design file's link (Brixo Engineer). Anything that is not one does nothing.
+    private fun download(url: String, disposition: String?) {
+        val hub = TalkSocket.hubOrNull ?: return
+        if (!maySave(url, hub)) return
+        val name = saveName(disposition, url) ?: return
+        val app = applicationContext
+        val client = http.newBuilder().callTimeout(60, TimeUnit.SECONDS).build()
+        Thread {
+            val saved = try { saveToDownloads(app, client, url, name) } catch (e: Exception) { null }
+            later {
+                Toast.makeText(this, if (saved != null) "Saved in Downloads" else "I could not save it. Try again.", Toast.LENGTH_SHORT).show()
+                if (saved != null && !Mode.docked) {
+                    val send = Intent(Intent.ACTION_SEND).setType(mimeOf(name)).putExtra(Intent.EXTRA_STREAM, saved).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    try { startActivity(Intent.createChooser(send, null)) } catch (_: Exception) {}
+                }
+            }
+        }.start()
+    }
+
     // Run on the main thread, unless the activity has been destroyed by then (checked both when asked and when run).
     private fun later(fn: () -> Unit) { if (!destroyed && !revoked) main.post { if (!destroyed && !revoked) fn() } }
 
@@ -631,6 +651,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun dock(on: Boolean) = later { this@MainActivity.dock(on) }
         // Life Hub's settings list the phone's own screens (settings/table.ts). Only these names open anything.
         @JavascriptInterface fun hasAlerts(): Boolean = true // this app has the Phone alerts screen
+        @JavascriptInterface fun canSave(): Boolean = true // this app saves design files to Downloads
         @JavascriptInterface fun openTool(name: String) = later { phoneTool(name)?.let { startActivity(Intent(this@MainActivity, it)) } }
         @JavascriptInterface fun toggleMute() = later { Desk.service?.toggleMute() }
         @JavascriptInterface fun faceStyle(): String = FaceStyle.read(FaceStyle.prefs(this@MainActivity))

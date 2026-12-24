@@ -112,7 +112,7 @@ describe('FIX5: the off notice on the understand prompt', () => {
     const sys = await sysOf()
     expect(sys.startsWith(ai.UNDERSTAND_PROMPT)).toBe(true)
     const tail = sys.slice(ai.UNDERSTAND_PROMPT.length)
-    expect(tail).toContain('Switched off here: Lights, The hoover, The heaters, Email and calendar, Food and health tracking, The gym, Russian practice, Books, Takeaway ordering, Work sessions, Music.')
+    expect(tail).toContain('Switched off here: Lights, The hoover, The heaters, Email and calendar, Food and health tracking, The gym, Russian practice, Books, Takeaway ordering, Work sessions, Music, The engineer.')
     expect(tail).toContain('is switched off. Your setup AI can turn it on.'); expect(tail).toContain('write "are" instead of "is" for Lights and The heaters')
     expect(offNotice({ HUB_FEATURES: 'lights,heaters' })).toContain('for none)')
     expect(offNotice({ HUB_FEATURES: 'lights,heaters' })).not.toContain('Lights')
@@ -120,7 +120,7 @@ describe('FIX5: the off notice on the understand prompt', () => {
   })
   it('is absent when all are on, and when only spa, cinema and laptop are off', async () => {
     vi.stubEnv('HUB_FEATURES', undefined as unknown as string); expect(await sysOf()).toBe(ai.UNDERSTAND_PROMPT)
-    vi.stubEnv('HUB_FEATURES', 'lights,hoover,heaters,mail,health,gym,language,reading,takeaway,work,music'); expect(await sysOf()).toBe(ai.UNDERSTAND_PROMPT)
+    vi.stubEnv('HUB_FEATURES', 'lights,hoover,heaters,mail,health,gym,language,reading,takeaway,work,music,engineer'); expect(await sysOf()).toBe(ai.UNDERSTAND_PROMPT)
   })
 })
 
@@ -269,7 +269,7 @@ describe('FIX7: the API refuses an off feature', () => {
   const SAMPLE: [string, string, string][] = [
     ['/api/hoover', 'GET', 'hoover'], ['/api/hoover', 'POST', 'hoover'], ['/api/heater', 'GET', 'heaters'], ['/api/spotify', 'GET', 'music'], ['/api/spotify/login', 'GET', 'music'],
     ['/api/lights', 'POST', 'lights'], ['/api/basket', 'GET', 'takeaway'], ['/api/spa/check', 'POST', 'spa'], ['/api/cinema/check', 'POST', 'cinema'],
-    ['/api/laptop/status', 'GET', 'laptop'], ['/api/pc', 'GET', 'laptop'], ['/api/stack', 'GET', 'work'], ['/api/stack/start', 'POST', 'work'], ['/api/buildtime', 'GET', 'work'],
+    ['/api/laptop/status', 'GET', 'laptop'], ['/api/pc', 'GET', 'laptop'], ['/api/stack', 'GET', 'work'], ['/api/part-jobs', 'GET', 'engineer'], ['/api/part-jobs/1/answer', 'POST', 'engineer'], ['/api/stack/start', 'POST', 'work'], ['/api/buildtime', 'GET', 'work'],
     ['/api/books', 'GET', 'reading'], ['/api/books/1/cover', 'GET', 'reading'], ['/api/book-research', 'POST', 'reading'], ['/api/reading/day', 'GET', 'reading'],
     ['/api/russian', 'GET', 'language'], ['/api/russian/cards', 'GET', 'language'], ['/api/mail', 'GET', 'mail'], ['/api/mail/sync', 'POST', 'mail'],
   ]
@@ -283,7 +283,7 @@ describe('FIX7: the API refuses an off feature', () => {
   })
   it('the table covers every sample, and each of its features is on or off by itself', async () => {
     for (const [path, , f] of SAMPLE) expect(routeFeature(path)).toBe(f)
-    expect(new Set(ROUTE_FEATURE.map(([, f]) => f))).toEqual(new Set(['hoover', 'heaters', 'music', 'lights', 'takeaway', 'spa', 'cinema', 'laptop', 'work', 'reading', 'language', 'mail', 'health']))
+    expect(new Set(ROUTE_FEATURE.map(([, f]) => f))).toEqual(new Set(['hoover', 'heaters', 'music', 'lights', 'takeaway', 'spa', 'cinema', 'laptop', 'work', 'reading', 'language', 'mail', 'health', 'engineer']))
     vi.stubEnv('HUB_FEATURES', 'hoover')
     expect((await get('/api/hoover')).status).not.toBe(404)
     expect((await get('/api/heater')).status).toBe(404)

@@ -42,7 +42,7 @@ describe('setup keys', () => {
     expect(names({ HC_MCP_TOKEN: 't' })).toContain('Health link address')
     expect(names({ GOOGLE_CLIENT_ID: 'a' })).toContain('Google sign-in')
     expect(names({ GOOGLE_CLIENT_SECRET: 'a' })).toContain('Google sign-in')
-    expect(names({ HC_MCP_URL: 'http://x', HC_MCP_TOKEN: 't', GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', GMAIL_ADDRESS: 'g@x', TYPESAFE_API_KEY: 'k' })).toEqual(['Mail sorting key'])
+    expect(names({ PATH: '/bin', HC_MCP_URL: 'http://x', HC_MCP_TOKEN: 't', GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', GMAIL_ADDRESS: 'g@x', TYPESAFE_API_KEY: 'k' })).toEqual(['Mail sorting key'])
     expect(envGaps({ GOOGLE_CLIENT_ID: 'a' }, () => true, NO_KEY_FILE).map((g) => g.detail + g.fix).join()).not.toContain('a,')
   })
   it('config set for a key whose extra is off ends with how to turn it on; on, or core, says nothing extra', async () => {

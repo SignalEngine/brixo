@@ -79,7 +79,7 @@ Keep the computer on. Brixo stops when it is off. If your computer cannot start 
 
 Something failed? Copy the last lines, run `claude` in the brixo folder, and paste them.
 
-To add keys or extras another day, open Claude the same way (step 3) and type: **continue setting up my Brixo**. You can also say "add lights to my Brixo", "add reading" or "add health". The setup page is at <http://127.0.0.1:8791/setup> on the computer.
+To add keys or extras another day, open Claude the same way (step 3) and type: **continue setting up my Brixo**. You can also say "add lights to my Brixo", "add reading", "add health" or "add engineer". The setup page is at <http://127.0.0.1:8791/setup> on the computer.
 
 Run `hub doctor` at any time. It checks each part and prints a fix for each problem.
 
@@ -108,7 +108,8 @@ Every extra starts off. You pick the ones you want in step 3. The full list, wit
 | language | Practice Russian by voice. |
 | reading | Keep your books, your place in each, and your reading time. |
 | takeaway | Look up food to order. It never pays. |
-| work | Work-session tools that need Claude Code. |
+| work | Work-session tools that need Claude Code and herdr. |
+| engineer | Design things to 3D print with Brixo and get the print file. Linux only. |
 | music | Play music through Spotify. It needs Spotify Premium. |
 
 To add or remove an extra later, ask your agent. It follows the last part of [hub/AGENTS.md](hub/AGENTS.md).
@@ -125,7 +126,7 @@ Only Russian has lesson data. [hub/docs/LANGUAGE.md](hub/docs/LANGUAGE.md) tells
 - The phone app is Android only.
 - The wake word is tuned on one person's voice. It may miss other people.
 - The app's wake word files include some that do not allow commercial use. To use Brixo commercially you need other files.
-- Some extras need accounts or tools this repository does not set up for you: a gym app project (gym), Claude Code (work) and a Spotify developer app (music).
+- Some extras need accounts or tools this repository does not set up for you: a gym app project (gym), Claude Code and herdr (work) and a Spotify developer app (music).
 
 ## Your data
 

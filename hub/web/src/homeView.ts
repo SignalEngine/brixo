@@ -1,3 +1,4 @@
+import { tileText, type EngJob } from './engineerView'
 import { cinemaView, spaTile } from './cinemaView'
 import { eveningLines } from './lifeView'
 import { energyCard } from './energy'
@@ -13,11 +14,11 @@ import { DEFAULT_WATER, litres, paceText } from './waterView'
 // A water-conditional reminder stays quiet here too while he is on track, as it does at firing time.
 const speaks = (t: Today, k: { belowWater?: boolean }) => !k.belowWater || !t.water || t.water.ml < t.water.byNow
 
-export type LifeTile = 'food' | 'sleep' | 'water' | 'today' | 'reminders' | 'spa' | 'hoover' | 'heaters' | 'music' | 'mail' | 'russian' | 'read' | 'history'
+export type LifeTile = 'food' | 'sleep' | 'water' | 'today' | 'reminders' | 'spa' | 'hoover' | 'heaters' | 'music' | 'mail' | 'russian' | 'read' | 'engineer' | 'history'
 export type WorkTile = 'focus' | 'tasks' | 'hours' | 'sessions' | 'mail'
 export type TileId = LifeTile | WorkTile
 export const TILE_IDS: Record<Side, TileId[]> = {
-  life: ['food', 'sleep', 'water', 'today', 'reminders', 'spa', 'hoover', 'heaters', 'music', 'mail', 'russian', 'read', 'history'],
+  life: ['food', 'sleep', 'water', 'today', 'reminders', 'spa', 'hoover', 'heaters', 'music', 'mail', 'russian', 'read', 'engineer', 'history'],
   work: ['focus', 'tasks', 'hours', 'sessions', 'mail'],
 }
 
@@ -35,6 +36,7 @@ export const LIFE_PAGES: Record<LifeTile, string[]> = {
   mail: ['mail'],
   russian: ['russian'],
   read: ['books'],
+  engineer: ['engineer'],
   history: ['history'],
 }
 export const WORK_PAGES: Record<WorkTile, string[]> = {
@@ -47,6 +49,7 @@ export const WORK_PAGES: Record<WorkTile, string[]> = {
 
 export interface Extras {
   now: number
+  engineer?: { jobs: EngJob[]; done: number } | null // same: null = fetch failed, absent = not answered yet
   mail?: number | null // unread count; null = fetch failed, not connected or not configured; absent = not answered yet
   sessions?: number | null // running Claude sessions; null = fetch failed; absent = not answered yet
   mailIn?: number | null // everything that came in today on this side
@@ -61,7 +64,7 @@ export interface Extras {
 }
 export interface Tile { id: TileId; label: string; big: string; small: string; quiet: boolean }
 
-const LABEL: Record<TileId, string> = { food: 'Fuel', sleep: 'Sleep', water: 'Water', today: 'Today', reminders: 'Reminders', spa: 'Spa & Cinema', hoover: 'Hoover', heaters: 'Heaters', music: 'Music & lights', mail: 'Mail', russian: 'Russian', read: 'Read', history: 'History', focus: 'Focus', tasks: 'Tasks', hours: 'Hours', sessions: 'Sessions' }
+const LABEL: Record<TileId, string> = { food: 'Fuel', sleep: 'Sleep', water: 'Water', today: 'Today', reminders: 'Reminders', spa: 'Spa & Cinema', hoover: 'Hoover', heaters: 'Heaters', music: 'Music & lights', mail: 'Mail', russian: 'Russian', read: 'Read', engineer: 'Engineer', history: 'History', focus: 'Focus', tasks: 'Tasks', hours: 'Hours', sessions: 'Sessions' }
 
 export const clip = (s: string, n = 28) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 export const minutesText = (min: number): string => {
@@ -134,6 +137,12 @@ function lifeTile(id: LifeTile, t: Today, x: Extras): Omit<Tile, 'quiet'> {
       return { id, label, big: String(n), small: n > 0 ? 'due today' : 'done for today' }
     }
     case 'history': return { id, label, big: 'Yesterday', small: [isOn('health', x.features) && 'food, sleep', isOn('reading', x.features) && 'books', 'work'].filter(Boolean).join(', ') } // a way in: says what is inside, not a summary
+    case 'engineer': {
+      const e = x.engineer
+      if (!e) return { id, label, big: '–', small: noCount(e) }
+      const t = tileText(e.jobs, e.done, x.now)
+      return { id, label, big: t.big, small: clip(t.small) }
+    }
     default: { // nothing yet today: last night's reading is the news, not a 0
       const today = t.reading?.todayMin ?? 0, before = t.reading?.yesterdayMin ?? 0
       return !today && before ? { id, label, big: readText(before), small: 'yesterday' } : { id, label, big: readText(today), small: 'today' }
@@ -172,7 +181,7 @@ function workTile(id: WorkTile, t: Today, x: Extras): Omit<Tile, 'quiet'> {
 // A tile with nothing to show says so quietly: smaller and muted, same size.
 const QUIET = new Set(['0', '0m', '0 L', '–'])
 // The feature each optional card belongs to; a card not listed is core. A tile shows when at least one card on its page shows.
-export const CARD_FEATURE: Record<string, string> = {
+export const CARD_FEATURE: Record<string, string> = { engineer: 'engineer',
   rings: 'health', meals: 'health', recovery: 'health', basket: 'takeaway', music: 'music', lights: 'lights', spa: 'spa', cinema: 'cinema',
   hoover: 'hoover', heaters: 'heaters', mail: 'mail', russian: 'language', books: 'reading',
   stack: 'work', lanes: 'work', spine: 'work', buildtime: 'work', pc: 'laptop',

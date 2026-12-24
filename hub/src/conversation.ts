@@ -78,10 +78,10 @@ const BYTES_PER_SEC = 48_000 // her audio: 24 kHz, 16-bit mono
 const CONFIRM_MS = 20_000
 // A yes that also says "allow this from now on" (plan 16): it must already be a yes, so "no, but allow it" stays a no.
 const YES_ALLOW = /^(yes|yeah|yep|yup|sure|ok|okay|go ahead|do it|do that|please do that|please do)\b[ ,.!]*(?:(?:please|go ahead|do it|do that|thanks)[ ,.!]*)*(?:and )?(?:(?:always )?allow (?:this|that|it)(?: from now on| every time| always)?|from now on|always|automate (?:this|that|it))(?:[ ,.!]+(?:please|thanks|thank you))*[.!]?$/i
-const YES = /^(yes|yeah|yep|yup|sure|ok|okay|go ahead|do it|do that|please do that|please do)([ ,]+(please|go ahead|do it|do that|thanks))*[.!]?$/i // the whole answer: "okay, cancel that" is not a yes
+export const YES = /^(yes|yeah|yep|yup|sure|ok|okay|go ahead|do it|do that|please do that|please do)([ ,]+(please|go ahead|do it|do that|thanks))*[.!]?$/i // the whole answer: "okay, cancel that" is not a yes
 const BUBBLE_NO = /^(no|nope|nah|not now|no thanks|no thank you|later)[.!]?$/i // the whole answer to a desk bubble
 const BUBBLE_LEAD = new RegExp(String.raw`^\W*(?:hey\W+)?${NAME}\b\W*`, 'i')
-const PLAIN_NO = /^(no|nope|nah|don't|dont|cancel|leave it|not now)([ ,]+(thanks|thank you|leave it|not now))*[.!]?$/i // the whole answer: nothing left to run as a turn
+export const PLAIN_NO = /^(no|nope|nah|don't|dont|cancel|leave it|not now)([ ,]+(thanks|thank you|leave it|not now))*[.!]?$/i // the whole answer: nothing left to run as a turn
 // Desk robot: "what's this?" takes one photo with the phone's front camera. The words must be about a thing in front of him.
 export const LOOK = /\b(what'?s|what is) (this|that)\b(?! (week|month|year|morning|afternoon|evening|weekend)\b)|\blook at (this|that)\b|\bwhat am i holding\b/i
 const LOOK_WAIT_MS = 6000 // from the end of her line: the phone takes the photo when the line has played

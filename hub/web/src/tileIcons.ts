@@ -14,6 +14,7 @@ export const ICON: Record<TileId, string> = {
   mail: 'M3 6h18v12H3zM3 7l9 7 9-7',
   russian: 'M4 5h16v11H10l-5 4v-4H4z', // a speech bubble
   read: 'M12 6c-2-2-5-2-8-2v15c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v15',
+  engineer: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', // a cube
   history: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', // a calendar: Work has the clock
   focus: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M9 2h6',
   tasks: 'M4 12l5 5L20 6',

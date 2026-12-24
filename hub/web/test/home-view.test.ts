@@ -175,7 +175,7 @@ describe('spa and cinema tile', () => {
 })
 
 describe('pages', () => {
-  const oldLife = ['water', 'evening', 'daily', 'important', 'spa', 'cinema', 'fun', 'rings', 'recovery', 'upcoming', 'mail', 'meals', 'books', 'habits', 'tasks', 'energy', 'kitchen', 'shopping', 'history', 'hoover', 'heaters', 'music', 'lights', 'basket', 'russian'] // russian: a Life tile with its own page; music, lights: added with Spotify and the Govee lamps; heaters: added with the panel heaters; history: added later, a card of its own; reading: left the Read page (its keys live on each book's Book tab)
+  const oldLife = ['water', 'evening', 'daily', 'important', 'spa', 'cinema', 'fun', 'rings', 'recovery', 'upcoming', 'mail', 'meals', 'books', 'habits', 'tasks', 'energy', 'kitchen', 'shopping', 'history', 'hoover', 'heaters', 'music', 'lights', 'basket', 'russian', 'engineer'] // russian: a Life tile with its own page; music, lights: added with Spotify and the Govee lamps; heaters: added with the panel heaters; history: added later, a card of its own; reading: left the Read page (its keys live on each book's Book tab)
   const oldWork = ['important', 'clock', 'lanes', 'upcoming', 'mail', 'spine', 'tasks', 'buildtime', 'stack', 'energy', 'pc'] // pc: added later, a card of its own
   const flat = (p: Record<string, string[]>) => Object.values(p).flat().sort()
   it('every old Life card is in exactly one page', () => expect(flat(LIFE_PAGES)).toEqual([...oldLife].sort()))

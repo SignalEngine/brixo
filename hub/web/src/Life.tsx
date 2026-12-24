@@ -28,6 +28,7 @@ import { HeaterCard } from './cards/HeaterCard'
 import { SpotifyCard } from './cards/SpotifyCard'
 import { LightsCard } from './cards/LightsCard'
 import { RussianCard } from './cards/RussianCard'
+import { EngineerCard } from './cards/EngineerCard'
 
 const CARDS: Record<string, (p: ScreenProps) => VNode | null> = {
   energy: (p) => <EnergyCard energy={p.today.energy} onSaved={() => void p.act.reload()} />,
@@ -40,6 +41,7 @@ const CARDS: Record<string, (p: ScreenProps) => VNode | null> = {
   music: () => <SpotifyCard />,
   lights: () => <LightsCard />,
   russian: () => <RussianCard />,
+  engineer: () => <EngineerCard />,
   cinema: (p) => <CinemaCard cinema={p.today.cinema} reload={p.act.reload} />,
   fun: (p) => p.today.fun ? <FunCard fun={p.today.fun} focusRunning={!!p.today.running && p.today.running.lane !== 'fun'} reload={p.act.reload} /> : null,
   rings: (p) => {

@@ -45,8 +45,9 @@ export const namedAlert = (name: string, pick: number = Math.random()): string =
 export const chatUrl = (appUrl: string): string => new URL('?lily=1', appUrl).href
 
 // A text-only phone alert that opens the app's chat when tapped. Throws when ntfy refuses, for a caller that retries.
-export function createAppAlert(ntfy: { push(p: NtfyPush): Promise<void> }, appUrl: string): (text: string) => Promise<void> {
-  const click = chatUrl(appUrl)
+export function createAppAlert(ntfy: { push(p: NtfyPush): Promise<void> }, appUrl: string): (text: string, to?: string) => Promise<void> {
+  const chat = chatUrl(appUrl)
   // The chat has the whole message, and ntfy limits a message to 4096 bytes.
-  return (text) => ntfy.push({ message: text.length > ALERT_CHARS ? `${text.slice(0, ALERT_CHARS - 1)}…` : text, click })
+  // `to` = another page of the app, e.g. '?tile=engineer&job=3'.
+  return (text, to) => ntfy.push({ message: text.length > ALERT_CHARS ? `${text.slice(0, ALERT_CHARS - 1)}…` : text, click: to ? new URL(to, appUrl).href : chat })
 }

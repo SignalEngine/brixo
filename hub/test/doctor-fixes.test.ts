@@ -104,3 +104,31 @@ describe('running.json', () => {
 })
 
 it('shellPath keeps an emoji in a folder name whole', () => expect(shellPath('/home/a b/😀')).toBe('/home/a\\ b/\\😀'))
+
+describe('the Print Engineer row', () => {
+  const rows = async (answer: { ok: boolean; stdout: string }, features = 'engineer') => {
+    const bin = mkdtempSync(join(tmpdir(), 'pe-bin-'))
+    writeFileSync(join(bin, 'print-engineer'), '', { mode: 0o755 })
+    const exec = async (b: string) => (b === 'print-engineer' ? answer : { ok: true, stdout: '' })
+    return (await check({ HUB_FEATURES: features, PATH: bin }, { exec })).filter((r) => r.name === 'Print Engineer')
+  }
+  const fix = 'Run: hub install engineer'
+  it('ok when nothing is missing', async () => {
+    expect(await rows({ ok: true, stdout: 'found   OrcaSlicer: 2.4.2\nmissing cad viewer: x\n' })).toEqual([{ name: 'Print Engineer', status: 'ok', detail: 'installed, with OrcaSlicer and its helpers' }])
+  })
+  it('names the missing tools', async () => {
+    expect(await rows({ ok: true, stdout: 'missing OrcaSlicer: x\nmissing f3d: y\n' })).toEqual([{ name: 'Print Engineer', status: 'warn', detail: 'OrcaSlicer, f3d missing, so print files cannot be made', fix }])
+  })
+  it('its Python packages', async () => {
+    expect(await rows({ ok: true, stdout: 'missing Python 3.12 and packages: nothing runs\n' })).toEqual([{ name: 'Print Engineer', status: 'warn', detail: 'its Python packages are missing, so print files cannot be made', fix }])
+  })
+  it('a doctor that fails is not read', async () => {
+    expect(await rows({ ok: false, stdout: 'found   OrcaSlicer: 2.4.2\n' })).toEqual([{ name: 'Print Engineer', status: 'warn', detail: 'could not be checked', fix }])
+  })
+  it('no row with engineer off, and the absent command keeps the one envGaps row', async () => {
+    expect(await rows({ ok: true, stdout: '' }, 'none')).toEqual([])
+    const absent = (await check({ HUB_FEATURES: 'engineer', PATH: '/nonexistent' })).filter((r) => r.name === 'Print Engineer')
+    expect(absent).toHaveLength(1)
+    expect(absent[0]).toMatchObject({ status: 'warn', fix })
+  })
+})

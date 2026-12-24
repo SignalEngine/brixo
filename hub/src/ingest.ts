@@ -1,4 +1,5 @@
 import { actionFeature, featureOn, offReply } from './features.js'
+import type { Job, PartJobs, R as PartR } from './partJobs.js'
 import { getRoutine, findRoutine, listRoutines, deleteRoutine, setSchedule, saveRoutine, splitPlan, MAX_PLAN, NAME_MAX } from './routines.js'
 import { DESK_ONLY_LINE, OFFLINE_LINE, MONEY_LINE, endWithStop, laptopDone, laptopLine, type LaptopPort } from './laptop.js'
 import type { DatabaseSync } from 'node:sqlite'
@@ -262,6 +263,7 @@ export type IngestDeps = {
   calendarEvents?: EventsBetween
   // Brixo on his Windows laptop (laptop.ts). Needs allowStack AND confirmStack: only the desk has a spoken yes.
   laptop?: LaptopPort
+  partJobs?: PartJobs // the 3D-print design jobs (partJobs.ts); used only while the `engineer` extra is on
   nameStack?: (question: string) => Promise<string | null> // desk only: asks a question whose answer is his next words (conversation.ts askName)
   // The robot hoover. Same trust rule: only with allowStack. Low stakes and reversible, so no confirmStack.
   hoover?: Hoover
@@ -549,13 +551,16 @@ async function ingestTextCore(store: Store, ai: Ai, text: string, at: string, re
   if (pastedOrLink(text, chosenReply)) deps = { ...deps, allowStack: false }
   // The raw message is stored before anything can fail.
   const captureId = store.addCapture(text, at)
-  if (wantsPart || (!captionRouted && ai.partIntent && deps.allowStack && !deps.forwarded && deps.stack)) {
+  if (wantsPart || (!captionRouted && ai.partIntent && deps.allowStack && !deps.forwarded && (deps.stack || engineerOn(deps)))) {
     // A desk action's reply entries are for Undo, not a photo Robin explicitly replied to.
     const explicitReply = deps.source !== 'talk' && (chosenReply?.length || deps.replyTurn || deps.replyToTelegramMessage)
+    const job = engineerOn(deps) ? deps.partJobs!.current(at) : null
     const photos = explicitReply
       ? deps.replyToTelegramPhoto ? ownerPartPhotos(store, null, at, deps.replyToTelegramPhoto) : repliedPartPhotos(store, chosenReply ?? [])
       : recentPartPhotos(store, at)
-    const intent = wantsPart ? 'design' : photos.length ? await classifyPartIntent(ai, text, deps) : 'other'
+    // With a design in view, a photo he did not point at (his lunch) decides nothing: `understand` sees the job and the history.
+    const ask = photos.length > 0 && (!job || (!!explicitReply && !deps.partJobs!.fixedReply(job, text)))
+    const intent = wantsPart ? 'design' : ask ? await classifyPartIntent(ai, text, deps, job) : 'other'
     if (intent !== 'other') {
       const r = intent === 'cancel' ? { saved: [], entryKeys: [], reply: LEFT } : await routePartRequest(store, text, at, deps, photos)
       store.setCaptureStatus(captureId, 'done')
@@ -594,6 +599,15 @@ async function ingestTextCore(store: Store, ai: Ai, text: string, at: string, re
     store.setCaptureStatus(captureId, 'done')
     return reading
   }
+  // A job's own words, by code: "carry on", or a plain yes to the question Brixo asked last. Before proposals and offered sessions, so a yes never starts the wrong thing.
+  if (engineerOn(deps) && deps.allowStack && !deps.forwarded && (deps.source === 'talk' || !replyTo?.length)) { // desk replyTo is the last act's entries, not a reply he chose
+    const last = (store.db.prepare("SELECT text FROM lily_turns WHERE who = 'lily' ORDER BY id DESC LIMIT 1").get() as { text: string } | undefined)?.text ?? ''
+    const took = deps.partJobs!.take((deps.source === 'talk' && deps.originalSpokenText) || text, at, last, !!deps.nameStack)
+    if (took) {
+      store.setCaptureStatus(captureId, 'done')
+      return partResult(took)
+    }
+  }
   // "Yes / go ahead" does what she just offered, exactly as the button would. Nothing recent to point at, or a reply to a particular message: the model sees it as today.
   const affirm = isAffirmation(text) && !deps.forwarded && deps.allowStack !== false && !replyTo?.length
   const goAhead = affirm ? offeredProposals(store, at) : []
@@ -622,7 +636,8 @@ async function ingestTextCore(store: Store, ai: Ai, text: string, at: string, re
   const openMail = featureOn('mail') && deps.allowStack && deps.openMail ? deps.openMail(at) : []
   const panel = featureOn('reading') ? lastPanelPush(store.db, at) : null
   const lap = desk ? deps.laptop!.recent() : null
-  const input: UnderstandInput = { ...(lap ? { laptopLine: laptopLine(lap.words) } : {}), ...(desk && listRoutines(store.db).length ? { routines: listRoutines(store.db).map((r) => r.name) } : {}), message: text, entries: todayEntries(store, at, !!deps.allowStack), replyTo, now: londonNow(at), ...(panel ? { lastPanel: { n: panel.n } } : {}), ...(history.length ? { history } : {}), ...(timeline.length ? { timeline } : {}), ...(sessions.length ? { sessions } : {}), ...(memory.length ? { memory } : {}), ...(foods.length ? { foods } : {}), ...(openMail.length ? { openMail } : {}), waterGlassMl: waterToday(store, at).glass, ...(deps.replyText ? { replyText: deps.replyText, ...(deps.replyUntrusted ? { replyUntrusted: true as const } : {}) } : {}), ...(deps.source ? { source: deps.source } : {}) }
+  const partJob = engineerOn(deps) && deps.allowStack && !deps.forwarded ? deps.partJobs!.current(at) : null
+  const input: UnderstandInput = { ...(partJob ? { partJob: { title: partJob.title, waitingFor: deps.partJobs!.waitingFor(partJob) } } : {}), ...(lap ? { laptopLine: laptopLine(lap.words) } : {}), ...(desk && listRoutines(store.db).length ? { routines: listRoutines(store.db).map((r) => r.name) } : {}), message: text, entries: todayEntries(store, at, !!deps.allowStack), replyTo, now: londonNow(at), ...(panel ? { lastPanel: { n: panel.n } } : {}), ...(history.length ? { history } : {}), ...(timeline.length ? { timeline } : {}), ...(sessions.length ? { sessions } : {}), ...(memory.length ? { memory } : {}), ...(foods.length ? { foods } : {}), ...(openMail.length ? { openMail } : {}), waterGlassMl: waterToday(store, at).glass, ...(deps.replyText ? { replyText: deps.replyText, ...(deps.replyUntrusted ? { replyUntrusted: true as const } : {}) } : {}), ...(deps.source ? { source: deps.source } : {}) }
   const payload = JSON.stringify(input)
   let actions: Action[]
   let aside: string | null = null
@@ -925,6 +940,9 @@ async function ingestTextCore(store: Store, ai: Ai, text: string, at: string, re
       lines.push(r.reply)
       out.entryKeys.push(...r.entryKeys)
       if (r.choices) out.choices = [...(out.choices ?? []), ...r.choices]
+    } else if (a.type === 'part_design' || a.type === 'part_answer') {
+      untrustedReply = true // the engineer's questions are the AI's words
+      lines.push(await partAction(store, a, deps.originalSpokenText ?? text, at, deps))
     } else if (a.type === 'laptop') {
       untrustedReply = true // written from what is on his screen
       if (!deps.allowStack || !deps.confirmStack || !deps.laptop) lines.push(DESK_ONLY_LINE)
@@ -1268,16 +1286,18 @@ function repliedPartPhotos(store: Store, entries: Entry[]): string[] {
   }))]
 }
 
+// after = the open job's last change: an older photo belongs to that job, so his next words are for the job, not a new request.
 function recentPartPhotos(store: Store, at: string): string[] {
   return ownerPartPhotos(store, new Date(Date.parse(at) - 30 * 60_000).toISOString(), at).filter(isPartPhoto)
 }
 
-async function classifyPartIntent(ai: Ai, text: string, deps: IngestDeps): Promise<'design' | 'cancel' | 'other'> {
-  if (!featureOn('work')) return 'other' // work off: no model call, no session
-  if (!deps.allowStack || deps.forwarded || !deps.stack || !ai.partIntent || text.length > STACK_MAX_CHARS) return 'other'
-  if (deps.source === 'talk' && !deps.confirmStack) return 'other'
+async function classifyPartIntent(ai: Ai, text: string, deps: IngestDeps, job: Job | null = null): Promise<'design' | 'cancel' | 'other'> {
+  const eng = engineerOn(deps)
+  if (!featureOn('work') && !eng) return 'other' // work and engineer off: no model call, no session
+  if (!deps.allowStack || deps.forwarded || (!deps.stack && !eng) || !ai.partIntent || text.length > STACK_MAX_CHARS) return 'other'
+  if (deps.source === 'talk' && !deps.confirmStack && !eng) return 'other'
   try {
-    return await ai.partIntent(text)
+    return await (job ? ai.partIntent(text, { title: job.title, state: deps.partJobs!.waitingFor(job) }) : ai.partIntent(text)) // it must know the design he may be talking about
   } catch {
     return 'other'
   }
@@ -1285,10 +1305,18 @@ async function classifyPartIntent(ai: Ai, text: string, deps: IngestDeps): Promi
 
 async function routePartRequest(store: Store, text: string, at: string, deps: IngestDeps, attached: string[]): Promise<Result> {
   const reply = (line: string): Result => ({ saved: [], entryKeys: [], reply: line })
-  if (!featureOn('work')) return reply(offReply('work'))
+  const eng = engineerOn(deps)
+  if (!featureOn('work') && !eng) return reply(offReply('work'))
   if (!deps.allowStack || deps.forwarded || text.length > STACK_MAX_CHARS) return reply(STACK_DENIED)
   const details = partRequestDetails(text)
   if (CANCEL_ONLY.test(details) || CANCEL_AFTER_DETAILS.test(details)) return reply(LEFT)
+  if (eng) {
+    // The engineer takes the photo (optional) and the words; no yes/no question first. The job is saved before any AI runs.
+    const shots = attached.filter(isPartPhoto)
+    if (shots.length > 1) return reply('Send one photo with your part request so I know which one to use.')
+    const r = await deps.partJobs!.start({ words: text, ...(shots[0] ? { photo: shots[0] } : {}), at }, !!deps.nameStack)
+    return { ...partResult(await partDrive(r, deps)), saved: [], entryKeys: [] }
+  }
   if (!deps.stack) return reply(STACK_OFF)
   if (deps.source === 'talk' && !deps.confirmStack) return reply('Say your part request after sending the photo so I can confirm it.')
   const photos = attached.filter(isPartPhoto)
@@ -1297,6 +1325,31 @@ async function routePartRequest(store: Store, text: string, at: string, deps: In
   if (deps.confirmStack && !(await deps.confirmStack('Start a new 3D-printing session with this photo?'))) return reply(LEFT)
   const start = startSession({ store, ...deps.stack }, { text, project: null, isNew: false, at, partPhoto: photos[0] })
   return { saved: [], reply: start.reply, entryKeys: start.entryKeys }
+}
+
+const engineerOn = (deps: IngestDeps): boolean => featureOn('engineer') && !!deps.partJobs
+
+// What a job call says back: the AI's words are untrusted data, so the reply is flagged.
+const partResult = (r: PartR | string): Result => ({ saved: [], entryKeys: [], reply: typeof r === 'string' ? r : r.reply, untrusted: true })
+// Voice asks the rest of the questions aloud, one by one; text and the app return the first question as the reply.
+async function partDrive(r: PartR, deps: IngestDeps): Promise<string> {
+  return deps.nameStack && !r.kept ? deps.partJobs!.talk(r, deps.nameStack) : r.reply
+}
+// "a bracket for that", just after a photo: the photo he means goes with the new design.
+// "That", "those" and "here" count only at the end: "a stand that holds my iPad" points at nothing.
+const POINTS_AT_PHOTO = /\b(this|these|photo|picture)\b|\b(that|those|here)\W*$/i
+async function partAction(store: Store, a: Extract<Action, { type: 'part_design' | 'part_answer' }>, text: string, at: string, deps: IngestDeps): Promise<string> {
+  if (!featureOn('engineer')) return offReply('engineer')
+  if (!deps.allowStack || deps.forwarded || a.text.length > STACK_MAX_CHARS) return STACK_DENIED
+  if (!deps.partJobs) return STACK_OFF
+  const jobs = deps.partJobs
+  if (a.type === 'part_design') {
+    const shots = POINTS_AT_PHOTO.test(text) ? recentPartPhotos(store, at) : []
+    return partDrive(await jobs.start({ words: a.text, ...(shots.length === 1 ? { photo: shots[0] } : {}), at }, !!deps.nameStack), deps)
+  }
+  const open = jobs.current(at)
+  if (!open) return "I don't have a design waiting for an answer."
+  return partDrive(jobs.answer(open.id, a.text, !!deps.nameStack), deps)
 }
 
 // Stack actions run only on Robin's direct messages. Listing is awaited (read-only); starting and telling run detached.
@@ -1522,7 +1575,8 @@ async function photosCore(store: Store, ai: Ai, photos: { jpeg: Buffer; photoPat
     if (saved) drawPortrait(store, deps, at)
     return { saved: logged, entryKeys: logged.map(keyOf), reply: saved ? LOOK_SAVED : LOOK_NO_FACE }
   }
-  const intent = caption ? (partRequest(caption) ? 'design' : await classifyPartIntent(ai, caption, deps)) : 'other'
+  const job = caption && engineerOn(deps) ? deps.partJobs!.current(at) : null
+  const intent = caption ? (partRequest(caption) ? 'design' : job && deps.partJobs!.fixedReply(job, caption) ? 'other' : await classifyPartIntent(ai, caption, deps, job)) : 'other'
   if (caption && intent !== 'other') {
     const r = intent === 'cancel' ? { saved: [], entryKeys: [], reply: LEFT }
       : await routePartRequest(store, caption, at, deps, photos.map(({ photoPath }) => photoPath))

@@ -13,7 +13,7 @@ export type Parsed =
   | { cmd: 'say'; text: string; link?: string; file?: string; appOnly?: boolean }
   | { cmd: 'book-recaps'; bookId: number; file: string }
   | { cmd: 'book-research'; file: string }
-  | { cmd: 'pair' | 'doctor' | 'serve' }
+  | { cmd: 'pair' | 'doctor' | 'serve' | 'install' }
   | { cmd: 'config'; key: string; value: string }
   | { cmd: 'features'; mode?: 'on' | 'off'; id?: string }
   | { cmd: 'help' }
@@ -44,6 +44,7 @@ export const USAGE = `hub — talk to the Hub from a terminal
   hub config set <key> <value>                save a setting (a key from setup/questions.yaml) in the Hub's .env; the value is never printed
                                               e.g. hub config set DEEPGRAM_API_KEY <your key>
   hub features [on|off <id>]                  list the parts of Hub that are on, or switch one on or off (restarts Hub)
+  hub install engineer    install the free tools the Engineer extra needs (Linux; may ask for your computer password)
   hub serve                                   let your phone reach the Hub over Tailscale (sets up 'tailscale serve', or prints the fix)
   hub help`
 
@@ -53,8 +54,9 @@ const AT = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/
 
 export function parseArgs(argv: string[]): Parsed {
   const [cmd, ...rest] = argv
-  if (cmd === undefined || cmd === 'help') return { cmd: 'help' }
+  if (cmd === undefined || cmd === 'help' || cmd === '--help' || cmd === '-h') return { cmd: 'help' }
   if (cmd === 'pair' || cmd === 'doctor' || cmd === 'serve') return rest.length ? bad(`${cmd} takes no arguments`) : { cmd }
+  if (cmd === 'install') return rest.length === 1 && rest[0] === 'engineer' ? { cmd: 'install' } : bad('usage: hub install engineer')
   if (cmd === 'config') return rest.length === 3 && rest[0] === 'set' ? { cmd: 'config', key: rest[1], value: rest[2] } : bad('usage: hub config set <key> <value>')
   if (cmd === 'features') return rest.length === 0 ? { cmd: 'features' } : rest.length === 2 && (rest[0] === 'on' || rest[0] === 'off') ? { cmd: 'features', mode: rest[0], id: rest[1] } : bad('usage: hub features [on|off <id>]')
   if (cmd === 'today') return rest.length ? bad('today takes no arguments') : { cmd: 'today' }
@@ -305,6 +307,14 @@ export async function ownerHeadersAsync(env: NodeJS.ProcessEnv, base: string): P
   return t ? { authorization: `Bearer ${t}` } : {}
 }
 
+/** `hub install engineer`: the setup script asks, prints and explains by itself. */
+export function installEngineer(out: (s: string) => void, err: (s: string) => void, spawn: (cmd: string, args: string[], o: { stdio: 'inherit' }) => { status: number | null } = spawnSync, envFile = resolve(HUB_ROOT, '.env'), platform: NodeJS.Platform = process.platform): number {
+  if (platform !== 'linux') { err('Brixo Engineer needs Linux: Ubuntu 24.04 or newer, or Debian 13 or newer.'); return 1 }
+  const code = spawn('bash', [resolve(HUB_ROOT, 'setup/engineer.sh')], { stdio: 'inherit' }).status ?? 1 // null: killed by a signal
+  if (code === 0 && !featureOn('engineer', existsSync(envFile) ? parseEnv(readFileSync(envFile, 'utf8')) : {})) out('Engineer is switched off in Brixo. To switch it on, run: hub features on engineer')
+  return code
+}
+
 export async function run(argv: string[], base: string, out: (s: string) => void, err: (s: string) => void, env: NodeJS.ProcessEnv = localEnv()): Promise<number> {
   const p = parseArgs(argv)
   if ('usage' in p) { err(`${p.usage}\n\n${USAGE}`); return 2 }
@@ -312,6 +322,7 @@ export async function run(argv: string[], base: string, out: (s: string) => void
   if (p.cmd === 'pair') return pair(out, err)
   if (p.cmd === 'doctor') return doctorCommand(out)
   if (p.cmd === 'serve') return serveCommand(out)
+  if (p.cmd === 'install') return installEngineer(out, err)
   if (p.cmd === 'features') return featuresCommand(out, err, p.mode, p.id)
   if (p.cmd === 'config') return configCommand(out, err, p.key, p.value)
   const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
@@ -386,6 +397,7 @@ export async function run(argv: string[], base: string, out: (s: string) => void
 
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { saveAppUrl } from './appUrl.js'
 import { KEY_FEATURE, restartService, setConfig, setFeaturesLine } from './configKeys.js'
 import { checkFeatures, FEATURE_NAME, featureOn, featuresOn, NOT_SHIPPED, shippedFeatures, type Feature } from './features.js'

@@ -7,6 +7,8 @@ import { TALK_MODEL } from './conversation.js'
 import { MIN_NODE } from './project.js'
 import { appUrlGap, run, tailscale, type Run, type Tailscale } from './tailscaleState.js'
 import { envGaps } from './envGaps.js'
+import { haveCommand, missingTools } from './partRunner.js'
+import { runnable } from './python.js'
 import { orderPlace } from './home.js'
 import { featureOn, featuresOn, type Feature } from './features.js'
 import { restartCommand } from './configKeys.js'
@@ -31,7 +33,7 @@ export type DoctorDeps = {
 export const ROW_FEATURE: Readonly<Record<string, readonly Feature[]>> = {
   'Govee key': ['lights'], 'Azure key': ['language'], 'Hoover and heater tools': ['hoover', 'heaters'],
   'Mail address': ['mail'], 'Mail sorting key': ['mail'], 'Google sign-in': ['mail'],
-  'Health link address': ['health'], 'Health link token': ['health'], 'Order place': ['takeaway'],
+  'Health link address': ['health'], 'Health link token': ['health'], 'Order place': ['takeaway'], 'Print Engineer': ['engineer'],
 }
 const extrasRow = (env: Record<string, string | undefined>): Row => ({ name: 'Extras on', status: 'ok', detail: env.HUB_FEATURES === undefined ? 'all (HUB_FEATURES not set)' : featuresOn(env).join(', ') || 'none' })
 
@@ -189,6 +191,17 @@ export async function doctor(d: DoctorDeps): Promise<Row[]> {
     if (!Array.isArray(j.data)) return failed('Govee key', 'GOVEE_API_KEY', 'Govee answered with no device list')
     return { name: 'Govee key', status: 'ok', detail: 'works' }
   }))
+
+  // Installed is not enough: ask it which of the tools for a print file it lacks. Absent: the envGaps row says so.
+  if (featureOn('engineer', env) && haveCommand('print-engineer', env, runnable)) keys.push((async (): Promise<Row> => {
+    const r = await (d.exec ?? run)('print-engineer', ['doctor'])
+    const bad = (detail: string): Row => ({ name: 'Print Engineer', status: 'warn', detail, fix: 'Run: hub install engineer' })
+    if (!r.ok) return bad('could not be checked')
+    const lack = missingTools(r.stdout)
+    if (lack.length) return bad(`${lack.join(', ')} missing, so print files cannot be made`)
+    if (/^missing\s+Python 3\.12 and packages:/m.test(r.stdout)) return bad('its Python packages are missing, so print files cannot be made')
+    return { name: 'Print Engineer', status: 'ok', detail: 'installed, with OrcaSlicer and its helpers' }
+  })())
 
   const tokenRow: Row = hasToken
     ? { name: 'Pairing token', status: 'ok', detail: 'exists' }

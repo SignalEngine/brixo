@@ -67,7 +67,7 @@
   missing: It needs an Uber Eats login cookie, and this guide has no step for that.
 - id: work
   does: Starts and watches coding-agent jobs on this computer.
-  needs: Claude Code on this computer.
+  needs: Claude Code and herdr (https://herdr.dev) on this computer.
   keys: []
   row: none
   why_none: It needs no key, so doctor has no row for it.
@@ -81,3 +81,9 @@
   cost: paid account
   ready: no
   missing: It needs your own Spotify developer app, and this guide has no step for its ID.
+- id: engineer
+  does: "Designs things to 3D print with you: asks questions, shows an idea, makes the print file."
+  needs: Claude Code signed in, an Intel or AMD computer, and Ubuntu 24.04 or Debian 13 or newer. "hub install engineer" adds the free tools.
+  keys: []
+  row: [Print Engineer]
+  cost: free

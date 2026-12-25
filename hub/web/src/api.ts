@@ -1,4 +1,4 @@
-import type { Art, ArtNote, Block, Book, BookFormat, BookMemory, BookStatus, KitchenItem, HooverAction, HooverState, BasketAddReply, BasketFound, HeaterAction, HeaterResult, HeaterRow, Lamp, RuChatScript, RuCheck, RuSeen, RuState, LightsAction, LightsData, SpotifyCmd, SpotifyStatus, ShoppingItem, Daily, ReadingFormat, RelabelAction, Item, MailMessage, MailView, MailWatch, Review, SenderRule, Settings, Side, Task, Today, VoiceOption, Water, WeekMinutes, WeekdayId } from './types'
+import type { Art, ArtNote, Portraits, Block, Book, BookFormat, BookMemory, BookStatus, KitchenItem, HooverAction, HooverState, BasketAddReply, BasketFound, HeaterAction, HeaterResult, HeaterRow, Lamp, RuChatScript, RuCheck, RuSeen, RuState, LightsAction, LightsData, SpotifyCmd, SpotifyStatus, ShoppingItem, Daily, ReadingFormat, RelabelAction, Item, MailMessage, MailView, MailWatch, Review, SenderRule, Settings, Side, Task, Today, VoiceOption, Water, WeekMinutes, WeekdayId } from './types'
 import type { CalItem } from './calendar'
 import type { HistoryDay } from './historyView'
 import type { MemoryFact } from './memoryView'
@@ -119,6 +119,8 @@ export const api = {
   webFill: (id: number) => post<{ added: number; session?: string }>(`/api/books/${id}/web-fill`),
   researchBook: (id: number) => post<{ session: string }>(`/api/books/${id}/research`),
   setBookStyle: (id: number, style: string) => post<{ reply: string }>(`/api/books/${id}/style`, { style }),
+  bookPortraits: (id: number) => call<Portraits>(`/api/books/${id}/portraits`),
+  drawPortraits: (id: number, b: { name?: string; again?: boolean }) => post<{ reply: string }>(`/api/books/${id}/portraits`, b),
   bookArt: (id: number) => call<Art[]>(`/api/books/${id}/art`),
   makeComic: (id: number, chapter: number) => post<{ reply: string }>(`/api/books/${id}/comic`, { chapter }),
   redoPanel: (artId: number, n: number) => post<{ reply: string }>(`/api/art/${artId}/panel/${n}/redo`),

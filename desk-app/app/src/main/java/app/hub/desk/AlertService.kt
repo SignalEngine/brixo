@@ -106,7 +106,7 @@ class AlertService : Service() {
     }
 
     // The socket is to the Hub or the code before the last pairing. shouldRun() decides if alerts stay on.
-    private fun pairingChanged() = socket != null && dialled?.let { !sameTrust(it, Server.pairing) } == true
+    private fun pairingChanged() = socket != null && dialled?.let { !sameTrust(it, Server.alertHub) } == true
 
     private fun lose() {
         val old = socket ?: return
@@ -118,7 +118,7 @@ class AlertService : Service() {
     private fun dial() {
         main.removeCallbacks(retry)
         if (socket != null) return
-        val pairing = Server.pairing ?: return stop(this)
+        val pairing = Server.alertHub ?: return stop(this)
         if (getSystemService(ConnectivityManager::class.java).activeNetwork == null) return release()
         if (dialled?.let { !sameTrust(it, pairing) } == true) player?.stopAll()
         val hub = pairing.url
@@ -300,7 +300,7 @@ class AlertService : Service() {
 
         fun prefs(c: Context): SharedPreferences = c.getSharedPreferences("alerts", Context.MODE_PRIVATE)
         private fun id(p: Pairing) = "${p.origin}#${p.token.hashCode()}"
-        fun refused(c: Context) = Server.pairing?.let { prefs(c).getString(REFUSED, null) == id(it) } == true
+        fun refused(c: Context) = Server.alertHub?.let { prefs(c).getString(REFUSED, null) == id(it) } == true
 
         // This phone's own random id, made once.
         fun device(c: Context): String = prefs(c).getString(DEVICE, null)
@@ -308,12 +308,12 @@ class AlertService : Service() {
 
         private fun shouldRun(c: Context): Boolean {
             forgetOldPairing(c)
-            return AlertRules.mayRun(Server.pairing?.origin, prefs(c).getBoolean(ON, false), prefs(c).getString(ON_FOR, null)) && !refused(c)
+            return AlertRules.mayRun(Server.alertHub?.origin, prefs(c).getBoolean(ON, false), prefs(c).getString(ON_FOR, null)) && !refused(c)
         }
 
         // Paired with another Hub while the socket was down: "on" and "another phone has them" were about the other Hub.
         private fun forgetOldPairing(c: Context) {
-            val now = Server.pairing?.origin ?: return
+            val now = Server.alertHub?.origin ?: return
             if (prefs(c).getString(ON_FOR, now) != now) prefs(c).edit().remove(ON).remove(TAKEN).remove(ON_FOR).apply()
         }
 
@@ -336,7 +336,7 @@ class AlertService : Service() {
 
         // The same, with the status (0 = not reached) and the Hub's error text.
         fun ask(c: Context, what: String, body: JSONObject, seconds: Long = 10, done: (Int, String) -> Unit) {
-            val hub = Server.pairing?.url ?: return done(0, "")
+            val hub = Server.alertHub?.url ?: return done(0, "")
             val req = Request.Builder().url("$hub/api/desk/alerts/$what").header("Origin", hub).header("Sec-Fetch-Site", "same-origin")
                 .post(body.put("device", device(c)).toString().toRequestBody("application/json".toMediaType())).build()
             val main = Handler(Looper.getMainLooper())
@@ -360,7 +360,7 @@ class AlertService : Service() {
         fun paired(c: Context) = prefs(c).edit().remove(REFUSED).apply()
 
         fun claimed(c: Context) {
-            prefs(c).edit().putBoolean(ON, true).putString(ON_FOR, Server.pairing?.origin).putBoolean(TAKEN, false).putBoolean(RELEASE_PENDING, false).remove(REFUSED).apply()
+            prefs(c).edit().putBoolean(ON, true).putString(ON_FOR, Server.alertHub?.origin).putBoolean(TAKEN, false).putBoolean(RELEASE_PENDING, false).remove(REFUSED).apply()
             start(c)
         }
 

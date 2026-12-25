@@ -437,13 +437,20 @@ export type Candidate = { kind: 'running'; name: string; pane: string } | { kind
 
 const CANDIDATE_MAX = 3
 const CLOSED_DAYS = 7
-const FILLER = new Set('session sessions project projects claude please start check could would should there about which their build thing things really maybe today'.split(' '))
+const FILLER = new Set('session sessions project projects claude please start check could would should there about which their build thing things really maybe today research where write whole answer question update change remove create'.split(' '))
 const bigWords = (s: string) => new Set((s.toLowerCase().match(/[a-z0-9]{5,}/g) ?? []).filter((w) => !FILLER.has(w)))
+// In one named project: also 3-letter words and plurals ("the heaters again" is about "fix the heater tile").
+const SMALL = new Set('with this that have from what when find make made some into look need want will your them they then were been also just like more over take tell much very here back best good does done dont know work again the and for fix add app new get can you out not all any now see let put its our was are has had how why who page show after before run use'.split(' '))
+const topic = (s: string) => new Set((s.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []).filter((w) => !FILLER.has(w) && !SMALL.has(w)).map((w) => w.replace(/ies$/, 'y').replace(/(?<!s)s$/, '')))
+const CARRY_ON = /^(?:please |ok |now |and )*(?:continue|resume)\b|\b(?:(?:continue|resume) (?:it|that|this|with|where|from)|carry on|keep going|once more|finish (?:it|that|this)|undo (?:it|that|this|the|my)|change it back|try again|same problem|still|(?:did|does|is)n['’]?t (?:work|fix)|not work(?:ing)?|pick (?:(?:it|that|this) (?:back )?up|up where)|(?:where|what) (?:we|you|i) (?:left|were))\b/i
 const shares = (a: Set<string>, b: Set<string>) => [...a].some((w) => b.has(w))
 
 // Sessions that already exist for what he asked: running ones first, then closed ones he could reopen. A started/stopped/failed row never counts.
+// A closed one must be about the same thing: the folder alone offered two book researches for an unrelated ask (17 Dec 2026).
 export function sessionCandidates(agents: SessionAgent[], rows: LilyRow[], a: { project: string | null; text: string }, cwd: string | null, now = new Date().toISOString()): Candidate[] {
   const words = bigWords(a.text)
+  const about = topic(a.text)
+  const sameJob = CARRY_ON.test(a.text) || !about.size // no subject of its own: any earlier job in that folder may be the one
   const running: SessionAgent[] = []
   const add = (x: SessionAgent) => { if (!running.includes(x)) running.push(x) }
   if (a.project) {
@@ -456,7 +463,7 @@ export function sessionCandidates(agents: SessionAgent[], rows: LilyRow[], a: { 
   }
   const since = Date.parse(now) - CLOSED_DAYS * 86_400_000
   const closed = rows
-    .filter((r) => r.status === 'closed' && r.agent_session && Date.parse(r.started_at) >= since && (a.project ? !!cwd && r.cwd === cwd : shares(bigWords(r.text ?? ''), words)))
+    .filter((r) => r.status === 'closed' && r.agent_session && Date.parse(r.started_at) >= since && (a.project ? !!cwd && r.cwd === cwd && (sameJob || shares(topic(r.text ?? ''), about)) : shares(bigWords(r.text ?? ''), words)))
     .sort((x, y) => Date.parse(y.started_at) - Date.parse(x.started_at) || y.id - x.id)
   return [
     // label: the name tellPane and the status list use

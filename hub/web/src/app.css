@@ -950,6 +950,19 @@ body:has(.scrim) .dock { visibility: hidden; }
 .art-row { width: 100%; box-sizing: border-box; min-height: 92px; align-items: center; gap: 12px; padding: 4px 0; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; }
 button.art-row { cursor: pointer; }
 .art-thumb { flex: none; width: 56px; height: 84px; border-radius: 6px; object-fit: cover; background: var(--face); }
+.people-draw { display: grid; gap: 4px; justify-items: start; }
+.people-draw .hint { margin: 0; }
+.book-notecard.person { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: start; }
+.person-pic, .person-text { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.person-thumb { position: relative; padding: 0; border: 0; background: none; cursor: pointer; }
+.art-thumb.person-img { display: block; width: 72px; height: 108px; }
+.person-blank { box-sizing: border-box; display: grid; place-items: center; width: 72px; height: 108px; border: 1px solid var(--track); border-radius: 6px; background: var(--face); color: var(--muted); font-size: 1.5rem; font-weight: 900; }
+.person-draw { min-height: 44px; padding: 0 8px; }
+.person-wait { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0; font-size: .75rem; color: var(--muted); }
+.people-wait { display: flex; align-items: center; gap: 10px; }
+.person-line { min-height: 1.5em; margin: 6px 0; } /* always there, so the sheet does not jump when a drawing starts or ends */
+.people-wait .making-dot, .person-wait .making-dot { width: 8px; height: 8px; }
+.person-big { display: block; width: 100%; border-radius: 6px; }
 .art-status { flex: none; font-size: .8125rem; font-weight: 700; color: var(--muted); }
 .art-status.ready { color: var(--good); }
 .art-status.making { color: var(--accent); }

@@ -362,7 +362,9 @@ export function openDb(path: string): DatabaseSync {
   addColumn('book_art', 'meanwhile', 'TEXT') // JSON [{ids, text, reason}]: notes the comic could not draw, shown as a text strip; NULL on older comics
   addColumn('book_panels', 'loc', 'TEXT') // where in the book a panel happens ("Loc 850-863 · 20-21%"), from the note's label; NULL when unknown
   addColumn('book_panels', 'place', 'TEXT') // where the panel is set (same string for beats in one place); NULL on older panels
-  addColumn('book_character_refs', 'v', 'INTEGER NOT NULL DEFAULT 1') // 2 = neutral-expression portrait; older ones are redrawn once
+  addColumn('book_character_refs', 'v', 'INTEGER NOT NULL DEFAULT 1') // 2 = neutral-expression portrait; older ones are redrawn once; 3 = still shown on the People tab, but a comic draws a new one first
+  addColumn('book_characters', 'look_chapter', 'INTEGER') // how far he had read when the stored look was found: it is not used, and a portrait of it not shown, before that
+  addColumn('book_character_refs', 'chapter', 'INTEGER') // his place when it was drawn (0 = his own look, 1e9 = book finished): hidden again if his place moves back; NULL = not known
   // Every page he states for a paper book, credited to the London day the reading belongs to (see setPlace). Pages per day come from these.
   const freshMarks = !db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'page_marks'").get()
   db.exec(`CREATE TABLE IF NOT EXISTS page_marks (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, page INTEGER NOT NULL, at TEXT NOT NULL, day TEXT NOT NULL);

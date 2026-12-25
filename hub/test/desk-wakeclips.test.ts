@@ -31,9 +31,9 @@ const bodyFor = (name: string) => name === 'talk.wav' ? TALK : name.startsWith('
 const CMDS = ["what's the weather like", 'how many people are in the spa', 'add milk to the shopping list', 'how many calories do I have left', 'start a ten minute timer', 'play noughts and crosses', 'play rock paper scissors', 'start the hoover', 'hoover the kitchen', 'turn on all the lights', 'lights out', 'what tasks do I have left today', 'quiet mode', 'talk mode', 'how did I sleep', 'tell me about my day', 'will it rain tomorrow', 'no, cancel that', 'done stretching', "what's on my calendar tomorrow"]
 const textFor = (name: string) => name.startsWith('cmd-') ? { text: CMDS[Number(name.slice(4, 6)) - 1] } : {}
 
-function mk(o: { allowed?: boolean; dir?: string; audioCap?: number } = {}) {
+function mk(o: { allowed?: boolean; dir?: string; audioCap?: number; onWake?: (wav: Buffer, score: number) => void } = {}) {
   const dir = o.dir ?? mkdtempSync(join(tmpdir(), 'wakeclips-')); if (!o.dir) dirs.push(dir)
-  const app = createDeskApi(createStore(openDb(':memory:')), { allowed: () => o.allowed ?? true, now: () => NOW, wakeClips: { dir, audioDir: join(dir, 'audio'), audioCapBytes: o.audioCap } })
+  const app = createDeskApi(createStore(openDb(':memory:')), { allowed: () => o.allowed ?? true, now: () => NOW, wakeClips: { dir, audioDir: join(dir, 'audio'), audioCapBytes: o.audioCap, onWake: o.onWake } })
   const post = async (path: string, body: unknown) => { const r = await app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }
   const start = (speaker: unknown = 'me') => post('/api/desk/wakeclips/start', { build: 'abc1234 14:10', speaker })
   const clip = (run: string, name: unknown, extra: object = {}) => post(`/api/desk/wakeclips/${run}/clip`, { name, wavBase64: bodyFor(String(name)), level: 'ok', retakes: 0, routed: 15, ...textFor(String(name)), ...extra })
@@ -267,6 +267,13 @@ describe('desk wakeaudio (audio around every wake)', () => {
     const files = readdirSync(join(t.audio, '20261206'))
     expect(files).toHaveLength(1)
     expect(files[0]).toMatch(/^101112-[0-9a-f]{4}-brixo_v2-0\.97\.wav$/)
+  })
+  it('hands a good clip to the name check, never a refused one', async () => {
+    const got: [number, number][] = []
+    const t = mk({ onWake: (w, s) => got.push([w.length, s]) })
+    await t.post('/api/desk/wakeaudio', good({ model: 'nope' }))
+    await t.post('/api/desk/wakeaudio', good())
+    expect(got).toEqual([[44 + 96000, 0.9712]])
   })
   it('403 when not allowed, nothing written', async () => {
     const t = mk({ allowed: false })

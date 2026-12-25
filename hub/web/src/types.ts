@@ -177,6 +177,9 @@ export interface Art { id: number; kind: 'scene' | 'comic'; chapter: number; upt
 
 export interface ArtNote { id: number; note: string; at: string }
 
+// GET /api/books/:id/portraits: the People tab's pictures, only for people he has met.
+export interface Portraits { left: number; failed: boolean; canDraw: boolean; people: { name: string; status: 'ready' | 'making' | 'none'; url?: string }[] }
+
 // GET /api/books/:id/memory. storySoFar is null when there are no notes or no AI.
 export interface BookPlace { chapter: number | null; page: number | null; pct: number | null; at: string | null; source: 'photo' | 'chat' | 'audible' | 'kindle' | null }
 export interface BookMemory {

@@ -8,7 +8,7 @@ import { readWav } from './micGrade.js'
 // "Teach Jarvis" on the desk phone (docs/superpowers/plans/2026-11-17-desk-teach-plan.md): Robin's own wake-word clips, one WAV per upload,
 // to retrain jarvis_v1 on the owner's voice and others' (each run names its speaker). Hub only stores them; another session trains. <dir>/<run>/ holds the WAVs and manifest.json, nothing else.
 // No run is kept in memory: a Hub restart in the middle of a run loses nothing. A run counts only when manifest.finishedAt is set.
-export type WakeClipsDeps = { dir: string; audioDir?: string; audioCapBytes?: number }
+export type WakeClipsDeps = { dir: string; audioDir?: string; audioCapBytes?: number; onWake?: (wav: Buffer, score: number) => void } // onWake: the sound around a wake, for the name check (wakeCheck.ts)
 const SPEAKERS = ['me', 'other'] // who recorded the run: picked on the phone, kept in the run id and the manifest
 const RUN_RE = /^\d{8}-\d{6}-[0-9a-f]{4}-(me|other)$/
 const NAME_RE = /^((jarvis|brixo)-(0[1-9]|[1-3]\d|40)|hey-(0[1-9]|10)|run-on-(0[1-9]|10)|cmd-(0[1-9]|1\d|20)|talk)\.wav$/
@@ -60,6 +60,7 @@ export function addWakeClips(app: Hono, deps: WakeClipsDeps, now: () => string):
     const audioDir = deps.audioDir ?? join(deps.dir, '..', 'wakeaudio')
     const d = new Date(Date.parse(b.at))
     if (d.getUTCFullYear() < 2000 || d.getUTCFullYear() > 9999) return bad() // the day folder must be 8 digits, or the cap never sees it (review r1 P3)
+    deps.onWake?.(buf, b.score) // before the disk write: a full disk must not stop the check
     const day = `${d.getUTCFullYear()}${two(d.getUTCMonth() + 1)}${two(d.getUTCDate())}`
     const time = `${two(d.getUTCHours())}${two(d.getUTCMinutes())}${two(d.getUTCSeconds())}`
     const dayDir = join(audioDir, day)

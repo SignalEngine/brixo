@@ -4,7 +4,7 @@ import { chapterRows, kindLabel, placeLine, sheetRows, STYLE_MAX, STYLE_PRESETS 
 import { FORMAT_LABEL, FORMAT_ORDER } from '../booksView'
 import { READ_KEYS, readingDur } from '../lifeView'
 import { isoDay } from '../time'
-import type { Art, ArtNote, BookFormat, BookMemory } from '../types'
+import type { Art, ArtNote, BookFormat, BookMemory, Portraits } from '../types'
 import { Sheet } from '../ui/Sheet'
 import { BookIcon, CameraIcon, ImageIcon, ListIcon, PeopleIcon } from '../ui/bookIcons'
 import { shrink } from '../photo'
@@ -256,9 +256,7 @@ export function BookBody(p: { mem: BookMemory; reload: () => Promise<unknown>; o
       ) : tab === 'characters' ? (
         <div class="book-notes">
           {mem.characters.length === 0 && <p class="hint">No characters yet.</p>}
-          {mem.characters.map((c) => (
-            <section class="card book-notecard" key={c.name} data-person={c.name.toLowerCase()}><b>{c.name}</b>{c.yours && <span class="your-fix">your fix</span>}{c.aliases && c.aliases.length > 0 && <span class="muted">Also: {c.aliases.join(', ')}</span>}{c.description && <span class="book-note">{c.description}</span>}{c.personalityYours && c.personality && <span class="book-note"><span class="your-fix">your fix</span> {c.personality}</span>}{c.look && <span class="muted">{c.look}</span>}{c.facts.map((f) => <span class="book-note" key={f}>{f}</span>)}</section>
-          ))}
+          <PeopleTab mem={mem} />
           {mem.places && mem.places.length > 0 && <h2 class="book-h">Places</h2>}
           {mem.places?.map((pl) => <section class="card book-notecard" key={pl.name}><b>{pl.name}</b>{pl.description && <span class="book-note">{pl.description}</span>}</section>)}
           {sheet.length > 0 && (
@@ -402,6 +400,75 @@ export function StylePicker(p: { bookId: number; style?: string | null; onStyle?
 }
 
 const POLL_MS = 5000
+
+// The character cards, each with its picture once the pictures have loaded. If that request fails the cards stay text only.
+export function PeopleTab({ mem }: { mem: BookMemory }) {
+  const [data, setData] = useState<Portraits | null>(null)
+  const [posting, setPosting] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [openName, setOpenName] = useState<string | null>(null)
+  const id = mem.book.id
+  const isMaking = (d: Portraits | null) => !!d?.people.some((x) => x.status === 'making')
+  const making = isMaking(data)
+  // when the drawing ends, "Drawing X" goes in the same paint as the new picture
+  const load = () => api.bookPortraits(id).then((d) => { if (making && !isMaking(d)) setMsg(null); setData(d) }).catch(() => {})
+  useEffect(() => { void load() }, [mem])
+  useEffect(() => {
+    if (!making) return
+    const t = setInterval(() => { void load() }, POLL_MS)
+    return () => clearInterval(t)
+  }, [making])
+  const draw = async (b: { name?: string; again?: boolean }) => {
+    setPosting(true); setMsg(null)
+    try { setMsg((await api.drawPortraits(id, b)).reply); await load() } catch (x) { setMsg(errText(x)) } finally { setPosting(false) }
+  }
+  const none = data?.people.filter((x) => x.status === 'none').length ?? 0
+  const open = data?.people.find((x) => x.name === openName && x.url)
+  return (
+    <>
+      {data?.canDraw && none > 0 && (
+        <div class="people-draw">
+          <button class="key-sm" type="button" disabled={posting || data.left === 0} onClick={() => draw({})}>Draw everyone ({none})</button>
+          <p class="hint">About 2 minutes each. You can leave this page.</p>
+          <p class="hint">Pictures left today: {data.left}</p>
+        </div>
+      )}
+      {making && <p class="hint people-wait" role="status"><span class="making-dot" aria-hidden="true" />Drawing. {data!.people.filter((x) => x.url && x.status !== 'making').length} of {data!.people.length} done.</p>}
+      {!open && msg && <p class="hint" role="status">{msg}</p>}
+      {data?.failed && <p class="hint" role="alert">I couldn't draw the characters now. Try again later.</p>}
+      {mem.characters.map((c) => {
+        const pic = data?.people.find((x) => x.name === c.name)
+        const body = <>
+          <b>{c.name}</b>{c.yours && <span class="your-fix">your fix</span>}{c.aliases && c.aliases.length > 0 && <span class="muted">Also: {c.aliases.join(', ')}</span>}{c.description && <span class="book-note">{c.description}</span>}{c.personalityYours && c.personality && <span class="book-note"><span class="your-fix">your fix</span> {c.personality}</span>}{c.look && <span class="muted">{c.look}</span>}{c.facts.map((f) => <span class="book-note" key={f}>{f}</span>)}
+        </>
+        return (
+          <section class={`card book-notecard${pic ? ' person' : ''}`} key={c.name} data-person={c.name.toLowerCase()}>
+            {pic ? (
+              <>
+                <div class="person-pic">
+                  {pic.url ? (
+                    <button class="person-thumb" type="button" aria-label={`Open the picture of ${c.name}`} onClick={() => { setMsg(null); setOpenName(c.name) }}><img class="art-thumb person-img" src={pic.url} alt="" width={72} height={108} loading="lazy" /></button>
+                  ) : <div class="person-blank" aria-hidden="true">{c.name.charAt(0)}</div>}
+                  {pic.status === 'making'
+                    ? <span class="person-wait"><span class="making-dot" aria-hidden="true" />Drawing…</span>
+                    : !pic.url && data!.canDraw && <button class="key-sm person-draw" type="button" aria-label={`Draw ${c.name}`} disabled={posting} onClick={() => draw({ name: c.name })}>Draw</button>}
+                </div>
+                <div class="person-text">{body}</div>
+              </>
+            ) : body}
+          </section>
+        )
+      })}
+      {open && (
+        <Sheet title={open.name} onClose={() => setOpenName(null)}>
+          <img class="person-big" src={`${open.url}&full=1`} alt={open.name} />
+          <p class="hint people-wait person-line" role="status">{open.status === 'making' ? <><span class="making-dot" aria-hidden="true" />Drawing. About 2 minutes.</> : msg}</p>
+          {data!.canDraw && <button class="key-sm" type="button" disabled={posting || open.status === 'making'} onClick={() => draw({ name: open.name, again: true })}>Draw again</button>}
+        </Sheet>
+      )}
+    </>
+  )
+}
 const STATUS_WORD = { ready: 'Ready', making: 'Making', failed: 'Failed', short: 'Too short' } as const
 const plural = (n: number) => `${n} panel${n === 1 ? '' : 's'}`
 const rowTitle = (a: Art) => (a.kind === 'comic' ? `Chapter ${a.chapter} comic` : 'This page')

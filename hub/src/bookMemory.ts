@@ -126,7 +126,7 @@ export function addNote(db: DatabaseSync, bookId: number, n: { chapter: number; 
 
 // Upserts the character; the look rides on the fact so it is hidden with it. Returns the fact id.
 export function addFact(db: DatabaseSync, bookId: number, f: { name: string; chapter: number; page: number | null; fact: string; look: string | null }, at: string): number {
-  db.prepare('INSERT INTO book_characters (book_id, name, look, at) VALUES (?, ?, ?, ?) ON CONFLICT (book_id, lower(name)) DO UPDATE SET look = CASE WHEN look_src = \'james\' THEN look ELSE coalesce(excluded.look, look) END').run(bookId, f.name, f.look, at)
+  db.prepare('INSERT INTO book_characters (book_id, name, look, at, look_chapter) VALUES (?, ?, ?, ?, ?) ON CONFLICT (book_id, lower(name)) DO UPDATE SET look = CASE WHEN look_src = \'james\' THEN look ELSE coalesce(excluded.look, look) END, look_chapter = CASE WHEN excluded.look IS NULL THEN look_chapter ELSE max(coalesce(look_chapter, 0), excluded.look_chapter) END').run(bookId, f.name, f.look, at, f.chapter)
   const c = db.prepare('SELECT id FROM book_characters WHERE book_id = ? AND lower(name) = lower(?)').get(bookId, f.name) as { id: number }
   return Number(db.prepare('INSERT INTO book_character_facts (character_id, chapter, page, fact, look, at) VALUES (?, ?, ?, ?, ?, ?)').run(c.id, f.chapter, f.page, f.fact, f.look, at).lastInsertRowid)
 }

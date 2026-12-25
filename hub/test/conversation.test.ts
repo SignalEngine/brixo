@@ -56,6 +56,81 @@ describe('bare wake names', () => {
   })
 })
 
+describe('name check after a wake', () => {
+  const wake = (named: boolean | null | 'never' | 'fails', score = 0.99) => {
+    const r = rig({ wakeNamed: () => named === 'never' ? new Promise(() => {}) : named === 'fails' ? Promise.reject(new Error('down')) : Promise.resolve(named) })
+    r.conv.onClient({ type: 'devices', wakeScore: score })
+    r.conv.onClient({ type: 'hold', auto: true })
+    return r
+  }
+  const say = (r: Rig, text: string) => { r.fxRaw('StartOfTurn'); r.fxRaw('Update', text); r.fxRaw('EndOfTurn', text) }
+  const shown = (r: Rig) => r.msgs.filter((m) => m.type === 'you' || m.type === 'say' || (m.type === 'state' && m.state !== 'listening'))
+
+  it.each(['before', 'after'])('no name in the sound or the words, verdict %s the words: ends with nothing shown, said or asked', async (when) => {
+    const r = wake(false)
+    if (when === 'before') await tick()
+    say(r, 'did you put the bins out'); await tick(); await tick()
+    expect(r.models).toHaveLength(0); expect(r.acts).toHaveLength(0); expect(r.requested).toEqual([]); expect(shown(r)).toEqual([])
+    expect(r.ofType('nothing')).toHaveLength(1)
+    expect(r.ofType('ended')).toEqual([{ type: 'ended', reason: 'no-name' }])
+    expect(r.state.fluxClosed).toBe(true)
+  })
+  it('the name in the sound: the words said while it was checked are answered, once', async () => {
+    const r = wake(true)
+    say(r, 'what time is it'); expect(shown(r)).toEqual([])
+    await tick(); await tick()
+    expect(r.models).toHaveLength(1)
+    expect(r.ofType('you').filter((m) => m.final)).toHaveLength(1)
+  })
+  it('missed in the sound, heard in the words: answered', async () => {
+    const r = wake(false); await tick()
+    say(r, 'Brixo, what time is it'); await tick(); await tick()
+    expect(r.models).toHaveLength(1)
+  })
+  it.each([null, 'fails'] as const)('check gives %s: answered as before', async (v) => {
+    const r = wake(v); await tick(); await tick()
+    say(r, 'what time is it'); await tick(); await tick()
+    expect(r.models).toHaveLength(1)
+  })
+  it('no verdict in time: the held words are answered', async () => {
+    const r = wake('never')
+    say(r, 'what time is it'); r.advance(2400); expect(r.models).toHaveLength(0)
+    r.advance(200); await tick(); await tick()
+    expect(r.models).toHaveLength(1)
+  })
+  it('a session no wake opened (a tap, a ring) is never checked', async () => {
+    const r = wake(false, -1)
+    say(r, 'what time is it'); await tick(); await tick()
+    expect(r.models).toHaveLength(1)
+  })
+  it('a second report from the phone in the same call is not a new wake', async () => {
+    const r = wake(true); await tick(); await tick()
+    say(r, 'what time is it'); await tick(); await tick()
+    r.conv.onClient({ type: 'devices', wakeScore: 0.99 }); await tick()
+    expect(r.log.filter((l) => 'wakeName' in l)).toHaveLength(1)
+  })
+  it('no name and room talk that never pauses: closes after 6 s and is logged as not for him', async () => {
+    const r = wake(false); await tick(); r.fxRaw('StartOfTurn'); r.fxRaw('Update', 'and then she said'); r.advance(6100)
+    expect(r.ofType('ended')).toEqual([{ type: 'ended', reason: 'no-name' }]); expect(shown(r)).toEqual([])
+    expect(r.log).toContainEqual({ notForHim: 'and then she said' })
+  })
+  it('a tile tapped while the sound is checked is not cut off, and the room talk before it is dropped', async () => {
+    const r = wake(false)
+    say(r, 'did you put the bins out')
+    r.conv.onClient({ type: 'mood', mood: 'normal' }); await tick(); await tick()
+    expect(r.ofType('ended')).toEqual([]); expect(r.models).toHaveLength(0)
+  })
+  it('mic level collected while the sound is checked is kept', async () => {
+    const r = wake(true); const tone = Buffer.alloc(2560); for (let i = 0; i < 1280; i++) tone.writeInt16LE(i % 2 ? -900 : 900, i * 2)
+    r.fxRaw('StartOfTurn'); r.conv.onMic(tone); r.fxRaw('EndOfTurn', 'what time is it'); await tick(); await tick()
+    expect(r.log.find((l) => 'micLevel' in l)).toMatchObject({ micLevel: { peak: 900 } })
+  })
+  it('no name and nobody speaks: closes as nothing after 6 s, as before', async () => {
+    const r = wake(false); await tick(); r.advance(6100)
+    expect(r.ofType('ended')).toEqual([{ type: 'ended', reason: 'nothing' }])
+  })
+})
+
 describe('splitClauses', () => {
   it('splits at . ! ? followed by space or the end, never inside 5.3', () => {
     expect(texts('It is 5.3 degrees. Warm! Really? Yes')).toEqual(['It is 5.3 degrees.', 'Warm!', 'Really?', 'Yes'])
@@ -188,7 +263,7 @@ function channel() {
   }
 }
 
-function rig(o: { timedProgress?: boolean; budget?: number; ignoreAbort?: boolean; name?: string; card?: TalkDeps['card']; record?: TalkDeps['record']; look?: TalkDeps['look']; prepare?: TalkDeps['prepare']; quiet?: boolean; hooverCard?: TalkDeps['hooverCard']; cook?: TalkDeps['cook']; russian?: TalkDeps['russian']; menuCard?: TalkDeps['menuCard']; screen?: TalkDeps['screen']; lastSaid?: TalkDeps['lastSaid']; laptopRecent?: TalkDeps['laptopRecent']; laptopHalt?: TalkDeps['laptopHalt']; bubble?: TalkDeps['bubble']; voiceMood?: TalkDeps['voiceMood']; moodText?: TalkDeps['moodText']; moodSaid?: TalkDeps['moodSaid'] } = {}) {
+function rig(o: { timedProgress?: boolean; budget?: number; ignoreAbort?: boolean; name?: string; card?: TalkDeps['card']; record?: TalkDeps['record']; look?: TalkDeps['look']; prepare?: TalkDeps['prepare']; quiet?: boolean; hooverCard?: TalkDeps['hooverCard']; cook?: TalkDeps['cook']; russian?: TalkDeps['russian']; menuCard?: TalkDeps['menuCard']; screen?: TalkDeps['screen']; lastSaid?: TalkDeps['lastSaid']; laptopRecent?: TalkDeps['laptopRecent']; laptopHalt?: TalkDeps['laptopHalt']; bubble?: TalkDeps['bubble']; voiceMood?: TalkDeps['voiceMood']; moodText?: TalkDeps['moodText']; moodSaid?: TalkDeps['moodSaid']; wakeNamed?: TalkDeps['wakeNamed'] } = {}) {
   let now = 0
   const timers: { at: number; fn: () => void; live: boolean }[] = []
   const clock = {
@@ -227,7 +302,7 @@ function rig(o: { timedProgress?: boolean; budget?: number; ignoreAbort?: boolea
   const deps: TalkDeps = {
     timedProgress: o.timedProgress ?? true,
     name: o.name ? () => o.name! : undefined,
-    card: o.card, record: o.record, look: o.look, prepare: o.prepare, hooverCard: o.hooverCard, cook: o.cook, russian: o.russian, menuCard: o.menuCard, screen: o.screen, laptopRecent: o.laptopRecent, laptopHalt: o.laptopHalt, lastSaid: o.lastSaid, bubble: o.bubble, voiceMood: o.voiceMood, moodText: o.moodText, moodSaid: o.moodSaid, wake: () => { wakes++ },
+    card: o.card, record: o.record, look: o.look, prepare: o.prepare, hooverCard: o.hooverCard, cook: o.cook, russian: o.russian, menuCard: o.menuCard, screen: o.screen, laptopRecent: o.laptopRecent, laptopHalt: o.laptopHalt, lastSaid: o.lastSaid, wakeNamed: o.wakeNamed, bubble: o.bubble, voiceMood: o.voiceMood, moodText: o.moodText, moodSaid: o.moodSaid, wake: () => { wakes++ },
     quiet: o.quiet === undefined ? undefined : { get: () => quiet.on, set: (v) => { quiet.on = v; quiet.sets.push(v) } },
     act: (words, confirm, _prev, _lilyLast, timer, afterActionsOff, askName) => new Promise<string | { line: string; keys: string[]; failed?: true; answered?: true; plain?: true }>((res, rej) => acts.push({ words, confirm, askName: askName!, timer, afterActionsOff, done: (line, keys, failed, answered, plain = true) => res(keys ? { line, keys, ...(failed ? { failed } : {}), ...(answered ? { answered } : {}), ...(plain ? { plain: true as const } : {}) } : line), fail: () => rej(new Error('act failed')) })),
     timer: () => startTimer(tdb, `t${++timerN}`, 'talk', clock.now),

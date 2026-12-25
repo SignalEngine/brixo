@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { spawn, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, renameSync, copyFileSync, rmSync, openSync, readSync, closeSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, renameSync, copyFileSync, rmSync, openSync, readSync, closeSync, statSync, existsSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { localDay } from './day.js'
@@ -113,4 +113,17 @@ async function toJpeg(out: string): Promise<void> {
     await run('ffmpeg', ['-y', '-i', out, '-vf', "scale='min(1024,iw)':-2", '-q:v', '3', tmp])
     renameSync(tmp, out)
   } catch { rmSync(tmp, { force: true }) }
+}
+
+// A 320px JPEG beside the picture, for lists; made for exactly one picture: it carries that picture's file time. A failed resize gives the picture itself.
+export async function smallCopy(src: string): Promise<string> {
+  const out = `${src}.thumb.jpg`, tmp = `${out}.${Date.now()}.tmp.jpg`
+  try {
+    const at = statSync(src).mtime // read first, so a picture replaced meanwhile gets a new small copy next time
+    if (existsSync(out) && Math.abs(statSync(out).mtimeMs - at.getTime()) < 2) return out
+    await run('ffmpeg', ['-y', '-i', src, '-vf', "scale='min(320,iw)':-2", '-q:v', '3', tmp])
+    utimesSync(tmp, at, at)
+    renameSync(tmp, out)
+    return out
+  } catch { rmSync(tmp, { force: true }); return src }
 }

@@ -1,6 +1,6 @@
 import { laptopSetupScript } from './laptop.js'
 import { FEATURE_NAME, featureOn, featuresOn, offReply, routeFeature, shippedFeatures } from './features.js'
-import { sniffImage } from './artDraw.js'
+import { picturesLeft, smallCopy, sniffImage } from './artDraw.js'
 import { foodLine } from './foodLine.js'
 import { kitchenAdd, kitchenList, shoppingAdd, shoppingBought, shoppingList } from './foods.js'
 import { WEEKLY_UNITS, drinkDaysThisWeek, unitsThisWeek } from './alcohol.js'
@@ -56,6 +56,7 @@ import type { MailAction } from './mail/triage.js'
 import { importRecaps, researchTask, scrapePages } from './bookFill.js'
 import { importResearch, wholeBookTask, researchFilePath, markStarted } from './bookResearch.js'
 import { catchUpFor } from './briefs.js'
+import { characterId, portraitOf, portraitsOutdated } from './bookArt.js'
 import { bookMemory, addNote, setPlace, chapterNum, pageNum, undoOrder } from './bookMemory.js'
 import { historyOn } from './history.js'
 import { bookRow, pagesPerHour, readingOn, sessionOf, startRead, stopRead } from './readingDays.js'
@@ -1893,7 +1894,7 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
     if (!stackAllowed(c)) return c.json({ error: ART_OWNER_ONLY }, 403)
     const id = bookId(c), noteId = digits(c.req.param('noteId'))
     if (id === null || noteId === null || !db.prepare('DELETE FROM book_art_notes WHERE id = ? AND book_id = ?').run(noteId, id).changes) return c.json({ error: 'not found' }, 404)
-    db.prepare('DELETE FROM book_character_refs WHERE character_id IN (SELECT id FROM book_characters WHERE book_id = ?)').run(id) // portraits drawn with the note are redrawn without it
+    portraitsOutdated(db, id)
     return c.json({ ok: true })
   })
   app.post('/api/books/:id/style', async (c) => {
@@ -1913,6 +1914,42 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
     const name = (await body(c)).name
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 60) return bad(c, 'Name required')
     return c.json({ reply: deps.art.redraw(id, name.trim()) }, 202)
+  })
+
+  // People tab pictures. Only people bookMemory shows (never past his place); the client names a character id, never a path.
+  app.get('/api/books/:id/portraits', (c) => {
+    const id = bookId(c)
+    const m = id === null ? null : bookMemory(db, id)
+    if (id === null || !m) return c.json({ error: 'not found' }, 404)
+    const state = deps.art?.portraitState(id) ?? { making: [], failed: false, canDraw: false }
+    const people = m.characters.map((p) => {
+      const cid = characterId(db, id, p.name)
+      const pic = cid === null ? null : portraitOf(db, cid, m)
+      const status = cid !== null && state.making.includes(cid) ? 'making' : pic ? 'ready' : 'none'
+      return { name: p.name, status, ...(pic ? { url: `/api/books/${id}/portraits/${cid}?v=${Date.parse(pic.made_at)}` } : {}) }
+    })
+    return c.json({ left: Math.max(0, picturesLeft(db, new Date().toISOString())), failed: state.failed, canDraw: stackAllowed(c) && state.canDraw, people })
+  })
+  app.get('/api/books/:id/portraits/:characterId', async (c) => {
+    const id = bookId(c), cid = digits(c.req.param('characterId'))
+    const m = id === null ? null : bookMemory(db, id)
+    const row = !m || cid === null ? undefined : db.prepare('SELECT name FROM book_characters WHERE id = ? AND book_id = ?').get(cid, id) as { name: string } | undefined
+    const pic = row && m!.characters.some((p) => p.name.toLowerCase() === row.name.toLowerCase()) ? portraitOf(db, cid!, m!) : null
+    if (!pic) return c.json({ error: 'not found' }, 404)
+    const png = resolve(dataRoot, pic.path)
+    const file = c.req.query('full') === '1' ? png : await smallCopy(png)
+    return new Response(readFileSync(file), { headers: { 'Content-Type': sniffImage(file) ?? 'image/png', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=3600' } })
+  })
+  app.post('/api/books/:id/portraits', async (c) => {
+    if (!stackAllowed(c)) return c.json({ error: ART_OWNER_ONLY }, 403)
+    const id = bookId(c)
+    if (id === null || !bookMemory(db, id)) return c.json({ error: 'not found' }, 404)
+    if (!deps.art) return c.json({ error: 'pictures are not set up' }, 503)
+    const { name, again } = await body(c)
+    if (name !== undefined && (typeof name !== 'string' || !name.trim() || name.trim().length > 120)) return bad(c, 'Name must be 1-120 characters')
+    if (again !== undefined && typeof again !== 'boolean') return bad(c, 'again must be true or false')
+    if (again && name === undefined) return bad(c, 'Name required')
+    return c.json({ reply: deps.art.portraits(id, name?.trim(), again === true) }, 202)
   })
 
   // ---- Kitchen list ----

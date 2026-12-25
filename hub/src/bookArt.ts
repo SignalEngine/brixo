@@ -12,6 +12,7 @@ import { recordEvent } from './events.js'
 export type ArtDeps = {
   db: DatabaseSync; ai: Ai; engines: { codex: Engine; api: Engine }; artDir: string
   notify: (text: string, file?: string) => Promise<void>; now?: () => string
+  canDraw?: () => boolean // is codex on this computer; People tab pictures need it
 }
 
 const NO_TEXT = 'no text, no speech bubbles, no letters'
@@ -32,6 +33,21 @@ const MIN_PANELS = 4, MAX_PANELS = 12, POOL = 2
 type Char = { id: number; name: string; look: string; facts: string[] }
 type Checked = { name: string; look: string }
 type Art = { id: number; bookId: number; style: string }
+
+// How far he has read, for pictures: a finished book shows everything.
+const readTo = (m: BookMemory): number => m.book.status === 'read' ? 1e9 : m.place.chapter ?? 0
+// The portrait to show for a character: the one in this style, else the newest of any style. Rows whose file is gone, or drawn when he was further on, don't count.
+export function portraitOf(db: DatabaseSync, characterId: number, m: BookMemory): { path: string; made_at: string } | null {
+  const style = m.artStyle ?? null
+  const rows = (db.prepare('SELECT style, path, made_at FROM book_character_refs WHERE character_id = ? AND v >= 2 AND coalesce(chapter, 1e9) <= ? ORDER BY made_at DESC').all(characterId, readTo(m)) as { style: string; path: string; made_at: string }[]).filter((r) => existsSync(r.path))
+  return rows.find((r) => r.style === style) ?? rows[0] ?? null
+}
+export const characterId = (db: DatabaseSync, bookId: number, name: string): number | null =>
+  (db.prepare('SELECT id FROM book_characters WHERE book_id = ? AND lower(name) = lower(?)').get(bookId, name) as { id: number } | undefined)?.id ?? null
+// A picture note came or went: every portrait stays on the People tab, and a comic draws its own again.
+export const portraitsOutdated = (db: DatabaseSync, bookId: number): void => { db.prepare('UPDATE book_character_refs SET v = 3 WHERE v = 2 AND character_id IN (SELECT id FROM book_characters WHERE book_id = ?)').run(bookId) }
+const NO_CODEX = 'Drawing needs Codex on this computer. Install it, then try again.'
+const PORTRAIT_FAIL = "I couldn't draw the characters now. Try again later."
 
 export function createArt(deps: ArtDeps) {
   const { db, ai, engines, artDir } = deps
@@ -62,18 +78,18 @@ export function createArt(deps: ArtDeps) {
   async function charFor(m: BookMemory, name: string, chapter: number): Promise<Char> {
     const seen = m.characters.find((c) => c.name.toLowerCase() === name.toLowerCase())
     db.prepare('INSERT OR IGNORE INTO book_characters (book_id, name, look, at) VALUES (?, ?, NULL, ?)').run(m.book.id, name, now())
-    const row = db.prepare('SELECT id, name, look, look_src FROM book_characters WHERE book_id = ? AND lower(name) = lower(?)').get(m.book.id, name) as { id: number; name: string; look: string | null; look_src: string | null }
+    const row = db.prepare('SELECT id, name, look, look_src, look_chapter FROM book_characters WHERE book_id = ? AND lower(name) = lower(?)').get(m.book.id, name) as { id: number; name: string; look: string | null; look_src: string | null; look_chapter: number | null }
     if (row.look_src === 'james' && row.look) return { id: row.id, name: row.name, look: row.look, facts: seen?.facts ?? [] } // his correction beats every other source
     // His own page look wins; then a researched look; a cached guess (look_src NULL) is researched once and its portraits are dropped so they are redrawn.
-    let look = seen?.look ?? (row.look_src === 'research' ? row.look : null)
+    let look = seen?.look ?? (row.look_src === 'research' && (row.look_chapter ?? 0) <= readTo(m) ? row.look : null) // found further on than he is now: looked up again
     if (!look) {
       try {
         look = (await ai.characterLook({ title: m.book.title, author: m.book.author, name: row.name, facts: seen?.facts ?? [], chapter })).trim()
       } catch (e) {
-        if (!row.look) throw e
+        if (!row.look || (row.look_chapter ?? 0) > readTo(m)) throw e
         return { id: row.id, name: row.name, look: row.look, facts: seen?.facts ?? [] } // web lookup failed: the old look still draws; researched next time
       }
-      db.prepare("UPDATE book_characters SET look = ?, look_src = 'research' WHERE id = ?").run(look, row.id) // cached so later pictures of them match
+      db.prepare("UPDATE book_characters SET look = ?, look_src = 'research', look_chapter = ? WHERE id = ?").run(look, readTo(m), row.id) // cached so later pictures of them match
       db.prepare('DELETE FROM book_character_refs WHERE character_id = ?').run(row.id)
     }
     return { id: row.id, name: row.name, look, facts: seen?.facts ?? [] }
@@ -99,14 +115,80 @@ export function createArt(deps: ArtDeps) {
   }
 
   const refPath = (art: Art, c: Char) => join(artDir, String(art.bookId), `ref-${c.id}-${slug(art.style)}.png`)
-  const refOf = (c: Char, style: string) => (db.prepare('SELECT path FROM book_character_refs WHERE character_id = ? AND style = ? AND v = 2').get(c.id, style) as { path: string } | undefined)?.path ?? null
+  // at: how far he has read; a portrait drawn further on is no reference for a new picture. Unknown (NULL) counts as fine here.
+  const refOf = (c: Char, style: string, at = 1e9) => (db.prepare('SELECT path FROM book_character_refs WHERE character_id = ? AND style = ? AND v = 2 AND coalesce(chapter, 0) <= ?').get(c.id, style, at) as { path: string } | undefined)?.path ?? null
 
-  async function drawRef(art: Art, c: Char): Promise<boolean> {
-    const path = refPath(art, c)
-    const r = await draw(db, engines, `Character reference portrait of ONE figure, full body, standing relaxed, neutral expression, even lighting, plain background: ${c.look}.${notesLine(art.bookId)} ${art.style}. ${NO_TEXT}`, [], path, now())
+  // The place this look belongs to: 0 = his own words, NULL = not known (say, from an old panel's prompt), so shown only when the book is finished.
+  // shortcut: chapters only, so moving back inside a chapter keeps the picture; use pages when that matters.
+  const lookFrom = (bookId: number, c: Char): number | null => {
+    const m = bookMemory(db, bookId), seen = m?.characters.find((x) => x.name.toLowerCase() === c.name.toLowerCase())
+    if (!m || seen?.yours) return m ? 0 : null
+    if (seen?.look === c.look) return readTo(m)
+    const row = db.prepare('SELECT look, look_src, look_chapter FROM book_characters WHERE id = ?').get(c.id) as { look: string | null; look_src: string | null; look_chapter: number | null } | undefined
+    return row?.look_src === 'research' && row.look === c.look ? Math.max(readTo(m), row.look_chapter ?? 0) : null
+  }
+
+  async function drawRef(art: Art, c: Char, eng = engines): Promise<boolean> {
+    const path = refPath(art, c), chapter = lookFrom(art.bookId, c)
+    const r = await draw(db, eng, `Character reference portrait of ONE figure, full body, standing relaxed, neutral expression, even lighting, plain background: ${c.look}.${notesLine(art.bookId)} ${art.style}. ${NO_TEXT}`, [], path, now())
     if (r !== 'ok') return false
-    db.prepare('INSERT OR REPLACE INTO book_character_refs (character_id, style, path, made_at, v) VALUES (?, ?, ?, ?, 2)').run(c.id, art.style, path, now())
+    db.prepare('INSERT OR REPLACE INTO book_character_refs (character_id, style, path, made_at, v, chapter) VALUES (?, ?, ?, ?, 2, ?)').run(c.id, art.style, path, now(), chapter)
     return true
+  }
+
+  // ---- People tab portraits ----
+  const making = new Map<number, number>() // character id -> book id
+  const portraitFailed = new Set<number>() // book ids whose last ask had a failure
+  const freeOnly = { codex: engines.codex, api: async () => 'failed' as const } // the paid engine never draws these
+
+  // charFor drops the rows when it researches a look, so a draw that then fails puts them back.
+  const keepRefs = (id: number): (() => void) => {
+    const old = db.prepare('SELECT style, path, made_at, chapter FROM book_character_refs WHERE character_id = ? AND v >= 2').all(id) as { style: string; path: string; made_at: string; chapter: number | null }[]
+    return () => { for (const r of old) db.prepare('INSERT OR IGNORE INTO book_character_refs (character_id, style, path, made_at, v, chapter) VALUES (?, ?, ?, ?, 3, ?)').run(id, r.style, r.path, r.made_at, r.chapter) }
+  }
+
+  async function drawPortrait(bookId: number, c: { id: number; name: string }, style: string, again: boolean): Promise<boolean> {
+    const m = bookMemory(db, bookId)
+    if (!m || !m.characters.some((x) => x.name.toLowerCase() === c.name.toLowerCase())) return true // his place moved back: not drawn, not a failure
+    if (!again && portraitOf(db, c.id, m)) return true // a comic drew them while they waited
+    const putBack = keepRefs(c.id)
+    let ok = false
+    try {
+      const chapter = m.place.chapter ?? Math.max(1, ...m.characters.map((x) => x.firstChapter).filter((n) => n < 1e9))
+      ok = await drawRef({ id: 0, bookId, style }, await charFor(m, c.name, chapter), freeOnly)
+    } finally {
+      if (!ok) putBack()
+    }
+    return ok
+  }
+
+  // One job per portrait, each queuing the next, so a comic asked for meanwhile is not stuck behind the whole cast.
+  function portraitBatch(bookId: number, list: { id: number; name: string }[], again: boolean): void {
+    let style = '', fails = 0, failures = 0
+    const end = async (from: number) => {
+      for (const c of list.slice(from)) making.delete(c.id) // only the undrawn: a finished one may be queued again by "Draw again"
+      if (failures) await deps.notify(PORTRAIT_FAIL)
+    }
+    const step = (i: number) => enqueue(async () => {
+      let ok = false
+      try {
+        if (picturesLeft(db, now()) <= 0) return end(i) // the limit ran out: the rest wait, that is no failure
+        ok = await drawPortrait(bookId, list[i], style, again)
+      } catch { /* counted below */ }
+      making.delete(list[i].id)
+      if (ok) fails = 0
+      else { fails++; failures++; portraitFailed.add(bookId) }
+      if (fails >= 2 || i + 1 >= list.length) return end(i + 1)
+      step(i + 1)
+    })
+    enqueue(async () => {
+      try {
+        const m = bookMemory(db, bookId)
+        if (!m) return end(0)
+        style = await styleFor(bookId, m.book.title, m.book.author)
+      } catch { failures++; portraitFailed.add(bookId); return end(0) }
+      step(0)
+    })
   }
 
   async function pool<T>(items: T[], fn: (x: T) => Promise<void>) {
@@ -124,8 +206,8 @@ export function createArt(deps: ArtDeps) {
     place ? (db.prepare("SELECT path FROM book_panels WHERE art_id = ? AND n < ? AND place = ? AND status = 'ready' AND path IS NOT NULL ORDER BY n DESC LIMIT 1").get(artId, n, place) as { path: string } | undefined)?.path ?? null : null
 
   // The reference images of a panel in draw order (characters with a portrait, then the earlier same-place panel) and the line naming each one's role. Draw time only, never stored.
-  const refSet = (chars: { id: number; name: string; look: string }[], style: string, pr: string | null): { refs: string[]; tail: string } => {
-    const have = chars.flatMap((c) => { const p = refOf({ ...c, facts: [] }, style); return p ? [{ name: c.name, p }] : [] }) // a name the beats repeat in another case is one character
+  const refSet = (chars: { id: number; name: string; look: string }[], style: string, pr: string | null, at?: number): { refs: string[]; tail: string } => {
+    const have = chars.flatMap((c) => { const p = refOf({ ...c, facts: [] }, style, at); return p ? [{ name: c.name, p }] : [] }) // a name the beats repeat in another case is one character
     const items = [...have.map((x, i) => `${i + 1} = ${x.name}`), ...(pr ? [`${have.length + 1} = an earlier panel (setting and light only)`] : [])]
     return { refs: [...have.map((x) => x.p), ...(pr ? [pr] : [])], tail: `${items.length ? ` Reference images in order: ${items.join(', ')}.` : ''}${pr ? PLACE_REF : ''}` }
   }
@@ -152,7 +234,7 @@ export function createArt(deps: ArtDeps) {
     const names = [...new Set(beats.flatMap((b) => b.who))]
     const chars = new Map<string, Char>()
     await pool(names, async (n) => { chars.set(n, await charFor(m, n, chapter)) }) // web lookups, 2 at a time
-    const missing = [...new Map([...chars.values()].map((c) => [c.id, c])).values()].filter((c) => !refOf(c, art.style)) // one per character: names differ only in case
+    const missing = [...new Map([...chars.values()].map((c) => [c.id, c])).values()].filter((c) => !refOf(c, art.style, readTo(m))) // one per character: names differ only in case
     const need = beats.length + missing.length, left = picturesLeft(db, now())
     if (need > left) { await deps.notify(capMsg(left, need)); return 'cap' }
     const ins = db.prepare("INSERT INTO book_panels (art_id, n, prompt, caption, bubbles, loc, status) VALUES (?, ?, ?, ?, ?, ?, 'making')")
@@ -175,7 +257,7 @@ export function createArt(deps: ArtDeps) {
         const who = beats[i].who.map((n) => chars.get(n)!)
         const first = beats[i].place ? firstIn.get(beats[i].place) : undefined
         if (first && first !== done[i].p) await first
-        const set = refSet(who, art.style, placeRef(artId, i + 1, beats[i].place || null))
+        const set = refSet(who, art.style, placeRef(artId, i + 1, beats[i].place || null), readTo(m))
         const r = await drawChecked(`${artId}-${i + 1}`, art.style, withNotes(art.bookId, before(prompts[i], art.style, set.tail), art.style), set.refs, path, who.map((c) => ({ name: c.name, look: c.look })), beats[i].acting.map((a) => `${a.who} — ${a.how}`), () => undrawn, () => { undrawn-- })
         db.prepare('UPDATE book_panels SET status = ?, path = ? WHERE art_id = ? AND n = ?').run(r === 'ok' ? 'ready' : 'failed', r === 'ok' ? path : null, artId, i + 1)
       } finally { done[i].r() }
@@ -447,7 +529,7 @@ export function createArt(deps: ArtDeps) {
           }
           if (fb.bookNote) {
             db.prepare('INSERT INTO book_art_notes (book_id, at, note) VALUES (?, ?, ?)').run(cur.book_id, now(), fb.bookNote)
-            db.prepare('DELETE FROM book_character_refs WHERE character_id IN (SELECT id FROM book_characters WHERE book_id = ?)').run(cur.book_id) // portraits are redrawn with the new note
+            portraitsOutdated(db, cur.book_id)
           }
           if (!changed.length && !fb.recast.length && !fb.bookNote && !fb.panelFix && !fb.personalities.length) { settle(artId, n); await deps.notify(`I couldn't tell what to change in panel ${n}. Say who or what is wrong.`); return }
           let prompt = cur.prompt
@@ -502,6 +584,32 @@ export function createArt(deps: ArtDeps) {
       return this.panelFeedback(ask.artId, ask.n, `${ask.comment}. It should be ${hit[0].name}: ${text}`)
     },
 
+    portraits(bookId: number, name?: string, again = false): string {
+      const m = bookMemory(db, bookId)
+      if (!m) return "I can't find that book."
+      if (m.place.chapter === null && !m.characters.length) return NO_PLACE
+      let people = m.characters
+      if (name !== undefined) {
+        people = people.filter((c) => c.name.toLowerCase() === name.trim().toLowerCase())
+        if (!people.length) return `I don't know ${name.trim()} in this book yet.`
+      }
+      if (deps.canDraw && !deps.canDraw()) return NO_CODEX
+      portraitFailed.delete(bookId)
+      const open = people.flatMap((c) => { const id = characterId(db, bookId, c.name); return id !== null && (again || !portraitOf(db, id, m)) ? [{ id, name: c.name }] : [] })
+      const todo = open.filter((c) => !making.has(c.id))
+      if (!todo.length) return open.length ? 'Already drawing.' : 'Everyone here has a picture already.'
+      const left = Math.max(0, picturesLeft(db, now()) - making.size) // shortcut: the one being drawn now can count twice, so the offer may be one short, never one over
+      if (!left) return capMsg(left, todo.length)
+      const take = todo.slice(0, left), more = todo.length - take.length
+      for (const c of take) making.set(c.id, bookId)
+      portraitBatch(bookId, take, again)
+      return (take.length === 1 ? `Drawing ${take[0].name}, about 2 minutes.` : `Drawing ${take.length} people, about 2 minutes each.`) + (more ? ` ${more} more tomorrow: today's picture limit is used.` : '')
+    },
+
+    portraitState(bookId: number): { making: number[]; failed: boolean; canDraw: boolean } {
+      return { canDraw: deps.canDraw?.() ?? true, making: [...making].filter(([, b]) => b === bookId).map(([id]) => id), failed: portraitFailed.has(bookId) }
+    },
+
     redraw(bookId: number, name: string): string {
       const c = db.prepare('SELECT id, name FROM book_characters WHERE book_id = ? AND lower(name) = lower(?)').get(bookId, name.trim()) as { id: number; name: string } | undefined
       if (!c) return `I don't know ${name.trim()} in this book yet.`
@@ -510,11 +618,10 @@ export function createArt(deps: ArtDeps) {
           const m = bookMemory(db, bookId)
           if (!m) return
           const style = await styleFor(bookId, m.book.title, m.book.author)
+          const putBack = keepRefs(c.id)
+          let ok = false
           const ch = await charFor(m, c.name, m.place.chapter ?? 1)
-          const old = refOf(ch, style)
-          if (old) db.prepare('DELETE FROM book_character_refs WHERE character_id = ? AND style = ?').run(ch.id, style)
-          const ok = await drawRef({ id: 0, bookId, style }, ch)
-          if (!ok && old) db.prepare('INSERT OR REPLACE INTO book_character_refs (character_id, style, path, made_at, v) VALUES (?, ?, ?, ?, 2)').run(ch.id, style, old, now())
+          try { ok = await drawRef({ id: 0, bookId, style }, ch) } finally { if (!ok) putBack() }
           await deps.notify(ok ? `${ch.name} is redrawn.` : `Couldn't redraw ${ch.name}.`, ok ? refOf(ch, style) ?? undefined : undefined)
         } catch { await deps.notify(`Couldn't redraw ${c.name}.`).catch(() => {}) }
       })

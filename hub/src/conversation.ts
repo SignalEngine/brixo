@@ -6,7 +6,7 @@ import type { IncomingMessage } from 'node:http'
 import type { Duplex, Readable, Writable } from 'node:stream'
 import { WebSocket, WebSocketServer } from 'ws'
 import { LAPTOP_WORDS, TALK_PROMPT, claudeEnv, fillOwner, markSubLimited, stripSpoken } from './ai.js'
-import { NAME } from './wakeName.js'
+import { NAME, soundsLikeName } from './wakeName.js'
 import { geminiTalk, isLimitEnvelope } from './gemini.js'
 import { noteClaudeQuota } from './sessionQuota.js'
 import { londonHm } from './turns.js'
@@ -65,6 +65,7 @@ const CAP_PROBE = 40 // characters: about one short result line ("Kitchen light 
 // Background speech (the TV, a call) on the desk, Robin 2026-11-29: a long line with no command is dropped when the session opened on a weak
 // wake (TV sessions scored 0.55 and 0.61; his real long lines 0.70+). The after-reply drop was removed 2026-12-01: it dropped his requests.
 const BG_WORDS = 8, WEAK_WAKE = 0.65
+const NAME_WAIT_MS = 2500 // the wake's sound arrives about 1 s after the wake and the check takes about 0.2 s
 const NO_SPEECH_MS = 6000 // hands-free: a wake word with nothing said after it ends the session
 const ASKED_WAIT_MS = 12000 // hands-free: after a reply that ends in a question
 const COOK_HOLD_MS = 20_000 // cooking: the open listening after a step is read, or a step timer rang, lasts this long
@@ -234,6 +235,7 @@ export type TalkDeps = {
   context: (heard: string) => string // today's private data: goes on stdin, never on a command line
   laptopRecent?: () => LaptopRecent | null // his laptop job in the last 3 minutes (laptop.ts)
   laptopHalt?: () => void // a spoken stop: the running laptop job presses nothing by a saved rule from now on (laptop.ts halt)
+  wakeNamed?: (score: number) => Promise<boolean | null> // was his name in the sound of the wake with this score? null = not known (wakeCheck.ts)
   lastSaid?: LastSaid // what Brixo said last, shared by every session (laptop.ts)
   clock: { now(): number; after(ms: number, fn: () => void): () => void }
   log: (rec: Record<string, unknown>) => void
@@ -367,6 +369,8 @@ export class Conversation {
   private echoTail = false // she just finished: the Flux turn that began over her voice still ends with her words, so the echo test runs until it ends
   private repairNext = false // the next turn is a MEANT repair: it may not repair again
   private openScore: number | null = null // the wake score that opened this session, until its first line
+  private wakeSeen = false // the phone's opening report has come: a later one is not a new wake
+  private nameGate: { heard: FluxMsg[]; nameless: boolean } | null = null // a wake whose name is not proven yet: what Flux heard waits here, so the phone shows and says nothing
   private handsFree = false // this session used a hands-free hold at least once (the desk robot)
   private pressTimer: Timer | null = null // timing of the turn this release may start
   private pttText = '' // EndOfTurn text gathered during this press
@@ -425,7 +429,8 @@ export class Conversation {
   }
 
   onClient(m: { type?: string; turn?: number; seconds?: number; [k: string]: unknown }) {
-    if (m.type === 'devices') { if (typeof m.wakeScore === 'number' && !this.turn) this.openScore = m.wakeScore; return this.d.log(m) } // Bluetooth debugging: which mic and output Chrome offers
+    if (m.type === 'devices') { if (typeof m.wakeScore === 'number' && !this.turn) this.openScore = m.wakeScore; if (typeof m.wakeScore === 'number' && !this.wakeSeen) { this.wakeSeen = true; if (m.wakeScore >= 0 && this.d.wakeNamed) this.checkName(m.wakeScore) } return this.d.log(m) } // Bluetooth debugging: which mic and output Chrome offers
+    if (m.type === 'russian' || m.type === 'app' || m.type === 'mood') this.nameGate = null // he tapped a tile: the session is his, and room talk heard before the tap is not part of it
     const cur = this.turn
     if (m.type === 'drained' && cur && cur.n === m.turn && cur.doneSent) return this.finish(cur)
     const t = this.turn
@@ -466,6 +471,36 @@ export class Conversation {
     if (!wake && !clap) return this.end('stop') // hands-free: no re-hold, wait for the wake word, as a heard bare "stop"
     this.overSpeech = false; this.echoTail = false; this.herLead = hers; this.wakeLead = wake; this.followWait = false
     this.holding = true; this.armNoSpeech(); this.touch() // 6 s for his words, then a quiet end
+  }
+
+  // Robin 24 Dec: he woke on room talk (score 0.99, as a real call) and answered it. The wake's own sound says whether his name was said:
+  // 23 of 49 answered wakes had no name in it. No name there and none in the first line = the session ends unseen. Not known in time = as before.
+  private checkName(score: number) {
+    const gate: NonNullable<typeof this.nameGate> = this.nameGate = { heard: [], nameless: false }
+    const t0 = this.d.clock.now()
+    const settle = (named: boolean | null) => {
+      if (this.over || this.nameGate !== gate || gate.nameless) return
+      this.d.log({ wakeName: named === null ? 'unknown' : named ? 'said' : 'none', ms: this.d.clock.now() - t0 })
+      if (named !== false) return this.openGate()
+      gate.nameless = true
+      for (const m of [...gate.heard]) if (this.nameGate === gate) this.namelessHeard(m)
+    }
+    this.cancels.push(this.d.clock.after(NAME_WAIT_MS, () => settle(null)))
+    void this.d.wakeNamed!(score).then(settle, () => settle(null))
+  }
+  private openGate() {
+    const g = this.nameGate, lvl = this.lvl
+    this.nameGate = null
+    for (const m of g?.heard ?? []) { this.onFlux(m); if (m.event === 'StartOfTurn') this.lvl = lvl } // a late StartOfTurn must not drop the mic level measured since
+  }
+  private namelessHeard(m: FluxMsg) {
+    const text = (m.transcript ?? '').trim()
+    if (soundsLikeName(text)) { this.d.log({ wakeName: 'heard' }); return this.openGate() }
+    if (m.event === 'EndOfTurn' && text) this.notForHim(text)
+  }
+  private notForHim(text: string) {
+    this.d.log({ notForHim: text.slice(0, 120) })
+    this.send({ type: 'nothing' }); this.end('no-name') // the phone closes a wake it never showed without a sound
   }
 
   private hold(auto = false, over = false) {
@@ -513,6 +548,8 @@ export class Conversation {
       if (this.pick) { if (this.pickLive(this.pick)) return this.armNoSpeech(); return this.endPick(this.pick) } // a menu card is on its way: the session waits for it
       if (this.drill) return // the drill has its own 8 s answer wait
       if (this.state === 'speaking') return this.armNoSpeech() // she is still talking: the wait starts once she stops
+      const ignored = this.nameGate?.nameless && this.nameGate.heard.map((m) => (m.transcript ?? '').trim()).filter(Boolean).at(-1)
+      if (ignored) return this.notForHim(ignored) // still talking, no name yet
       if (this.last) return this.end('quiet') // the follow-up wait after a reply: he had nothing more, a normal end and no 'nothing heard' face
       this.send({ type: 'nothing' }); this.end('nothing')
     }) : null
@@ -551,6 +588,10 @@ export class Conversation {
 
   onFlux(m: FluxMsg) {
     if (this.over || m.type !== 'TurnInfo') return
+    if (this.nameGate) {
+      if (!this.turn && !this.ringing && !this.drill && !this.pick) { this.nameGate.heard.push(m); if (this.nameGate.nameless) this.namelessHeard(m); return }
+      this.openGate() // a tap or an alarm has taken the session over: it is his
+    }
     if (this.drill) { if (!this.turn && m.event === 'EndOfTurn' && DRILL_STOP.test((m.transcript ?? '').trim())) { this.drillDrop(); this.end('stop') } return } // Flux is English only: in a drill only a bare "stop" counts
     const raw = (m.transcript ?? '').trim()
     if (m.event === 'StartOfTurn') {
@@ -2168,6 +2209,7 @@ export type TalkAttach = {
   laptopRecent?: TalkDeps['laptopRecent']
   laptopHalt?: TalkDeps['laptopHalt']
   lastSaid?: TalkDeps['lastSaid']
+  wakeNamed?: TalkDeps['wakeNamed']
   act: TalkDeps['act']
   timer?: TalkDeps['timer']
   name?: TalkDeps['name']
@@ -2219,7 +2261,7 @@ export function attachTalk(server: { on(ev: 'upgrade', fn: (req: IncomingMessage
           audio: (b) => { rec?.out(b); if (browser.readyState === WebSocket.OPEN) browser.send(b, { binary: true }) },
           close: () => browser.close(),
         },
-        model: a.model, voice: a.voice, cap: a.cap, context: a.context, laptopRecent: a.laptopRecent, laptopHalt: a.laptopHalt, lastSaid: a.lastSaid, act: a.act, timer: a.timer, name: a.name, record: a.record, recent: a.recent, log: a.log, modelName: a.modelName, card: a.card, hooverCard: a.hooverCard, menuCard: a.menuCard, screen: a.screen, look: a.look, prepare: a.prepare, wake: a.wake, quiet: a.quiet, voiceMood: a.voiceMood, moodText: a.moodText, moodSaid: a.moodSaid, bubble: a.bubble, cook: a.cook, russian: a.russian, clock: a.clock ?? realClock,
+        model: a.model, voice: a.voice, cap: a.cap, context: a.context, laptopRecent: a.laptopRecent, laptopHalt: a.laptopHalt, lastSaid: a.lastSaid, wakeNamed: a.wakeNamed, act: a.act, timer: a.timer, name: a.name, record: a.record, recent: a.recent, log: a.log, modelName: a.modelName, card: a.card, hooverCard: a.hooverCard, menuCard: a.menuCard, screen: a.screen, look: a.look, prepare: a.prepare, wake: a.wake, quiet: a.quiet, voiceMood: a.voiceMood, moodText: a.moodText, moodSaid: a.moodSaid, bubble: a.bubble, cook: a.cook, russian: a.russian, clock: a.clock ?? realClock,
       })
       a.session?.(true)
       let closed = false

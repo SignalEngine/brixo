@@ -24,11 +24,11 @@ export async function deepgramTranscribe(path: string, key: string, doFetch: typ
   return t.trim()
 }
 
-// Deepgram nova-3 Russian, raw word list with per-word confidence (no smart_format). Throws on any failure.
+// Deepgram nova-3 (Russian unless told), raw word list with per-word confidence (no smart_format). Throws on any failure.
 // keyterms = the words he is aiming for: Deepgram leans toward them, so an accented right answer is heard right (accent test 2026-11-26: right verdicts 24/30 -> 28/30, wrong answers still fail 12/12).
-export async function deepgramWords(audio: Buffer, contentType: string, key: string, doFetch: typeof fetch, keyterms: string[] = []): Promise<{ transcript: string; words: { word: string; confidence: number }[] }> {
+export async function deepgramWords(audio: Buffer, contentType: string, key: string, doFetch: typeof fetch, keyterms: string[] = [], lang = 'ru'): Promise<{ transcript: string; words: { word: string; confidence: number }[] }> {
   const kt = keyterms.map((w) => '&keyterm=' + encodeURIComponent(w)).join('')
-  const res = await doFetch('https://api.deepgram.com/v1/listen?model=nova-3&language=ru' + kt, {
+  const res = await doFetch('https://api.deepgram.com/v1/listen?model=nova-3&language=' + lang + kt, {
     method: 'POST', headers: { Authorization: `Token ${key}`, 'Content-Type': contentType }, body: new Uint8Array(audio),
   })
   if (!res.ok) throw new Error(`deepgram ${res.status}`)

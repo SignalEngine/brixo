@@ -82,6 +82,7 @@ import { createDeskFirst, deskFirstTick } from './deskFirst.js'
 import { createPhoneAlerts } from './phoneAlerts.js'
 import { createTts, DEFAULT_DAILY_CHARS, VOICE_SAMPLE } from './tts.js'
 import { deepgramWords, transcribe } from './voice.js'
+import { createWakeCheck } from './wakeCheck.js'
 import type { IncomingMessage } from 'node:http'
 import { attachVoiceRelay } from './voiceRelay.js'
 import { answerBubbleCard, bubbleTick, createBubbleComment } from './bubbles.js'
@@ -176,7 +177,7 @@ const notifyPicture = async (text: string, file?: string, o: { alert?: string; t
   await Promise.resolve(chatAlert(o.alert ?? text, o.to)).catch((e) => console.error('art alert failed', e instanceof Error ? e.message : 'error'))
   if (telegramOut()) await bot.deliver(text, file ? { file } : {}).catch((e) => console.error('art telegram failed', e instanceof Error ? e.message : 'error'))
 } // bot and chatAlert are defined below; this only runs once a job finishes
-const art = createArt({ db, ai, engines, artDir: join(HUB_ROOT, 'data/art'), notify: notifyPicture })
+const art = createArt({ db, ai, engines, artDir: join(HUB_ROOT, 'data/art'), notify: notifyPicture, canDraw: () => haveCommand('codex') })
 console.log(`art: ${art.failStale()} stale job(s) marked failed`)
 // The engineer's design jobs: idea pictures on Codex only (the paid OpenAI engine is never passed), laptop hand-off through the normal session start.
 const partJobs = createPartJobs({
@@ -249,8 +250,11 @@ const deskCardCache = new Map<string, { at: number; card: Card }>()
 // One kitchen list and one adapt model for voice (talk cook deps) and the face taps (desk routes).
 const cookKitchen = { list: () => kitchenList(db).map((k) => k.item), remove: (item: string) => void kitchenRemoveByName(db, item), add: (item: string) => void kitchenAdd(db, item, null, new Date().toISOString()) }
 const missingAdapt = createMissingAdapt()
+// Was his name in the sound that woke the phone? Without the "Brixo" hint nova-3 hears the name 1 time in 40; with it 57 in 60 (2026-12-25).
+const wakeKey = process.env.DEEPGRAM_API_KEY
+const wakeCheck = wakeKey ? createWakeCheck({ hear: async (wav) => (await deepgramWords(wav, 'audio/wav', wakeKey, fetch, ['Brixo'], 'en')).transcript }) : null
 app.route('/', createDeskApi(store, { screen: deskScreen, cookKitchen, cookAdapt: missingAdapt, allowed: deskAllowed, gameLine: (id) => { const text = gameLineText(id); if (text) lastSaid.said(text); const pcm = text ? clips.pcm(text) : null; return pcm ? voiceWav(pcm) : null }, // clips is made below; this only runs on a request
-   events: deskEvents, pictures: deskPictures, cookAlert, alerts: phone, testSay: (t) => tts.say(t, new Date().toISOString()), micTest: { dir: 'data/mictest', flux: process.env.DEEPGRAM_API_KEY ? (pcm) => fluxFile(pcm, { key: process.env.DEEPGRAM_API_KEY! }) : undefined }, wakeClips: { dir: 'data/wakeclips', audioDir: 'data/wakeaudio' } }))
+   events: deskEvents, pictures: deskPictures, cookAlert, alerts: phone, testSay: (t) => tts.say(t, new Date().toISOString()), micTest: { dir: 'data/mictest', flux: process.env.DEEPGRAM_API_KEY ? (pcm) => fluxFile(pcm, { key: process.env.DEEPGRAM_API_KEY! }) : undefined }, wakeClips: { dir: 'data/wakeclips', audioDir: 'data/wakeaudio', onWake: wakeCheck?.clip } }))
 app.route('/', laptop.app)
 app.use('/*', serveStatic({ root: 'web/dist' }))
 
@@ -347,6 +351,7 @@ const saveMoodLine = (mood: VoiceMood, text: string, at: string) => {
 }
 
 attachTalk(server, {
+  wakeNamed: wakeCheck?.named,
   env: process.env,
   echoCapture: () => startEchoCapture('data/echo-capture', store.getSetting('echo_capture_until', '')),
   allowed: socketAllowed,

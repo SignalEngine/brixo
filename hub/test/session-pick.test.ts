@@ -15,7 +15,7 @@ const NOW = '2026-11-05T12:00:00Z'
 const day = (n: number) => new Date(Date.parse(NOW) - n * 86_400_000).toISOString()
 const ag = (name: string, cwd: string, o: Partial<SessionAgent> = {}): SessionAgent =>
   ({ pane: `p-${name}`, name, status: 'idle', cwd, title: '', session: '', workspace: '', label: clip(name, 40), space: 'x', lastActive: null, active: true, ...o })
-const row = (id: number, o: Partial<LilyRow> = {}): LilyRow => ({ id, name: `lily-${id}`, cwd: '/root/oakfield-systems', text: 'something', status: 'closed', agent_session: 's', started_at: day(1), ...o })
+const row = (id: number, o: Partial<LilyRow> = {}): LilyRow => ({ id, name: `lily-${id}`, cwd: '/root/oakfield-systems', text: 'fix the tests', status: 'closed', agent_session: 's', started_at: day(1), ...o })
 const TPL = '/root/oakfield-systems'
 
 describe('sessionCandidates', () => {
@@ -29,6 +29,25 @@ describe('sessionCandidates', () => {
   it('closed within 7 days, same cwd; 8 days ago excluded', () => {
     const rows = [row(1, { started_at: day(8) }), row(2, { started_at: day(6) }), row(3, { cwd: '/root/else' })]
     expect(sessionCandidates([], rows, ask, TPL, NOW)).toEqual([{ kind: 'closed', id: 2, name: 'lily-2' }])
+  })
+  it('closed in the same folder about something else is not offered', () => {
+    const rows = [row(1, { text: 'Research the whole book' }), row(2, { text: 'Why did the tests go red' })]
+    expect(sessionCandidates([], rows, ask, TPL, NOW)).toEqual([{ kind: 'closed', id: 2, name: 'lily-2' }])
+  })
+  it.each([
+    ['fix the login page', 'carry on where we left off'], ['fix the login page', 'continue'], ['fix the login page', 'do it again'],
+    ['fix the jaw clip', 'the jaw clip is too thin'], ['add a logo to the app', 'make the logo on the app red'], ['fix the heater tile', 'the heaters are broken again'],
+    ['fix the nav bar in the app', "it still doesn't work"], ['fix the nav bar in the app', 'finish it'], ['fix the nav bar in the app', 'keep going'], ['fix the nav bar in the app', 'try once more'],
+    ['fix the nav bar in the app', 'undo the last change'], ['fix the nav bar in the app', 'the nav bar is broken'], ['show the battery', 'the batteries are wrong'],
+    ['fix the nav bar in the app', "it's not working"], ['fix the nav bar in the app', 'it doesn’t work'], ['fix the nav bar in the app', 'try again'], ['fix the nav bar in the app', 'change it back'],
+  ])('closed "%s" is offered for "%s"', (old, text) => {
+    expect(sessionCandidates([], [row(1, { text: old })], { project: 'template', text }, TPL, NOW)).toHaveLength(1)
+  })
+  it.each([
+    ['Research the whole book Dune', 'Research the best oil heaters'], ['Find out where the money goes', 'Find out where to buy pipes'], ['Write a summary of the book', 'Write a letter to the council'],
+    ['Research oil heaters', 'write a resume template'], ['Research oil heaters', 'add a continue button to checkout'], ['Fix the login bug', 'pick up the parcel tracking feature'], ['fix the login page', 'add a pricing page'], ['Fix the login bug', 'add an undo button to the editor'], ['update the readme', 'update the pricing table'],
+  ])('closed "%s" is not offered for "%s"', (old, text) => {
+    for (const project of ['template', null]) expect(sessionCandidates([], [row(1, { text: old })], { project, text }, TPL, NOW)).toEqual([])
   })
   it('stopped, failed, starting, and rows without an agent_session never count', () => {
     const rows = [row(1, { status: 'stopped' }), row(2, { status: 'failed' }), row(3, { status: 'starting' }), row(4, { agent_session: null }), row(5, { agent_session: '' })]

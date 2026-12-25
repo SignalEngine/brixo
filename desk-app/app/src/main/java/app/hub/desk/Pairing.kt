@@ -34,6 +34,10 @@ enum class StartupRoute { PAIR, HUB }
 
 fun startupRoute(preview: Boolean, pairing: Pairing?) = if (preview && pairing == null) StartupRoute.PAIR else StartupRoute.HUB
 fun hubAddress(preview: Boolean, pairing: Pairing?, defaultAddress: String) = if (preview) pairing?.url else pairing?.url ?: defaultAddress
+// The Hub that alerts talk to. The owner's own app knows its Hub and the Hub knows the owner by the Tailscale login, so it needs no code: an empty token sends none.
+// The public app, and a build with no real Hub address, must pair first.
+fun alertPairing(preview: Boolean, pairing: Pairing?, defaultAddress: String): Pairing? =
+    pairing ?: if (preview || "//127.0.0.1" in defaultAddress) null else Pairing(defaultAddress, "")
 fun wakeMayStart(preview: Boolean, pairing: Pairing?) = !preview || pairing != null
 fun recoveryMayClear(current: Pairing?, snapshot: Pairing, result: PairResult) = sameTrust(current, snapshot) && result == PairResult.REFUSED
 fun pairingIntent(context: Context, refused: Boolean = false) = Intent(context, PairActivity::class.java)
@@ -98,6 +102,7 @@ object Server {
     private var prefs: SharedPreferences? = null
     // null once the pairing is gone (a refused token clears it): a reader that can run late uses this, not url.
     val urlOrNull: String? get() = hubAddress(BuildConfig.BRIXO_PAIRING_PREVIEW, pairing, BuildConfig.DEFAULT_HUB)
+    val alertHub: Pairing? get() = alertPairing(BuildConfig.BRIXO_PAIRING_PREVIEW, pairing, BuildConfig.DEFAULT_HUB)
     val url: String get() = urlOrNull ?: throw IllegalStateException("Hub address requested before pairing")
 
     fun ready(): Boolean = startupRoute(BuildConfig.BRIXO_PAIRING_PREVIEW, pairing) == StartupRoute.HUB
@@ -129,7 +134,7 @@ object Server {
 
     // Authorization only for the paired origin: scheme, host and port.
     fun sign(request: Request, p: Pairing?): Request {
-        val to = p?.url?.toHttpUrlOrNull() ?: return request
+        val to = p?.takeIf { it.token.isNotEmpty() }?.url?.toHttpUrlOrNull() ?: return request
         val u = request.url
         return if (u.scheme == to.scheme && u.host == to.host && u.port == to.port) request.newBuilder().header("Authorization", "Bearer ${p.token}").header("X-Brixo-Client", "face").build() else request
     }

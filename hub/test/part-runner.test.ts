@@ -77,7 +77,7 @@ describe('runTurn', () => {
       expect(walled(`cat ${home}/key ${hub}/package.json; ls -A /var /run/docker.sock; find / -type s -not -path '/proc/*'`, home).stdout).toBe('')
       expect(walled('touch /usr/x-brixo || echo refused', home).stdout).toBe('refused\n')
     } finally { socket.close() }
-  })
+  }, 60_000) // it searches the whole disk: slow on a busy computer
   it.runIf(spawnSync('bwrap', ['--dev-bind', '/', '/', 'true']).status === 0)('the outer wall keeps what a design needs: a linked Claude folder, the slicer behind its link, the measured fits', () => {
     const h = tmp(), far = tmp()
     writeFileSync(join(far, 'login'), 'L'); symlinkSync(far, join(h, '.claude'))

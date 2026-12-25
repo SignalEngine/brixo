@@ -181,15 +181,15 @@ describe('book art API', () => {
       expect((await t.req('DELETE', `/api/books/${t.id}/art-notes/${a}`)).status).toBe(200)
       expect(t.db.prepare('SELECT id FROM book_art_notes ORDER BY id').all()).toEqual([{ id: b }, { id: o }])
     })
-    it('deleting a note drops this book\'s portraits (they were drawn with it), never another book\'s', async () => {
+    it('deleting a note marks this book\'s portraits for a new drawing by the next comic, never another book\'s', async () => {
       const t = setup()
       const other = addBook(t.db, { title: 'Other', author: null }, AT)!
       const ch = (book: number, name: string) => Number(t.db.prepare('INSERT INTO book_characters (book_id, name, at) VALUES (?, ?, ?)').run(book, name, AT).lastInsertRowid)
       const mine = ch(t.id, 'Pell'), theirs = ch(other.id, 'Bob')
-      for (const c of [mine, theirs]) t.db.prepare("INSERT INTO book_character_refs (character_id, style, path, made_at) VALUES (?, 's', '/x.png', ?)").run(c, AT)
+      for (const c of [mine, theirs]) t.db.prepare("INSERT INTO book_character_refs (character_id, style, path, made_at, v) VALUES (?, 's', '/x.png', ?, 2)").run(c, AT)
       const note = Number(t.db.prepare('INSERT INTO book_art_notes (book_id, at, note) VALUES (?, ?, ?)').run(t.id, AT, 'make everyone blue').lastInsertRowid)
       expect((await t.req('DELETE', `/api/books/${t.id}/art-notes/${note}`)).status).toBe(200)
-      expect(t.db.prepare('SELECT character_id FROM book_character_refs').all()).toEqual([{ character_id: theirs }])
+      expect(t.db.prepare('SELECT character_id, v FROM book_character_refs ORDER BY character_id').all()).toEqual([{ character_id: mine, v: 3 }, { character_id: theirs, v: 2 }])
     })
   })
 })

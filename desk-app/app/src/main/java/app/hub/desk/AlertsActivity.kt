@@ -91,7 +91,7 @@ class AlertsActivity : ComponentActivity() {
         repair = button("Pair this phone") { startActivity(Intent(this@AlertsActivity, PairActivity::class.java)) }
         on.addView(repair)
         asks = text("Android will ask two things: to send notifications and to run in the background.", 16f); on.addView(asks)
-        switch = button("Turn on") { if (switchedOn()) { AlertService.turnOff(this); problem.text = ""; refresh() } else turnOn() }
+        switch = button("Turn on") { if (switchedOn() && !AlertService.refused(this)) { AlertService.turnOff(this); problem.text = ""; refresh() } else turnOn() }
         on.addView(switch)
         problem = text("", 16f); on.addView(problem)
         notifyButton = button("Open notification settings") { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) }
@@ -168,7 +168,7 @@ class AlertsActivity : ComponentActivity() {
             if (ok) {
                 AlertService.claimed(this)
                 if (!exempt()) askBattery()
-            } else problem.text = "Could not reach the Hub. Try again."
+            } else problem.text = "It did not work. Check that Tailscale is on, then try again." // no answer, or refused
             refresh()
         }
     }
@@ -226,16 +226,18 @@ class AlertsActivity : ComponentActivity() {
     private fun refresh() {
         fun show(v: View, on: Boolean) { v.visibility = if (on) View.VISIBLE else View.GONE }
         fun say(v: TextView, t: String) { if (v.text.toString() != t) v.text = t }
-        val paired = Server.pairing != null
+        val paired = Server.alertHub != null
         show(pairFirst, !paired); show(body, paired)
         if (!paired) return
         val p = AlertService.prefs(this)
         val on = switchedOn()
         val refused = AlertService.refused(this)
+        val own = Server.alertHub?.token == "" // no pairing: a new "Turn on" can work again by itself
         val ready = on && AlertService.connected && !refused
         val now = SystemClock.elapsedRealtime()
         if (!on || AlertService.connected) tryingSince = 0L else if (tryingSince == 0L) tryingSince = now
         say(status, when {
+            refused && own -> "Life Hub refused this phone. Check that Tailscale is on, then turn on again."
             refused -> "Life Hub refused this phone. Pair again."
             ready -> "On. Connected."
             on && now - tryingSince >= 30_000 -> "On. Trying to reach the Hub. Check that Tailscale is on."
@@ -243,11 +245,11 @@ class AlertsActivity : ComponentActivity() {
             p.getBoolean(AlertService.TAKEN, false) -> "Off: another phone gets the alerts."
             else -> "Off."
         })
-        say(switch, if (on) "Turn off" else "Turn on")
+        say(switch, if (on && !refused) "Turn off" else "Turn on")
         if (problem.text.toString() == NOTIFY_FIRST && AlertService.notifyOn(this)) problem.text = ""
         show(problem, problem.text.isNotEmpty())
         show(notifyButton, problem.text.toString() == NOTIFY_FIRST)
-        show(repair, refused); show(switch, !refused); show(battery, !refused); show(tests, !refused); show(samsung, !refused)
+        show(repair, refused); show(switch, !refused || own); show(battery, !refused); show(tests, !refused); show(samsung, !refused)
         show(asks, !on && !refused)
         show(late, on && !exempt()); show(batteryButton, on && !exempt())
         testNow.isEnabled = ready; testLater.isEnabled = ready

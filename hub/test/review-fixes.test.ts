@@ -20,7 +20,7 @@ function world(opts: { prompt: string; caption?: string; bubbles?: unknown; char
   const db = openDb(':memory:')
   const book = addBook(db, { title: 'Baited', author: null }, T0)!
   setPlace(db, book.id, { chapter: 12, page: 100, pct: null, source: 'photo' }, T0)
-  for (const c of opts.chars) db.prepare("INSERT INTO book_characters (book_id, name, look, look_src, at) VALUES (?, ?, ?, 'research', ?)").run(book.id, c, `look of ${c}`, T0)
+  for (const c of opts.chars) db.prepare("INSERT INTO book_characters (book_id, name, look, look_src, look_chapter, at) VALUES (?, ?, ?, 'research', 1, ?)").run(book.id, c, `look of ${c}`, T0)
   db.prepare("INSERT INTO book_art (id, book_id, kind, chapter, upto_page, style, status, created_at) VALUES (7, ?, 'comic', ?, NULL, ?, 'ready', ?)").run(book.id, opts.artChapter ?? 2, STYLE, T0)
   db.prepare("INSERT INTO book_panels (art_id, n, prompt, caption, bubbles, status) VALUES (7, 1, ?, ?, ?, 'ready')").run(opts.prompt, opts.caption ?? 'cap', JSON.stringify(opts.bubbles ?? []))
   const dir = mkdtempSync(join(tmpdir(), 'rf-'))

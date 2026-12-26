@@ -313,8 +313,10 @@ describe('no way back is lost', () => {
     const ends: ((v: 'ok' | 'failed') => void)[] = [], outs: string[] = []
     s.draw.mockImplementation(((_p: string, _r: string[], out: string) => new Promise((res) => { outs.push(out); ends.push(res) })) as never)
     const first = s.jobs.answer(1, 'Small')
+    await vi.waitFor(() => expect(outs).toHaveLength(1))
     s.jobs.stop(1)
     const second = s.jobs.retry(1)
+    await vi.waitFor(() => expect(outs).toHaveLength(2)) // each drawing first checks the lock
     writeFileSync(outs[0]!, 'old'); ends[0]!('ok'); await first.done
     expect([s.jobs.get(1)!.status, s.jobs.get(1)!.picture]).toEqual(['picturing', null])
     writeFileSync(outs[1]!, 'new'); ends[1]!('ok'); await second.done

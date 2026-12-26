@@ -34,6 +34,12 @@ describe('sessionCandidates', () => {
     const rows = [row(1, { text: 'Research the whole book' }), row(2, { text: 'Why did the tests go red' })]
     expect(sessionCandidates([], rows, ask, TPL, NOW)).toEqual([{ kind: 'closed', id: 2, name: 'lily-2' }])
   })
+  it('"still" with a subject: the session about that subject comes first, before newer ones', () => {
+    const rows = [row(1, { text: 'fix the nav bar', started_at: day(4) }), ...[2, 3, 4].map((n) => row(n, { text: 'write the invoice page' }))]
+    expect(sessionCandidates([], rows, { project: 'template', text: "the nav bar still doesn't work" }, TPL, NOW)[0]).toMatchObject({ id: 1 })
+    const both = [row(1, { text: 'the export still fails', started_at: day(3) }), row(2, { text: 'fix the login bug' })]
+    expect(sessionCandidates([], both, { project: 'template', text: 'it still does not work' }, TPL, NOW)[0]).toMatchObject({ id: 2 }) // "still" is not a subject
+  })
   it.each([
     ['fix the login page', 'carry on where we left off'], ['fix the login page', 'continue'], ['fix the login page', 'do it again'],
     ['fix the jaw clip', 'the jaw clip is too thin'], ['add a logo to the app', 'make the logo on the app red'], ['fix the heater tile', 'the heaters are broken again'],

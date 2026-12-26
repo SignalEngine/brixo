@@ -4,8 +4,13 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Controls } from './Viewer3D'
 
+// The model comes from the design AI, and a glTF file can name other addresses to load. Only the file itself is ever fetched.
+export function ownFileOnly(url: string): THREE.LoadingManager {
+  return new THREE.LoadingManager().setURLModifier((u) => u === url || /^(?:data|blob):/i.test(u) ? u : 'data:,')
+}
+
 export async function mount(canvas: HTMLCanvasElement, url: string, gone: () => boolean): Promise<{ controls: Controls; size: { x: number; y: number; z: number } } | null> {
-  const gltf = await new GLTFLoader().loadAsync(url)
+  const gltf = await new GLTFLoader(ownFileOnly(url)).loadAsync(url)
   if (gone()) return null
   const css = getComputedStyle(canvas)
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })

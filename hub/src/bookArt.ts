@@ -70,8 +70,8 @@ export function createArt(deps: ArtDeps) {
     if (cur) return cur
     const tone = (db.prepare('SELECT tone FROM books WHERE id = ?').get(bookId) as { tone: string | null }).tone
     const s = (await ai.artStyle({ title, author, ...(tone ? { tone } : {}) })).trim()
-    db.prepare('UPDATE books SET art_style = ? WHERE id = ?').run(s, bookId)
-    return s
+    db.prepare("UPDATE books SET art_style = ? WHERE id = ? AND coalesce(art_style, '') = ''").run(s, bookId) // he may have picked one meanwhile
+    return (db.prepare('SELECT art_style FROM books WHERE id = ?').get(bookId) as { art_style: string }).art_style
   }
 
   // The character row (made on the spot for a name the beats use that has no visible facts) and the look every picture of them uses.
@@ -81,12 +81,12 @@ export function createArt(deps: ArtDeps) {
     const row = db.prepare('SELECT id, name, look, look_src, look_chapter FROM book_characters WHERE book_id = ? AND lower(name) = lower(?)').get(m.book.id, name) as { id: number; name: string; look: string | null; look_src: string | null; look_chapter: number | null }
     if (row.look_src === 'james' && row.look) return { id: row.id, name: row.name, look: row.look, facts: seen?.facts ?? [] } // his correction beats every other source
     // His own page look wins; then a researched look; a cached guess (look_src NULL) is researched once and its portraits are dropped so they are redrawn.
-    let look = seen?.look ?? (row.look_src === 'research' && (row.look_chapter ?? 0) <= readTo(m) ? row.look : null) // found further on than he is now: looked up again
+    let look = seen?.look ?? (row.look_src === 'research' && (row.look_chapter ?? 1e9) <= readTo(m) ? row.look : null) // no chapter: from before chapters were kept, so not known to be safe. Found further on than he is now: looked up again
     if (!look) {
       try {
         look = (await ai.characterLook({ title: m.book.title, author: m.book.author, name: row.name, facts: seen?.facts ?? [], chapter })).trim()
       } catch (e) {
-        if (!row.look || (row.look_chapter ?? 0) > readTo(m)) throw e
+        if (!row.look || (row.look_chapter ?? 1e9) > readTo(m)) throw e
         return { id: row.id, name: row.name, look: row.look, facts: seen?.facts ?? [] } // web lookup failed: the old look still draws; researched next time
       }
       db.prepare("UPDATE book_characters SET look = ?, look_src = 'research', look_chapter = ? WHERE id = ?").run(look, readTo(m), row.id) // cached so later pictures of them match
@@ -115,8 +115,8 @@ export function createArt(deps: ArtDeps) {
   }
 
   const refPath = (art: Art, c: Char) => join(artDir, String(art.bookId), `ref-${c.id}-${slug(art.style)}.png`)
-  // at: how far he has read; a portrait drawn further on is no reference for a new picture. Unknown (NULL) counts as fine here.
-  const refOf = (c: Char, style: string, at = 1e9) => (db.prepare('SELECT path FROM book_character_refs WHERE character_id = ? AND style = ? AND v = 2 AND coalesce(chapter, 0) <= ?').get(c.id, style, at) as { path: string } | undefined)?.path ?? null
+  // at: how far he has read; a portrait drawn further on is no reference for a new picture. Unknown (NULL) counts as further on.
+  const refOf = (c: Char, style: string, at = 1e9) => (db.prepare('SELECT path FROM book_character_refs WHERE character_id = ? AND style = ? AND v = 2 AND coalesce(chapter, 1e9) <= ?').get(c.id, style, at) as { path: string } | undefined)?.path ?? null
 
   // The place this look belongs to: 0 = his own words, NULL = not known (say, from an old panel's prompt), so shown only when the book is finished.
   // shortcut: chapters only, so moving back inside a chapter keeps the picture; use pages when that matters.
@@ -127,6 +127,8 @@ export function createArt(deps: ArtDeps) {
     const row = db.prepare('SELECT look, look_src, look_chapter FROM book_characters WHERE id = ?').get(c.id) as { look: string | null; look_src: string | null; look_chapter: number | null } | undefined
     return row?.look_src === 'research' && row.look === c.look ? Math.max(readTo(m), row.look_chapter ?? 0) : null
   }
+  // A new portrait of an unknown or later chapter could not be used, so it would only cost a picture.
+  const canKeep = (bookId: number, c: { id: number; name: string; look: string }, at: number): boolean => (lookFrom(bookId, { ...c, facts: [] }) ?? 1e9) <= at
 
   async function drawRef(art: Art, c: Char, eng = engines): Promise<boolean> {
     const path = refPath(art, c), chapter = lookFrom(art.bookId, c)
@@ -436,12 +438,13 @@ export function createArt(deps: ArtDeps) {
     }
     if (prompt !== row.prompt) db.prepare('UPDATE book_panels SET prompt = ? WHERE art_id = ? AND n = ?').run(prompt, artId, n)
     const art = { id: artId, bookId: row.book_id, style: row.style }
-    for (const c of looksInPrompt(prompt, chars, row.style)) if (!refOf({ ...c, facts: [] }, row.style)) await drawRef(art, { ...c, facts: [] })
+    const m = bookMemory(db, row.book_id), read = m ? readTo(m) : 0 // never a portrait from a chapter he has not reached
+    for (const c of looksInPrompt(prompt, chars, row.style)) if (!refOf({ ...c, facts: [] }, row.style, read) && canKeep(row.book_id, c, read)) await drawRef(art, { ...c, facts: [] })
     // A redraw is a NEW file (name carries the time), so no cache can keep showing the old picture; the old file stays: an earlier chat message still shows it.
     const prevMs = Number(row.path?.match(/-(\d{13})\.jpg$/)?.[1] ?? 0)
     const path = join(artDir, String(row.book_id), `${artId}-${n}-${Math.max(Date.now(), prevMs + 1)}.jpg`)
     const drawn = looksInPrompt(prompt, chars, row.style) // after the swap: the check must judge the look this picture is drawn with
-    const set = refSet(drawn, row.style, placeRef(artId, n, row.place))
+    const set = refSet(drawn, row.style, placeRef(artId, n, row.place), read)
     const r = await drawChecked(`${artId}-${n}`, row.style, withNotes(row.book_id, before(prompt, row.style, set.tail), row.style), set.refs, path, drawn.map((c) => ({ name: c.name, look: c.look })), actingOf(prompt, row.style))
     const keep = row.path && existsSync(row.path)
     db.prepare('UPDATE book_panels SET status = ?, path = ? WHERE art_id = ? AND n = ?').run(r === 'ok' || keep ? 'ready' : 'failed', r === 'ok' ? path : keep ? row.path : null, artId, n)
@@ -561,7 +564,7 @@ export function createArt(deps: ArtDeps) {
             try { bubbles = JSON.stringify((JSON.parse(row.bubbles) as { who: string; text: string }[]).map((b) => ({ ...b, who: swap(b.who), text: swap(b.text) }))) } catch { /* unreadable bubbles stay as they were */ }
             db.prepare('UPDATE book_panels SET caption = ?, bubbles = ? WHERE art_id = ? AND n = ?').run(swap(row.caption), bubbles, artId, n)
           }
-          const need = 1 + changed.length + looksInPrompt(prompt, allChars, cur.style).filter((c) => !changed.some((x) => x.id === c.id) && !refOf({ ...c, facts: [] }, cur.style)).length, left = picturesLeft(db, now()) // drawPanel also draws any portrait still missing (old v1 ones)
+          const need = 1 + changed.length + looksInPrompt(prompt, allChars, cur.style).filter((c) => !changed.some((x) => x.id === c.id) && !refOf({ ...c, facts: [] }, cur.style, mem ? readTo(mem) : 0) && canKeep(cur.book_id, c, mem ? readTo(mem) : 0)).length, left = picturesLeft(db, now()) // drawPanel also draws any portrait still missing (old v1 ones)
           if (need > left) { settle(artId, n); await deps.notify(capMsg(Math.max(0, left), need)); return }
           await pool(changed, (c) => drawRef(art, c).then(() => {}))
           await drawPanel(artId, n, `Panel ${n} is redrawn with your fix.${fb.personalities.length ? ` I'll remember that about ${fb.personalities.map((x) => x.name).join(' and ')} for the next pictures.` : ''}`)

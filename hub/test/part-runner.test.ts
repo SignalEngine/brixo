@@ -4,16 +4,18 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { cleanText, dropOldTmp, finishPart, haveCommand, haveSlicer, insideFile, killLeftovers, lockSettings, missingTools, onlyNeeded, parseTurn, plainOnly, runTurn } from '../src/partRunner.js'
+import { cleanText, dropOldTmp, finishPart, haveCommand, haveLock, haveSlicer, insideFile, killLeftovers, lockSettings, missingTools, NO_LOCK, onlyNeeded, parseTurn, plainOnly, runTurn } from '../src/partRunner.js'
 import { GLB, tmp } from './partFakes.js'
 
 // A fake `claude` and a fake `print-engineer` on PATH: no real AI, no real slicer. The fakes read what to do from files next to them.
 let bin = '', job = ''
 const script = (name: string, body: string) => { const p = join(bin, name); writeFileSync(p, `#!/bin/bash\n${body}\n`); chmodSync(p, 0o755) }
+const PASS = 'while [ "$1" != -- ]; do shift; done; shift; exec "$@"' // a lock that holds nothing back: the fakes write next to themselves
+const BWRAP = '/usr/bin/bwrap' // the real one
 const envelope = (o: unknown) => JSON.stringify({ type: 'result', is_error: false, structured_output: o })
 const fakeClaude = (reply: string, code = 0) => {
   writeFileSync(join(bin, 'reply.txt'), reply)
-  script('claude', `B="$(dirname "$0")"\nprintf '%s\\n' "$@" > "$B/argv.txt"\nenv > "$B/env.txt"\npwd > "$B/cwd.txt"\n${'[ -f "$B/make.sh" ] && . "$B/make.sh"'}\ncat "$B/reply.txt"\nexit ${code}`)
+  script('claude', `[ "$1" = --version ] && exit 0\nB="$(dirname "$0")"\nprintf '%s\\n' "$@" > "$B/argv.txt"\nenv > "$B/env.txt"\npwd > "$B/cwd.txt"\n${'[ -f "$B/make.sh" ] && . "$B/make.sh"'}\ncat "$B/reply.txt"\nexit ${code}`)
 }
 const fakePe = (finish: string, doctor = 'ok everything') => {
   writeFileSync(join(bin, 'doctor.txt'), doctor)
@@ -22,6 +24,7 @@ const fakePe = (finish: string, doctor = 'ok everything') => {
 beforeEach(() => {
   bin = tmp(); job = tmp()
   vi.stubEnv('PATH', `${bin}:${process.env.PATH}`)
+  script('bwrap', PASS); script('socat', 'exit 0')
   vi.stubEnv('HUB_ANTHROPIC_KEY', 'sk-hub-secret'); vi.stubEnv('TELEGRAM_BOT_TOKEN', 'tg-secret'); vi.stubEnv('OPENAI_API_KEY', 'oa-secret')
 })
 afterEach(() => vi.unstubAllEnvs())
@@ -47,7 +50,6 @@ describe('runTurn', () => {
     for (const secret of ['HUB_ANTHROPIC_KEY', 'TELEGRAM_BOT_TOKEN', 'OPENAI_API_KEY', 'sk-hub-secret']) expect(env).not.toContain(secret)
   })
   it('design steps may use tools; the ask step may only read', async () => {
-    script('bwrap', 'exit 1') // the same on every computer: inside a real lock the fake claude cannot write its argv.txt
     fakeClaude(envelope({ status: 'design', say: 'Done.' })); makePreview()
     await runTurn(job, 'design')
     const argv = readFileSync(join(bin, 'argv.txt'), 'utf8').split('\n')
@@ -57,17 +59,23 @@ describe('runTurn', () => {
     expect(argv[argv.indexOf('--tools') + 1]).toBe('Bash,Read,Edit,Write')
     expect(argv.join('\n')).toContain('view.glb and look.png go directly in it') // a real run put them in eng/, so its good design was refused
   })
-  it.each([['works', 0, true], ['is blocked by the computer', 1, false]])('the lock when bubblewrap %s', async (_n, code, locked) => {
-    script('bwrap', code ? 'exit 1' : 'while [ "$1" != -- ]; do shift; done; shift; exec "$@"'); script('socat', 'exit 0')
+  it('a design runs behind both walls', async () => {
     fakeClaude(envelope({ status: 'design', say: 'Done.' })); makePreview()
-    expect((await runTurn(job, 'design')).status).toBe('design') // a computer without the lock still designs
+    expect((await runTurn(job, 'design')).status).toBe('design')
     const argv = readFileSync(join(bin, 'argv.txt'), 'utf8').split('\n')
-    expect(argv.includes('--settings')).toBe(locked)
-    if (locked) expect(JSON.parse(argv[argv.indexOf('--settings') + 1]!)).toMatchObject({ sandbox: { enabled: true, failIfUnavailable: true, allowUnsandboxedCommands: false } })
+    expect(JSON.parse(argv[argv.indexOf('--settings') + 1]!)).toMatchObject({ sandbox: { enabled: true, failIfUnavailable: true, allowUnsandboxedCommands: false } })
+    expect(await haveLock()).toBe(true)
+  })
+  it.each(['ask', 'talk', 'design', 'change', 'repair'] as const)('a computer that refuses the lock never starts the AI: %s', async (step) => {
+    script('bwrap', 'exit 1')
+    fakeClaude(envelope({ status: 'design', say: 'Done.' })); makePreview()
+    expect(await runTurn(job, step)).toMatchObject({ status: 'failed', problem: NO_LOCK })
+    expect(existsSync(join(bin, 'argv.txt'))).toBe(false)
+    expect(await haveLock()).toBe(false)
   })
   // The real bubblewrap, where the computer has it: what a command inside the outer wall can reach.
-  const walled = (sh: string, home: string) => spawnSync('bwrap', [...onlyNeeded(job, bin, null, { PATH: '/usr/bin:/bin', HOME: home }), 'bash', '-c', sh], { encoding: 'utf8' })
-  it.runIf(spawnSync('bwrap', ['--dev-bind', '/', '/', 'true']).status === 0)('the outer wall holds only what is listed', async () => {
+  const walled = (sh: string, home: string) => spawnSync(BWRAP, [...onlyNeeded(job, bin, null, { PATH: '/usr/bin:/bin', HOME: home }), 'bash', '-c', sh], { encoding: 'utf8' })
+  it.runIf(spawnSync(BWRAP, ['--dev-bind', '/', '/', 'true']).status === 0)('the outer wall holds only what is listed', async () => {
     const home = tmp(), hub = join(import.meta.dirname, '..')
     writeFileSync(join(home, 'key'), 'decoy'); mkdirSync(join(home, '.claude'))
     const socket = createServer().listen(join(home, 's.sock')); await once(socket, 'listening')
@@ -78,14 +86,47 @@ describe('runTurn', () => {
       expect(walled('touch /usr/x-brixo || echo refused', home).stdout).toBe('refused\n')
     } finally { socket.close() }
   }, 60_000) // it searches the whole disk: slow on a busy computer
-  it.runIf(spawnSync('bwrap', ['--dev-bind', '/', '/', 'true']).status === 0)('the outer wall keeps what a design needs: a linked Claude folder, the slicer behind its link, the measured fits', () => {
+  it.runIf(spawnSync(BWRAP, ['--dev-bind', '/', '/', 'true']).status === 0)('the outer wall keeps what a design needs: a linked Claude folder, the slicer behind its link, the measured fits', () => {
     const h = tmp(), far = tmp()
     writeFileSync(join(far, 'login'), 'L'); symlinkSync(far, join(h, '.claude'))
     for (const d of ['.local/bin', '.local/share/orca', '.config/print-engineer']) mkdirSync(join(h, d), { recursive: true })
     writeFileSync(join(h, '.local/share/orca/AppRun'), 'O'); symlinkSync(join(h, '.local/share/orca/AppRun'), join(h, '.local/bin/orca-slicer')); writeFileSync(join(h, '.config/print-engineer/fits.json'), 'F')
     const env = { PATH: `/usr/bin:/bin:${h}/.local/bin`, HOME: h }
-    expect(spawnSync('bwrap', [...onlyNeeded(job, bin, null, env), 'cat', `${h}/.claude/login`, `${h}/.local/bin/orca-slicer`, `${h}/.config/print-engineer/fits.json`], { encoding: 'utf8' }).stdout).toBe('LOF')
+    expect(spawnSync(BWRAP, [...onlyNeeded(job, bin, null, env), 'cat', `${h}/.claude/login`, `${h}/.local/bin/orca-slicer`, `${h}/.config/print-engineer/fits.json`], { encoding: 'utf8' }).stdout).toBe('LOF')
     expect((lockSettings(env) as any).sandbox.filesystem.denyRead).toEqual([join(h, '.claude'), far])
+  })
+  it.runIf(spawnSync(BWRAP, ['--dev-bind', '/', '/', 'true']).status === 0)('the wall of the print check has no Claude folder and no internet', () => {
+    const h = tmp(); mkdirSync(join(h, '.claude')); writeFileSync(join(h, '.claude/login'), 'L')
+    const sh = `cat ${h}/.claude/login; grep -c : /proc/net/dev; echo in > made; cat made`
+    const run = (ai: boolean) => spawnSync(BWRAP, [...onlyNeeded(job, bin, null, { PATH: '/usr/bin:/bin', HOME: h }, ai), 'bash', '-c', sh], { encoding: 'utf8' }).stdout
+    expect(run(false)).toBe('1\nin\n') // only its own loopback
+    expect(run(true)).toMatch(/^L/)
+  })
+  it.runIf(spawnSync(BWRAP, ['--dev-bind', '/', '/', 'true']).status === 0)('the AI finds its own commands in /proc (when it does not, Claude waits for ever)', () => {
+    for (const ai of [true, false]) {
+      const r = spawnSync(BWRAP, [...onlyNeeded(job, bin, null, { PATH: '/usr/bin:/bin', HOME: tmp() }, ai), 'bash', '-c', 'cat /proc/$$/comm; true'], { encoding: 'utf8' })
+      expect(r.stdout).toBe('bash\n')
+    }
+    const has = (root: boolean) => onlyNeeded(job, bin, null, {}, true, root).includes('--unshare-pid')
+    expect([has(true), has(false)]).toEqual([false, true])
+  })
+  it('the wall holds the folder of a Print Engineer that came from pipx', () => {
+    const h = tmp(), venv = join(h, '.local/share/pipx/venvs/print-engineer'); mkdirSync(join(venv, 'bin'), { recursive: true }); mkdirSync(join(h, '.local/bin'), { recursive: true })
+    writeFileSync(join(venv, 'bin/print-engineer'), ''); symlinkSync(join(venv, 'bin/print-engineer'), join(h, '.local/bin/print-engineer'))
+    expect(onlyNeeded(job, bin, null, { PATH: `${h}/.local/bin`, HOME: h })).toContain(venv)
+  })
+  it('a plain Print Engineer in ~/.local/bin does not open all of ~/.local', () => {
+    const h = tmp(); mkdirSync(join(h, '.local/bin'), { recursive: true }); writeFileSync(join(h, '.local/bin/print-engineer'), '')
+    const wall = onlyNeeded(job, bin, null, { PATH: `${h}/.local/bin`, HOME: h })
+    expect(wall).toContain(join(h, '.local/bin')); expect(wall).not.toContain(join(h, '.local'))
+    const own = join(h, 'orca/bin'); mkdirSync(own, { recursive: true }); writeFileSync(join(own, 'orca-slicer'), '')
+    expect(onlyNeeded(job, bin, null, { PATH: own, HOME: h })).toContain(join(h, 'orca')) // its libraries lie beside bin
+  })
+  it.runIf(spawnSync(BWRAP, ['--dev-bind', '/', '/', 'true']).status === 0)('what a run leaves behind ends with its wall, also without the mark', async () => {
+    const left = `env -i setsid /usr/bin/bash -c 'sleep 1; echo x > ${job}/late' >/dev/null 2>&1 & sleep 0.3`
+    spawnSync(BWRAP, [...onlyNeeded(job, bin, null, { PATH: '/usr/bin:/bin', HOME: tmp() }, false), 'bash', '-c', left])
+    await new Promise((r) => setTimeout(r, 1500))
+    expect(existsSync(join(job, 'late'))).toBe(false)
   })
   it('the inner wall hides the Claude login and history, and opens no internet', () => {
     const { sandbox: s } = lockSettings({ HOME: '/home/x' }) as any
@@ -169,7 +210,7 @@ describe('runTurn', () => {
     expect((await runTurn(job, 'ask')).status).toBe('question')
   })
   it('stop kills the turn', async () => {
-    script('claude', 'sleep 30')
+    script('claude', '[ "$1" = --version ] || sleep 30')
     const ac = new AbortController()
     const p = runTurn(job, 'ask', ac.signal)
     setTimeout(() => ac.abort(), 100)
@@ -225,6 +266,11 @@ describe('finishPart', () => {
     writeFileSync(join(job, 'print-projects/old.3mf'), 'PK-old')
     fakePe('exit 0')
     expect((await finishPart(job)).ok).toBe(false)
+  })
+  it('no lock: the print check does not run', async () => {
+    script('bwrap', 'exit 1'); fakePe(`${make3mf('PK12')}\nexit 0`)
+    expect(await finishPart(job)).toMatchObject({ ok: false, problem: NO_LOCK })
+    expect(existsSync(join(job, 'print-projects'))).toBe(false)
   })
   it('OrcaSlicer missing in the doctor output gives the plain line', async () => {
     fakePe('echo "FAIL no slicer"\nexit 1', 'ok python\nmissing OrcaSlicer: printable and orient exit 2; check still works')

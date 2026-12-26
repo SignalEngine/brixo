@@ -1,12 +1,12 @@
 // setup/engineer.sh run for real, on a throwaway copy: fake HOME, and every outside command is a stub that logs its call. Nothing here touches this machine.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 const SCRIPT = new URL('../setup/engineer.sh', import.meta.url)
-const TOOLS = ['bash', 'sh', 'mkdir', 'mktemp', 'chmod', 'cat', 'dirname', 'grep', 'sed', 'rm', 'mv', 'ln', 'readlink', 'cp']
+const TOOLS = ['bash', 'sh', 'mkdir', 'mktemp', 'chmod', 'cat', 'dirname', 'grep', 'sed', 'rm', 'mv', 'ln', 'readlink', 'cp', 'cmp', 'tee', 'install']
 const TREE = 'a44e3608a6256733287861689ff72312254170cc'
 const SHA = 'd12fb8c8eac1aecd2dfb6377acd48f994f8fa439ed5292fa532dd82880f029fd'
 const START = 'This installs the designer: the free programs Brixo needs to design 3D prints. It downloads about 800 MB and takes 5 to 20 minutes. A lot of text will scroll. That is normal. Keep this window open.'
@@ -22,7 +22,9 @@ beforeEach(() => {
   root = join(t, 'brixo', 'hub'); home = join(t, 'home'); bin = join(t, 'bin'); log = join(t, 'calls'); box = join(t, 'box')
   for (const d of [join(root, 'setup'), home, bin, box]) mkdirSync(d, { recursive: true })
   writeFileSync(log, '')
-  copyFileSync(SCRIPT, join(root, 'setup/engineer.sh'))
+  // The two places outside the home folder move into the throwaway one, and the owner stays this user.
+  writeFileSync(join(root, 'setup/engineer.sh'), readFileSync(SCRIPT, 'utf8').replace('/usr/local/lib/brixo/bwrap', lockCopy()).replaceAll('/etc/apparmor.d', join(t, 'apparmor.d')).replace('-o root -g "$(id -gn)" ', ''))
+  mkdirSync(join(t, 'apparmor.d'))
   for (const n of TOOLS) symlinkSync(execFileSync('sh', ['-c', `command -v ${n}`]).toString().trim(), join(bin, n))
   state('glibc', 'glibc 2.39'); state('arch', 'x86_64'); state('os', 'Linux'); state('free', '9000000'); state('head', TREE); state('missing', ''); state('doctor-missing', ''); state('uid', '1000')
   stub('uname', `[ "$1" = -m ] && cat "${box}/arch" || cat "${box}/os"`)
@@ -52,6 +54,9 @@ esac`)
   stub('curl', `[ -e "${box}/offline" ] && exit 6
 while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done
 printf '#!/bin/sh\\nmkdir -p squashfs-root/resources/profiles\\necho run >squashfs-root/AppRun\\nchmod +x squashfs-root/AppRun\\n' >"$out"`)
+  // box/nolock: this computer refuses the lock, except to the allowed copy.
+  stub('bwrap', `case "$0" in "${lockCopy()}") [ -e "${box}/allowed" ] ;; *) ! [ -e "${box}/nolock" ] ;; esac`)
+  stub('apparmor_parser', `[ -e "${box}/badrule" ] && exit 1; : >"${box}/allowed"`)
   stub('sha256sum', `read -r sum file; echo "sha256 $sum" >>"${log}"; [ -e "${box}/badsum" ] && exit 1; exit 0`)
 })
 afterEach(() => rmSync(t, { recursive: true, force: true }))
@@ -62,6 +67,7 @@ const install = (args: string[] = [], path = [bin]) => {
   })
   return { out: r.stdout + r.stderr, code: r.status }
 }
+const lockCopy = () => join(t, 'lock/bwrap')
 const calls = () => readFileSync(log, 'utf8')
 const peDir = () => join(home, '.local/share/print-engineer')
 const orcaDir = () => join(home, '.local/share/orca-slicer')
@@ -241,6 +247,37 @@ describe('engineer.sh: failures end in plain words', () => {
     expect(code).toBe(2)
     expect(out).toContain('Usage: engineer.sh [--dry-run]')
     expect(calls()).not.toMatch(/^(git|curl|sudo|apt-get) /m)
+  })
+})
+
+describe('engineer.sh: the safety lock', () => {
+  it('works already: nothing is copied, no sudo', () => {
+    const { out, code } = install()
+    expect(code, out).toBe(0)
+    expect(existsSync(lockCopy())).toBe(false); expect(calls()).not.toMatch(/^(sudo|apparmor_parser) /m)
+  })
+  it('refused: only our own copy gets the permission, the second run changes nothing, an updated bwrap is copied again', () => {
+    state('nolock', ''); state('nopasswd', '')
+    const { out, code } = install()
+    expect(code, out).toBe(0)
+    expect(out).toContain('a copy of the lock program goes to'); expect(out).toContain('The designer is ready.')
+    expect(readFileSync(join(t, 'apparmor.d/brixo-bwrap'), 'utf8')).toContain(`profile brixo-bwrap ${lockCopy()} flags=(unconfined) {\n  userns,\n}`)
+    expect(lstatSync(lockCopy()).mode & 0o777).toBe(0o750)
+    writeFileSync(log, '')
+    expect(install().code).toBe(0); expect(calls()).not.toMatch(/^apparmor_parser /m)
+    writeFileSync(join(bin, 'bwrap'), `${readFileSync(join(bin, 'bwrap'), 'utf8')}# newer\n`); chmodSync(join(bin, 'bwrap'), 0o755)
+    expect(install().code).toBe(0); expect(readFileSync(lockCopy(), 'utf8')).toContain('# newer')
+  })
+  it('refused, and nobody can type a password: exit 3 with the next step', () => {
+    state('nolock', '')
+    const { out, code } = install()
+    expect(code, out).toBe(3)
+    expect(out).toContain('Open a terminal on this computer and run: hub install engineer'); expect(out).not.toContain('The designer is ready.')
+  })
+  it.each([['the rule does not load', () => { state('nopasswd', ''); state('badrule', '') }, 'The safety lock could not be set up.'], ['no AppArmor here', () => rmSync(join(t, 'apparmor.d'), { recursive: true }), 'This computer refuses the safety lock']])('%s: plain words, never "ready"', (_n, arrange, words) => {
+    state('nolock', ''); arrange()
+    const { out, code } = install()
+    expect(code, out).toBe(1); expect(out).toContain(words); expect(out).not.toContain('The designer is ready.')
   })
 })
 

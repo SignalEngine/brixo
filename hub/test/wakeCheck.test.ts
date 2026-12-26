@@ -8,24 +8,40 @@ const rig = () => { let t = 0; const c = createWakeCheck({ now: () => t, hear: a
 describe('wake name check', () => {
   it('answers whether the clip or the session comes first; the session score is rounded', async () => {
     const { c } = rig()
-    const first = c.named(0.97); c.clip(wav('Brixo.'), 0.9712)
+    const first = c.named(0.97, 'a'); c.clip(wav('Brixo.'), 0.9712, 'a')
     expect(await first).toBe(true)
-    c.clip(wav('put the bins out'), 0.9876)
-    expect(await c.named(0.99)).toBe(false)
+    c.clip(wav('put the bins out'), 0.9876, 'a')
+    expect(await c.named(0.99, 'a')).toBe(false)
   })
   it('a failed check is "not known", never "no name"', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { c } = rig(); c.clip(wav('down'), 0.99)
-    expect(await c.named(0.99)).toBeNull()
+    const { c } = rig(); c.clip(wav('down'), 0.99, 'a')
+    expect(await c.named(0.99, 'a')).toBeNull()
     err.mockRestore()
   })
   it('never uses the clip of another or an old wake, and uses each clip once', async () => {
     const { c, pass } = rig(); let got: unknown = 'waiting'
-    c.clip(wav('Brixo'), 0.99); pass(6000); c.clip(wav('Brixo'), 0.8)
-    void c.named(0.99).then((v) => { got = v }); await new Promise((r) => setTimeout(r, 0))
+    c.clip(wav('Brixo'), 0.99, 'a'); pass(6000); c.clip(wav('Brixo'), 0.8, 'a')
+    void c.named(0.99, 'a').then((v) => { got = v }); await new Promise((r) => setTimeout(r, 0))
     expect(got).toBe('waiting')
-    c.clip(wav('no'), 0.99); await new Promise((r) => setTimeout(r, 0))
+    c.clip(wav('no'), 0.99, 'a'); await new Promise((r) => setTimeout(r, 0))
     expect(got).toBe(false)
+  })
+})
+
+describe('two phones that score the same', () => {
+  it('each gets the answer of its own sound', async () => {
+    const { c } = rig(); const one = c.named(0.99, '192.0.2.1')
+    c.clip(wav('put the bins out'), 0.99, '192.0.2.2'); c.clip(wav('Brixo'), 0.99, '192.0.2.1')
+    expect(await one).toBe(true); expect(await c.named(0.99, '192.0.2.2')).toBe(false)
+  })
+  it('the same address wins over a phone that only might be the same', async () => {
+    const { c } = rig(); c.clip(wav('put the bins out'), 0.99, '2001:db8::2'); c.clip(wav('Brixo'), 0.99, '192.0.2.1')
+    expect(await c.named(0.99, '192.0.2.1')).toBe(true)
+  })
+  it('one phone on IPv4 and IPv6 is still one phone', async () => {
+    const { c } = rig(); c.clip(wav('Brixo'), 0.99, '2001:db8::1')
+    expect(await c.named(0.99, '192.0.2.1')).toBe(true)
   })
 })
 

@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { spawn, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, renameSync, copyFileSync, rmSync, openSync, readSync, closeSync, statSync, existsSync, utimesSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, lstatSync, readFileSync, writeFileSync, renameSync, copyFileSync, rmSync, openSync, readSync, closeSync, statSync, existsSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { localDay } from './day.js'
@@ -13,6 +13,8 @@ const run = promisify(execFile)
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 const isPng = (path: string): boolean => {
   try {
+    const st = lstatSync(path) // a link or a pipe that the drawing AI left there is not a picture
+    if (!st.isFile() || st.size > 50 << 20) return false
     const fd = openSync(path, 'r'), b = Buffer.alloc(8)
     try { readSync(fd, b, 0, 8, 0) } finally { closeSync(fd) }
     return b.equals(PNG)
@@ -23,15 +25,17 @@ const put = (from: string, to: string) => {
   try { renameSync(from, to) } catch { copyFileSync(from, to) } // rename fails across filesystems (/tmp -> data/)
 }
 
+// The Hub's own keys stay out of the drawing AI.
+const CODEX_ENV = ['PATH', 'HOME', 'LANG', 'TMPDIR', 'USER', 'CODEX_HOME', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS'] // the last two: a login kept in the desktop's keyring
 export function codexEngine(opts: { bin?: string; timeoutMs?: number } = {}): Engine {
   const bin = opts.bin ?? 'codex', timeoutMs = opts.timeoutMs ?? 300_000
   return (prompt, refs, outPath) => new Promise((resolve) => {
-    const dir = mkdtempSync(join(tmpdir(), 'codex-art-'))
+    const dir = mkdtempSync(join(tmpdir(), 'codex-art-')) // Codex's own lock takes the first bwrap on PATH: on Ubuntu the copy of setup/engineer.sh is the one that may work
     const done = (r: 'ok' | 'failed') => { rmSync(dir, { recursive: true, force: true }); resolve(r) }
     const args = ['exec', '--skip-git-repo-check', '-s', 'workspace-write', '-C', dir]
     if (refs.length) args.push('-i', ...refs)
     // stdout/stderr are discarded: they can echo the prompt.
-    const child = spawn(bin, args, { cwd: dir, stdio: ['pipe', 'ignore', 'ignore'] })
+    const child = spawn(bin, args, { cwd: dir, env: { ...Object.fromEntries(CODEX_ENV.flatMap((k) => process.env[k] === undefined ? [] : [[k, process.env[k]]])), PATH: `/usr/local/lib/brixo:${process.env.PATH}` }, stdio: ['pipe', 'ignore', 'ignore'] })
     let over = false
     const timer = setTimeout(() => { over = true; child.kill('SIGKILL') }, timeoutMs)
     child.on('error', () => { clearTimeout(timer); done('failed') })

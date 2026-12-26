@@ -16,6 +16,10 @@ const MAX_SESSION_MS = 5 * 60_000
 export interface RelayOpts { deepgramUrl?: string; maxSessionMs?: number; allowed: (req: IncomingMessage) => boolean }
 
 // Same-origin only: the browser's Origin host must equal the Host it connected to.
+export type Header = (name: string) => string | undefined
+// The real address of the caller: tailscale serve adds it last.
+export const forwardedIp = (header: Header) => (header('x-forwarded-for') ?? '').split(',').pop()!.trim()
+
 export function sameOrigin(req: IncomingMessage): boolean {
   try { return !!req.headers.origin && new URL(req.headers.origin).host === req.headers.host } catch { return false }
 }

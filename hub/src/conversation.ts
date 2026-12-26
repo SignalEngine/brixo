@@ -42,7 +42,7 @@ const TIME_PREFIX = /^\[\d\d:\d\d\] /
 import { buildContext, londonNow } from './ingest.js'
 import { partRequest } from './stack.js'
 import type { Store } from './store.js'
-import { TALK_PATH, pathOf, sameOrigin } from './voiceRelay.js'
+import { TALK_PATH, forwardedIp, pathOf, sameOrigin } from './voiceRelay.js'
 import { visemeStream, type Alignment, type Viseme } from './visemes.js'
 import { laptopDone, laptopLine, type LaptopRecent, type LastSaid } from './laptop.js'
 
@@ -2209,7 +2209,7 @@ export type TalkAttach = {
   laptopRecent?: TalkDeps['laptopRecent']
   laptopHalt?: TalkDeps['laptopHalt']
   lastSaid?: TalkDeps['lastSaid']
-  wakeNamed?: TalkDeps['wakeNamed']
+  wakeNamed?: (score: number, from: string) => Promise<boolean | null> // from: the phone's address
   act: TalkDeps['act']
   timer?: TalkDeps['timer']
   name?: TalkDeps['name']
@@ -2261,7 +2261,7 @@ export function attachTalk(server: { on(ev: 'upgrade', fn: (req: IncomingMessage
           audio: (b) => { rec?.out(b); if (browser.readyState === WebSocket.OPEN) browser.send(b, { binary: true }) },
           close: () => browser.close(),
         },
-        model: a.model, voice: a.voice, cap: a.cap, context: a.context, laptopRecent: a.laptopRecent, laptopHalt: a.laptopHalt, lastSaid: a.lastSaid, wakeNamed: a.wakeNamed, act: a.act, timer: a.timer, name: a.name, record: a.record, recent: a.recent, log: a.log, modelName: a.modelName, card: a.card, hooverCard: a.hooverCard, menuCard: a.menuCard, screen: a.screen, look: a.look, prepare: a.prepare, wake: a.wake, quiet: a.quiet, voiceMood: a.voiceMood, moodText: a.moodText, moodSaid: a.moodSaid, bubble: a.bubble, cook: a.cook, russian: a.russian, clock: a.clock ?? realClock,
+        model: a.model, voice: a.voice, cap: a.cap, context: a.context, laptopRecent: a.laptopRecent, laptopHalt: a.laptopHalt, lastSaid: a.lastSaid, wakeNamed: a.wakeNamed && ((score) => a.wakeNamed!(score, forwardedIp((h) => req.headers[h]?.toString()))), act: a.act, timer: a.timer, name: a.name, record: a.record, recent: a.recent, log: a.log, modelName: a.modelName, card: a.card, hooverCard: a.hooverCard, menuCard: a.menuCard, screen: a.screen, look: a.look, prepare: a.prepare, wake: a.wake, quiet: a.quiet, voiceMood: a.voiceMood, moodText: a.moodText, moodSaid: a.moodSaid, bubble: a.bubble, cook: a.cook, russian: a.russian, clock: a.clock ?? realClock,
       })
       a.session?.(true)
       let closed = false

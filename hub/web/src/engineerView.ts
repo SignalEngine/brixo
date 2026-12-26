@@ -5,7 +5,7 @@ export interface EngJob {
   questions: { ask: string; options: string[] }[]; asking: number; answers: { ask: string; answer: string }[]; files: string[]; problem: string | null
   picture: string | null; pictures: number; session: string | null; talk: { who: 'you' | 'brixo'; text: string }[]; agreed: string | null; saved: boolean; savedAs: string[]; prev: boolean
 }
-export interface Ready { ai: boolean; printEngineer: boolean; laptop: boolean; slicer: boolean | null }
+export interface Ready { ai: boolean; printEngineer: boolean; laptop: boolean; slicer: boolean | null; lock: boolean | null }
 // app: 'browser', or the Android app that can save ('new') or cannot ('old').
 export interface Ctx { alerts: boolean; now: number; app: 'browser' | 'new' | 'old' }
 export type Step = 'talk' | 'picture' | 'design' | 'file'

@@ -1,4 +1,5 @@
 import { laptopSetupScript } from './laptop.js'
+import { forwardedIp, type Header } from './voiceRelay.js'
 import { FEATURE_NAME, featureOn, featuresOn, offReply, routeFeature, shippedFeatures } from './features.js'
 import { picturesLeft, smallCopy, sniffImage } from './artDraw.js'
 import { foodLine } from './foodLine.js'
@@ -176,8 +177,6 @@ const blank = { value: null, unit: null, kcal: null, proteinG: null, carbsG: nul
 const optNum = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
 export type StackCallers = { login: string; ips: string[] }
-type Header = (name: string) => string | undefined
-export const forwardedIp = (header: Header) => (header('x-forwarded-for') ?? '').split(',').pop()!.trim()
 // Shown as is under the comic, redo, style and redraw buttons when the tap isn't from Robin's own phone.
 const PROGRESS_OWNER_ONLY = 'Progress photos can only be used from your own phone.'
 const ART_OWNER_ONLY = 'Pictures can only be started from your own phone.'

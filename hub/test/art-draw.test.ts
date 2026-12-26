@@ -38,6 +38,19 @@ describe('drawing choke point', () => {
     expect(picturesLeft(db, NOW)).toBe(40)
   })
 
+  it('codex gets none of the Hub keys, and a link or a pipe it leaves is not a picture', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cx-')), bin = join(dir, 'codex'), out = join(dir, 'o.png')
+    writeFileSync(join(dir, 'real.png'), Buffer.from(PNG_B64, 'base64'))
+    const fake = (make: string) => { writeFileSync(bin, `#!/bin/bash\nenv > ${dir}/env\n${make}\n`); chmodSync(bin, 0o755) }
+    process.env.HUB_TEST_SECRET = 'sk-hub-secret'
+    try {
+      fake(`cp ${dir}/real.png "$PWD/out.png"; cp ${dir}/real.png ${out}`)
+      await codexEngine({ bin })('p', [], out)
+      const env = readFileSync(join(dir, 'env'), 'utf8')
+      expect(env).toContain('PATH='); expect(env).not.toContain('sk-hub-secret')
+    } finally { delete process.env.HUB_TEST_SECRET }
+    for (const make of [`ln -s ${dir}/real.png out.png`, 'mkfifo out.png']) { fake(make); expect(await codexEngine({ bin })('p', [], join(dir, 'no.png'))).toBe('failed'); expect(existsSync(join(dir, 'no.png'))).toBe(false) }
+  })
   it('no api key: openaiEngine fails at once', async () => {
     let called = false
     const f = (async () => { called = true; return new Response('{}') }) as typeof fetch

@@ -346,10 +346,43 @@ describe('book art jobs', () => {
     expect(s.calls.looks).toEqual(['Fern'])
   })
 
+  it('an old look with no chapter is not known to be safe: looked up again, and a failed lookup does not draw it', async () => {
+    const old = (s: ReturnType<typeof setup>, src: string | null = 'research') => s.db.prepare("UPDATE book_characters SET look = 'a crowned queen', look_src = ?, look_chapter = NULL WHERE name = 'Fern'").run(src)
+    const s = setup(); old(s); s.art.comic(s.id, 11); await s.art.idle()
+    expect(s.calls.looks).toContain('Fern'); expect(JSON.stringify(s.draws)).not.toContain('crowned')
+    const t = setup({ aiOver: { characterLook: async () => { throw new Error('down') } } }); old(t); t.art.comic(t.id, 11); await t.art.idle()
+    expect(JSON.stringify(t.draws)).not.toContain('crowned')
+    const u = setup({ aiOver: { characterLook: async () => { throw new Error('down') } } }); old(u, null); u.art.comic(u.id, 11); await u.art.idle()
+    expect(JSON.stringify(u.draws)).not.toContain('crowned')
+  })
+  it.each([20, null])('a Redo never uses a portrait from a chapter he has not reached, or an unknown one (%s)', async (chapter) => {
+    const s = setup(); s.art.comic(s.id, 11); await s.art.idle()
+    const later = join(s.dir, 'later.png'); writeFileSync(later, PNG)
+    s.db.prepare('UPDATE book_character_refs SET chapter = ?, path = ?').run(chapter, later)
+    const before = s.draws.length; s.art.redoPanel(1, 1); await s.art.idle()
+    const fresh = s.draws.slice(before)
+    expect(fresh.some((d) => d.prompt.startsWith('Character reference portrait'))).toBe(true)
+    expect(fresh.flatMap((d) => d.refs)).not.toContain(later)
+  })
+  it('a Redo does not pay for a portrait it could not use (a look of unknown chapter)', async () => {
+    const s = setup(); s.art.comic(s.id, 11); await s.art.idle()
+    s.db.prepare('DELETE FROM book_character_refs').run()
+    s.db.prepare("UPDATE book_characters SET look = 'another look', look_src = 'research'").run()
+    s.db.prepare("UPDATE book_panels SET prompt = replace(prompt, 'Fern: ', 'Fern: once ')").run()
+    const before = s.draws.length; s.art.redoPanel(1, 1); await s.art.idle()
+    expect(s.draws.slice(before).map((d) => d.prompt.startsWith('Character reference portrait'))).toEqual([false])
+  })
+  it('a style he picks while the AI looks for one is kept and used', async () => {
+    let pick = () => {}
+    const s = setup({ aiOver: { artStyle: async () => { pick(); return 'warm watercolour' } } })
+    pick = () => { s.db.prepare("UPDATE books SET art_style = 'inky' WHERE id = ?").run(s.id) }
+    s.art.comic(s.id, 11); await s.art.idle()
+    expect(arts(s.db)[0]).toMatchObject({ style: 'inky' }); expect(s.db.prepare('SELECT art_style FROM books').get()).toEqual({ art_style: 'inky' })
+  })
   it('a failed web lookup falls back to the cached look; the comic is still drawn', async () => {
     const s = setup({ aiOver: { characterLook: async () => { throw new Error('search timed out') } } })
     const fern = s.db.prepare("SELECT id FROM book_characters WHERE name = 'Fern'").get() as { id: number }
-    s.db.prepare("UPDATE book_characters SET look = 'guess' WHERE id = ?").run(fern.id)
+    s.db.prepare("UPDATE book_characters SET look = 'guess', look_chapter = 10 WHERE id = ?").run(fern.id)
     s.art.comic(s.id, 10); await s.art.idle()
     expect(arts(s.db)[0].status).toBe('ready')
     expect(s.draws.some((d) => d.prompt.includes('Fern: guess'))).toBe(true)

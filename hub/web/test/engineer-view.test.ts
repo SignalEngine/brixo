@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { jobRow, mergeJob, mergeList, screenOf, stepOf, tileText, waitingJob, type EngJob, type Ready, type Status } from '../src/engineerView'
 
 const NOW = Date.parse('2026-12-24T12:00:00Z')
-const READY: Ready = { ai: true, printEngineer: true, laptop: true, slicer: true }
+const READY: Ready = { ai: true, printEngineer: true, laptop: true, slicer: true, lock: true }
 const job = (o: Partial<EngJob> = {}): EngJob => ({
   id: 1, at: '2026-12-24T11:00:00Z', updatedAt: '2026-12-24T11:58:00Z', title: 'Bud vase', words: 'a vase', status: 'question', resumeStatus: null, nextStep: null, say: 'Six ridges.',
   questions: [{ ask: 'What will you put in it?', options: ['One stem', 'Flowers'] }], asking: 0, answers: [], files: [], problem: null, picture: null, pictures: 0, session: null,

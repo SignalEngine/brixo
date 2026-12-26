@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import type { Step, Turn } from '../src/partRunner.js'
+import { NO_LOCK, type Step, type Turn } from '../src/partRunner.js'
 import { CHOOSE_Q, DESIGN_Q, KEPT, codexOnlyDraw } from '../src/partJobs.js'
 import { AT, ASK, GLB, SHAPE, setup, tmp } from './partFakes.js'
 
@@ -45,6 +45,11 @@ describe('the first question', () => {
     const again = s.jobs.take('carry on', LATER, '')!
     await again.done
     expect(s.row(1).status).toBe('question')
+  })
+  it('a computer that refuses the safety lock says so, with the fix', async () => {
+    const s = setup({ scripts: { ask: [{ status: 'failed', say: '', questions: [], files: [], problem: NO_LOCK }] } })
+    expect((await s.jobs.start(START)).reply).toBe(`I've saved the idea. ${NO_LOCK}`)
+    expect(s.row(1)).toMatchObject({ status: 'failed', resume_status: 'thinking' })
   })
   it('missing Print Engineer or Claude Code is saved as a failed job with the plain line', async () => {
     const s = setup({ ready: () => ({ ai: true, printEngineer: false }) })
@@ -203,6 +208,29 @@ describe('design, approval, finish', () => {
     await s.jobs.approve(id).done
     expect(s.row(id)).toMatchObject({ status: 'failed', resume_status: 'finishing' })
     expect(s.steps).not.toContain('repair')
+  })
+  it('a refused lock is not a fault of the design: no repair turn, and Retry runs the print check again', async () => {
+    const s = setup()
+    const id = await toDesign(s)
+    s.finish.mockResolvedValueOnce({ ok: false, files: [], fails: [], problem: NO_LOCK })
+    await s.jobs.approve(id).done
+    expect(s.row(id)).toMatchObject({ status: 'failed', resume_status: 'finishing', repaired: 0 }); expect(s.steps).not.toContain('repair')
+    await s.jobs.retry(id).done
+    expect(s.row(id).status).toBe('done')
+  })
+  it('no lock: the photo does not go to the picture AI either', async () => {
+    const s = setup({ lock: async () => false })
+    const id = await toChoose(s)
+    expect(s.draw).not.toHaveBeenCalled(); expect(s.row(id)).toMatchObject({ status: 'choose', picture: null })
+  })
+  it('Stop while the lock is being checked: the photo stays here', async () => {
+    let answer = (_: boolean): void => {}
+    const s = setup({ lock: () => new Promise<boolean>((r) => { answer = r }) })
+    await s.jobs.start({ words: 'a vase', at: AT }); s.jobs.answer(1, 'Star')
+    const drawing = s.jobs.answer(1, 'Small')
+    expect(s.row(1).status).toBe('picturing')
+    s.jobs.stop(1); answer(true); await drawing.done
+    expect(s.draw).not.toHaveBeenCalled(); expect(s.row(1).status).toBe('stopped')
   })
   it('a design turn that says "failed" gives a stuck notice, no design state', async () => {
     const s = setup({ scripts: { design: [{ status: 'failed', say: '', questions: [], files: [], problem: 'I could not make the preview of the design.' }] } })

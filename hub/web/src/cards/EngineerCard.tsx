@@ -24,6 +24,7 @@ const AFTER = "It downloads about 800 MB and takes 5 to 20 minutes. This message
 export const SETUP = {
   slicer: 'One thing is missing: OrcaSlicer and its helpers, the free programs that make the file for your printer. You can start now, I only need them at the last step. To add them:',
   printEngineer: 'The designer is missing: free programs that draw the parts and make the print file. To add it:',
+  lock: 'The designer may only work behind a safety lock, and this computer does not allow that lock yet. To allow it:',
 }
 const TOUCH_MS = 15_000
 export const POLL_WORK_MS = 3_000, POLL_REST_MS = 15_000
@@ -112,7 +113,8 @@ export function ListView(p: { jobs: EngJob[]; ready: Ready | null; busy: boolean
     <div class="eng">
       {p.ready && !p.ready.ai && <p class="notice" role="alert">{NO_AI}</p>}
       {p.ready && !p.ready.printEngineer && <SetupNote kind="printEngineer" />}
-      {p.ready?.printEngineer && p.ready.slicer === false && <SetupNote kind="slicer" />}
+      {p.ready?.printEngineer && p.ready.slicer === false && p.ready.lock !== false && <SetupNote kind="slicer" />}
+      {p.ready?.printEngineer && p.ready.ai && p.ready.lock === false && <SetupNote kind="lock" />}
       <section class="card eng-new">
         <h3>What shall we make?</h3>
         {!p.jobs.length && <p>{FIRST_TIME}</p>}
@@ -372,7 +374,7 @@ export function EngineerCard() {
 
   // The setup rows go away by themselves.
   const slicerUnknown = !!ready?.printEngineer && ready.slicer === null // without Print Engineer the check cannot know
-  const missing = !!ready && (ready.slicer === false || !ready.printEngineer || !ready.ai)
+  const missing = !!ready && (ready.slicer === false || ready.lock === false || !ready.printEngineer || !ready.ai)
   useEffect(() => {
     if (!slicerUnknown && !missing) return
     const t = setInterval(() => { if (!document.hidden) void loadReady() }, slicerUnknown ? POLL_WORK_MS : POLL_REST_MS)

@@ -152,7 +152,11 @@ const toolArgs = (step: Step, pe: ReturnType<typeof findPrintEngineer>): string[
 const home = (env: NodeJS.ProcessEnv): string => env.HOME || homedir()
 const claudeDir = (env: NodeJS.ProcessEnv): string => env.CLAUDE_CONFIG_DIR || join(home(env), '.claude') // may be a link: Claude looks under this name
 // The lock has two walls. Inner: Claude Code's own sandbox around each command (no internet, writes only in the job folder and /tmp, no reading of the Claude login and history).
-// shortcut: a computer that cannot run the lock (no bubblewrap or socat, or Ubuntu's own block on it) designs without it, as before.
+// A computer that cannot run the lock does not design at all: the AI reads photos and words from outside, so it never runs open.
+export const NO_LOCK = 'This computer cannot run the safety lock the designer needs. On that computer, type: hub install engineer'
+// Ubuntu 24.04+ refuses bubblewrap to a normal user. setup/engineer.sh makes this copy, owned by root, and allows only it.
+const OWN_BWRAP = '/usr/local/lib/brixo/bwrap'
+const bwrap = (): string => existsSync(OWN_BWRAP) ? OWN_BWRAP : 'bwrap'
 export const lockSettings = (env: NodeJS.ProcessEnv, pe: ReturnType<typeof findPrintEngineer> = null): object => ({ sandbox: {
   enabled: true, failIfUnavailable: true, autoAllowBashIfSandboxed: true, allowUnsandboxedCommands: false,
   network: { allowAllUnixSockets: true }, // xvfb and f3d talk over one; the outer wall leaves no other socket to reach
@@ -160,25 +164,28 @@ export const lockSettings = (env: NodeJS.ProcessEnv, pe: ReturnType<typeof findP
 } })
 // Outer: Claude itself starts in an empty view of the computer that holds only what is listed here. No Hub folder, no home folder, no /run or /var: a socket there (systemd, docker) runs commands outside the lock.
 // The Claude folder is the owner's real one, writable: the login renews itself, and a copy would leave the real one out of date.
-export function onlyNeeded(dir: string, tmp: string, pe: ReturnType<typeof findPrintEngineer>, env: NodeJS.ProcessEnv): string[] {
+// ai = false is the print check: no Claude folder, no internet, and a private view of the running programs.
+export function onlyNeeded(dir: string, tmp: string, pe: ReturnType<typeof findPrintEngineer>, env: NodeJS.ProcessEnv, ai = true, root = process.getuid?.() === 0): string[] {
   const ro = (p: string) => ['--ro-bind-try', p, p]
   const system = ['/bin', '/sbin', '/lib', '/lib32', '/lib64'].flatMap((p) => { try { return lstatSync(p).isSymbolicLink() ? ['--symlink', readlinkSync(p), p] : ro(p) } catch { return [] } })
   const paths = (env.PATH ?? '').split(':').filter((d) => isAbsolute(d) && existsSync(d))
   const behind = (name: string): string[] => { const p = paths.map((d) => join(d, name)).find(existsSync); return p ? [dirname(real(p))] : [] } // a command there is often a link to its own folder
-  const slicer = behind('orca-slicer').map((d) => basename(d) === 'bin' ? dirname(d) : d)
-  const homes = [...paths, ...behind('claude'), ...slicer, join(home(env), '.config/print-engineer'), ...(pe ? [real(pe.dir), dirname(dirname(real(pe.python)))] : [])]
+  const tools = ['orca-slicer', 'print-engineer'].flatMap(behind).map((d) => basename(d) === 'bin' && d !== real(join(home(env), '.local/bin')) ? dirname(d) : d) // a program's own bin folder: all of it. Never all of ~/.local
+  const homes = [...paths, ...behind('claude'), ...tools, join(home(env), '.config/print-engineer'), ...(pe ? [real(pe.dir), dirname(dirname(real(pe.python)))] : [])]
     .filter((p) => p !== '/' && !/^\/(usr|bin|sbin)(\/|$)/.test(p))
   const dns = real('/etc/resolv.conf')
   return [
     '--ro-bind', '/usr', '/usr', '--ro-bind', '/etc', '/etc', ...system, '--dev', '/dev',
-    '--dev-bind', '/proc', '/proc', // the inner wall makes its own; Linux refuses that inside a second private one
+    // Its own processes only: whatever a run leaves behind ends with it. Not for the AI of a Hub that runs as root: there Linux refuses the inner wall its own /proc.
+    // Never --unshare-pid with the computer's /proc: Claude then cannot find its own commands there and waits for ever.
+    ...(ai && root ? ['--dev-bind', '/proc', '/proc'] : ['--unshare-pid', '--proc', '/proc']), ...(ai ? [] : ['--unshare-net']),
     '--bind', tmp, '/tmp', ...(dns.startsWith('/etc/') ? [] : ro(dns)), ...[...new Set(homes)].flatMap(ro),
-    '--bind-try', real(claudeDir(env)), claudeDir(env), '--bind', real(dir), real(dir), '--chdir', real(dir), '--die-with-parent', '--',
+    ...(ai ? ['--bind-try', real(claudeDir(env)), claudeDir(env)] : []), '--bind', real(dir), real(dir), '--chdir', real(dir), '--die-with-parent', '--',
   ]
 }
-async function canLock(dir: string, wall: string[], pe: ReturnType<typeof findPrintEngineer>, env: NodeJS.ProcessEnv): Promise<boolean> {
+async function canLock(dir: string, wall: string[], pe: ReturnType<typeof findPrintEngineer>, env: NodeJS.ProcessEnv, signal?: AbortSignal): Promise<boolean> {
   if (!haveCommand('socat', env)) return false
-  const ok = async (cmd: string[]) => (await exec('bwrap', [...wall, ...cmd], { cwd: dir, env, ms: 15_000 })).code === 0
+  const ok = async (cmd: string[]) => (await exec(bwrap(), [...wall, ...cmd], { cwd: dir, env, ms: 15_000, signal })).code === 0
   const all = await Promise.all([
     ok(['bwrap', '--ro-bind', '/', '/', '--unshare-user', '--unshare-net', '--unshare-pid', '--proc', '/proc', '--dev', '/dev', '--', 'true']),
     ok(['claude', '--version']), ...(pe && existsSync(pe.python) ? [ok([pe.python, '-c', 'pass'])] : []),
@@ -202,27 +209,33 @@ export function dropOldTmp(now = Date.now(), base = tmpdir()): void {
   for (const n of names) if (n.startsWith(TMP_PREFIX)) try { const p = join(base, n); if (now - statSync(p).mtimeMs > 3_600_000) rmSync(p, { recursive: true, force: true }) } catch { /* another user's */ }
 }
 
-export const runTurn: Run = async (dir, step, signal) => {
-  const pe = findPrintEngineer(), env0 = pick(subscriptionEnv(), KEEP_ENV)
-  if (reads(step)) return turn(dir, step, signal, pe, env0, null)
+// Gives f a private /tmp, removed after it.
+async function withTmp<T>(f: (tmp: string) => Promise<T>): Promise<T> {
   const tmp = mkdtempSync(join(tmpdir(), TMP_PREFIX))
-  const locked = { ...env0, TMPDIR: '/tmp' }, wall = onlyNeeded(dir, tmp, pe, locked)
-  try {
-    if (await canLock(dir, wall, pe, locked)) return await turn(dir, step, signal, pe, locked, wall)
-    console.warn('part job: this computer cannot run the lock (bubblewrap and socat), so the design AI runs without it')
-    return await turn(dir, step, signal, pe, env0, null)
-  } finally { rmSync(tmp, { recursive: true, force: true }) }
+  try { return await f(tmp) } finally { rmSync(tmp, { recursive: true, force: true }) }
 }
 
-async function turn(dir: string, step: Step, signal: AbortSignal | undefined, pe: ReturnType<typeof findPrintEngineer>, env: NodeJS.ProcessEnv, wall: string[] | null): Promise<Turn> {
+export const runTurn: Run = (dir, step, signal) => withTmp(async (tmp) => {
+  const pe = findPrintEngineer(), env = { ...pick(subscriptionEnv(), KEEP_ENV), TMPDIR: '/tmp' }, wall = onlyNeeded(dir, tmp, pe, env)
+  if (await canLock(dir, wall, pe, env, signal)) return turn(dir, step, signal, pe, env, wall)
+  return FAILED(signal?.aborted ? 'Stopped.' : NO_LOCK)
+})
+
+/** Can this computer run the lock? For the Engineer page, before a job starts. */
+export const haveLock = (): Promise<boolean> => withTmp((dir) => withTmp((tmp) => {
+  const pe = findPrintEngineer(), env = { ...pick(subscriptionEnv(), KEEP_ENV), TMPDIR: '/tmp' }
+  return canLock(dir, onlyNeeded(dir, tmp, pe, env), pe, env)
+}))
+
+async function turn(dir: string, step: Step, signal: AbortSignal | undefined, pe: ReturnType<typeof findPrintEngineer>, env: NodeJS.ProcessEnv, wall: string[]): Promise<Turn> {
   const args = [
     '-p', `Do the "${step}" step for this job now. Read brief.md first.`, '--model', 'sonnet', '--effort', 'medium', '--append-system-prompt', rules(step, pe),
     '--json-schema', JSON.stringify(schemaFor(step)), '--output-format', 'json', ...toolArgs(step, pe),
-    ...(wall ? ['--settings', JSON.stringify(lockSettings(env, pe))] : []),
+    ...(reads(step) ? [] : ['--settings', JSON.stringify(lockSettings(env, pe))]), // the inner wall is for commands, and these steps have none
     '--strict-mcp-config', '--setting-sources', '', '--no-session-persistence',
   ]
   const before = [stamp(dir, 'view.glb'), stamp(dir, 'look.png')]
-  const r = await exec(wall ? 'bwrap' : 'claude', wall ? [...wall, 'claude', ...args] : args, { cwd: dir, env, ms: LIMIT_MS[step], signal })
+  const r = await exec(bwrap(), [...wall, 'claude', ...args], { cwd: dir, env, ms: LIMIT_MS[step], signal })
   if (r.over) return FAILED(signal?.aborted ? 'Stopped.' : 'The AI took too long.')
   if (r.code !== 0) return FAILED('The AI did not finish.')
   let answer: { is_error?: boolean; structured_output?: unknown; type?: string } | undefined
@@ -261,9 +274,13 @@ function threeMf(dir: string): Map<string, number> {
 export const missingTools = (text: string): string[] => [...text.matchAll(/^missing\s+(OrcaSlicer|xvfb-run|f3d|ffmpeg):/gm)].map((m) => m[1]!)
 
 // The Hub runs the print check itself. Pass = exit 0 AND a new .3mf that starts with PK. The output holds a private viewer link: it is read here and never stored or logged; only FAIL lines, links removed, leave.
-export const finishPart: Finish = async (dir, signal) => {
-  const before = threeMf(dir)
-  const r = await exec('print-engineer', ['finish', dir], { cwd: dir, env: pick(process.env, TOOL_ENV), ms: LIMIT_MS.finish, signal })
+// It opens files the AI made, so it runs behind the wall too.
+export const finishPart: Finish = (dir, signal) => withTmp(async (tmp) => {
+  const before = threeMf(dir), { DISPLAY: _, ...kept } = pick(process.env, TOOL_ENV), env = { ...kept, TMPDIR: '/tmp' }
+  const wall = onlyNeeded(dir, tmp, findPrintEngineer(), env, false)
+  if ((await exec(bwrap(), [...wall, 'true'], { cwd: dir, env, ms: 15_000, signal })).code !== 0) return { ok: false, files: [], fails: [], problem: signal?.aborted ? 'Stopped.' : NO_LOCK }
+  const r = await exec(bwrap(), [...wall, 'print-engineer', 'finish', real(dir)], { cwd: dir, env, ms: LIMIT_MS.finish, signal })
+  plainOnly(dir)
   const fails = `${r.out}\n${r.err}`.split('\n').filter((l) => /\bFAIL\b/.test(l)).map((l) => cleanText(l)).filter(Boolean).slice(0, 12)
   if (r.over) return { ok: false, files: [], fails, problem: signal?.aborted ? 'Stopped.' : 'The print check took too long.' }
   const fresh = [...threeMf(dir)].filter(([p, m]) => before.get(p) !== m && head(p, 2)?.toString('latin1') === 'PK').map(([p]) => relative(dir, p)).sort()
@@ -273,7 +290,7 @@ export const finishPart: Finish = async (dir, signal) => {
   const doctor = await exec('print-engineer', ['doctor'], { cwd: dir, env: pick(process.env, TOOL_ENV), ms: 30_000 })
   if (missingTools(`${doctor.out}\n${doctor.err}`).length) return { ok: false, files: [], fails, problem: 'This computer needs OrcaSlicer and its helpers to make the print file.' }
   return { ok: false, files: [], fails, problem: r.code === 0 ? 'The print check made no print file.' : fails[0] ?? 'The print check did not pass.' }
-}
+})
 
 // null = the check itself could not run.
 export async function haveSlicer(): Promise<boolean | null> {

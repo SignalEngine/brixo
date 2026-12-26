@@ -40,7 +40,7 @@ export function setup(over: Partial<PartJobsDeps> & { scripts?: Partial<Record<S
   const finish = vi.fn(async (dir: string): Promise<FinishResult> => { mkdirSync(join(dir, 'print-projects'), { recursive: true }); writeFileSync(join(dir, 'print-projects/a.3mf'), 'PK'); return { ok: true, files: ['print-projects/a.3mf'], fails: [] } })
   const deps: PartJobsDeps = {
     store, run, draw, finish, now, root, notify: async (text, file, job, o) => { notes.push({ text, ...(file ? { file } : {}) }); sent.push({ text, job, alert: o?.alert, quiet: o?.quiet }) },
-    designsDir: join(root, 'designs'), lookMs: 0, slicer: async () => true, hasLaptopFolder: () => true,
+    designsDir: join(root, 'designs'), lookMs: 0, slicer: async () => true, lock: async () => true, hasLaptopFolder: () => true,
     ready: () => ({ ai: true, printEngineer: true }), waitMs: 50, ...over,
   }
   delete (deps as { scripts?: unknown }).scripts

@@ -47,11 +47,39 @@ foreign() { CAUSE="$1 was not made by this install, and it does not work."; NEXT
 ours() { [ -L "$1" ] && case "$(readlink "$1")" in "$2"/*) true ;; *) false ;; esac; }
 present() { [ -e "$1" ] || [ -L "$1" ]; }
 
+# The designer reads words and photos, so it only works behind a lock (bubblewrap). Ubuntu 24.04+ refuses that lock to a normal user.
+# Then this makes a copy that only this user's group can start, and allows that copy alone. The normal bwrap stays refused.
+LOCK_COPY=/usr/local/lib/brixo/bwrap
+LOCK_RULE=/etc/apparmor.d/brixo-bwrap
+lock_works() { # the same walls as hub/src/partRunner.ts
+  local proc=(--unshare-pid --proc /proc)
+  [ "$(id -u)" != 0 ] || proc=(--dev-bind /proc /proc)
+  "$1" --ro-bind / / --dev /dev "${proc[@]}" -- bwrap --ro-bind / / --unshare-user --unshare-net --unshare-pid --proc /proc --dev /dev -- true >/dev/null 2>&1
+}
+
+SUDO=()
+need_root() { # <the line to show when nobody can type a password>
+  [ "$(id -u)" != 0 ] || return 0
+  if sudo -n true >/dev/null 2>&1; then
+    echo "$ASKS"
+  elif [ ! -t 0 ]; then
+    printf '%s\n' "$1"
+    exit 3
+  else
+    echo "$ASKS"
+    sudo -v || die 'The password was not accepted.'
+  fi
+  SUDO=(sudo)
+}
+ASKS='It may ask for the password you use to log in to this computer. Nothing shows while you type it. That is normal. Type it and press Enter.'
+
 case "$#:${1:-}" in
   0:) ;;
   1:--dry-run) DRY=1 ;;
   *) echo 'Usage: engineer.sh [--dry-run]' >&2; exit 2 ;;
 esac
+# With sudo everything would go to root's folders, where Brixo does not look.
+if [ "$(id -u)" = 0 ] && [ ! -O "$REPO" ]; then ENDING=0; echo "Run this without sudo: $AGAIN" >&2; exit 1; fi
 
 [ "$DRY" = 1 ] || echo 'This installs the designer: the free programs Brixo needs to design 3D prints. It downloads about 800 MB and takes 5 to 20 minutes. A lot of text will scroll. That is normal. Keep this window open.'
 
@@ -97,6 +125,8 @@ would unpack into: $ORCA_DIR
 would link: $ORCA_LINK -> $ORCA_DIR/AppRun
 Step 4 of 4: a last check
 would run: print-engineer doctor
+would check: the safety lock (bubblewrap) works
+only if this computer refuses the lock: would copy bwrap to $LOCK_COPY and allow that copy in $LOCK_RULE (sudo)
 END
   exit 0
 fi
@@ -141,19 +171,8 @@ for p in "${PACKAGES[@]}"; do
   grep -qx 'install ok installed' <<<"$(dpkg-query -W -f='${Status}\n' "$p" 2>/dev/null)" || missing+=("$p")
 done
 if [ ${#missing[@]} -gt 0 ]; then
-  SUDO=()
-  if [ "$(id -u)" != 0 ]; then
-    passwordless=0
-    if sudo -n true >/dev/null 2>&1; then passwordless=1; fi
-    if [ "$passwordless" = 0 ] && [ ! -t 0 ]; then
-      printf 'sudo apt-get update && sudo apt-get install -y --no-install-recommends %s\n' "${missing[*]}"
-      echo "Run this line in a terminal, then run: $AGAIN"
-      exit 3
-    fi
-    echo 'It may ask for the password you use to log in to this computer. Nothing shows while you type it. That is normal. Type it and press Enter.'
-    if [ "$passwordless" = 0 ]; then sudo -v || die 'The password was not accepted.'; fi
-    SUDO=(sudo)
-  fi
+  need_root "sudo apt-get update && sudo apt-get install -y --no-install-recommends ${missing[*]}
+Run this line in a terminal, then run: $AGAIN"
   APT_FAILED='The free system programs did not install. The computer may be busy with updates.'
   "${SUDO[@]}" apt-get update || die "$APT_FAILED"
   "${SUDO[@]}" apt-get install -y --no-install-recommends "${missing[@]}" || die "$APT_FAILED"
@@ -208,6 +227,18 @@ if [ ${#lacking[@]} -gt 0 ]; then
   grep '^missing' <<<"$rows" >&2 || true
   names=$(printf '%s, ' "${lacking[@]}")
   die "Some free programs did not install: ${names%, }."
+fi
+lock=bwrap
+[ ! -e "$LOCK_COPY" ] || lock=$LOCK_COPY
+if ! lock_works "$lock" || { [ "$lock" = "$LOCK_COPY" ] && ! cmp -s "$(command -v bwrap)" "$LOCK_COPY"; }; then # an updated bwrap: the copy follows
+  [ -d /etc/apparmor.d ] || die 'This computer refuses the safety lock (bubblewrap) that the designer needs.'
+  echo "This computer refuses the safety lock that the designer works behind. Next, a copy of the lock program goes to $LOCK_COPY, and a rule in $LOCK_RULE allows that copy for you only."
+  need_root "Open a terminal on this computer and run: $AGAIN"
+  LOCK_FAILED='The safety lock could not be set up.'
+  "${SUDO[@]}" install -D -o root -g "$(id -gn)" -m 750 "$(command -v bwrap)" "$LOCK_COPY" || die "$LOCK_FAILED"
+  printf 'abi <abi/4.0>,\ninclude <tunables/global>\n\nprofile brixo-bwrap %s flags=(unconfined) {\n  userns,\n}\n' "$LOCK_COPY" | "${SUDO[@]}" tee "$LOCK_RULE" >/dev/null || die "$LOCK_FAILED"
+  "${SUDO[@]}" apparmor_parser -r "$LOCK_RULE" || die "$LOCK_FAILED"
+  lock_works "$LOCK_COPY" || die 'This computer still refuses the safety lock (bubblewrap) that the designer needs.'
 fi
 echo 'The designer is ready.'
 echo 'Go back to Brixo on your phone. The message there goes away within a minute. You can close this window.'

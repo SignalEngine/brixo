@@ -102,7 +102,7 @@ describe('part-jobs routes', () => {
   })
   it('ready reports what this computer has', async () => {
     const r = rig()
-    expect(await (await r.call('GET', '/api/part-jobs/ready')).json()).toEqual({ ai: true, printEngineer: true, laptop: false, slicer: null })
+    expect(await (await r.call('GET', '/api/part-jobs/ready')).json()).toEqual({ ai: true, printEngineer: true, laptop: false, slicer: null, lock: null })
   })
 })
 describe('part-jobs routes for the tile', () => {

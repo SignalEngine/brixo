@@ -8,7 +8,7 @@ import { PLAIN_NO, YES } from './conversation.js'
 import { draw as drawCapped, type Engine } from './artDraw.js'
 import { featureOn } from './features.js'
 import { PRINT_ENGINEER_URL } from './project.js'
-import { finishPart, cleanText, haveCommand, haveSlicer, dropOldTmp, insideFile, killLeftovers, plainOnly, type Finish, type Question, type Run, type Step, type Turn } from './partRunner.js'
+import { finishPart, cleanText, haveCommand, haveLock, haveSlicer, NO_LOCK, dropOldTmp, insideFile, killLeftovers, plainOnly, type Finish, type Question, type Run, type Step, type Turn } from './partRunner.js'
 import { ENGINEERING_PROJECT, isDirReal } from './stack.js'
 import type { Store } from './store.js'
 
@@ -31,7 +31,7 @@ export type Job = {
 }
 export type Said = { who: 'you' | 'brixo'; text: string }
 export type Seen = { statusAt: string; asking: number; agreed?: string | null }
-export type Readiness = { ai: boolean; printEngineer: boolean; laptop: boolean; slicer: boolean | null }
+export type Readiness = { ai: boolean; printEngineer: boolean; laptop: boolean; slicer: boolean | null; lock: boolean | null }
 export type R = { ok: boolean; refused?: true; reply: string; job?: Job; kept?: true; done?: Promise<void>; notified?: true; bad?: true; lost?: true; note?: true } // note = nothing on the screen moves, so the screen must show the reply
 export type Draw = (prompt: string, refs: string[], outPath: string, at: string) => Promise<'ok' | 'failed' | 'cap'>
 // text = the chat line (it keeps the waiting question); alert = the phone's words; quiet = he is looking at the job, so chat only.
@@ -40,7 +40,7 @@ export type LaunchFn = (o: { text: string; project: null; isNew: false; at: stri
 export type PartJobsDeps = {
   store: Store; run: Run; draw: Draw; startSession?: LaunchFn; notify: Notify; now: () => string
   finish?: Finish; root?: string; ready?: () => { ai: boolean; printEngineer: boolean }; canDraw?: () => boolean; waitMs?: number
-  lookMs?: number; designsDir?: string; hasLaptopFolder?: () => boolean; slicer?: () => Promise<boolean | null>
+  lookMs?: number; designsDir?: string; hasLaptopFolder?: () => boolean; slicer?: () => Promise<boolean | null>; lock?: () => Promise<boolean>
 }
 export type PartJobs = ReturnType<typeof createPartJobs>
 
@@ -217,6 +217,7 @@ export function createPartJobs(d: PartJobsDeps) {
     if (!t) return refuse(id)
     if (t.status === 'failed') {
       fail(id, ['thinking'], 'thinking', t.problem ?? 'The AI did not finish.')
+      if (t.problem === NO_LOCK) return { ok: false, reply: `I've saved the idea. ${NO_LOCK}`, job: done(id) }
       return { ok: false, reply: "I couldn't think of my first question. I've kept the job. Say carry on to try again.", job: done(id) }
     }
     if (t.status === 'question') {
@@ -253,7 +254,9 @@ export function createPartJobs(d: PartJobsDeps) {
     const j = toJob(r)
     const prompt = `A concept picture of an idea for a 3D-printed object, not a technical drawing. The owner asked: "${j.words}". ${j.answers.map((a) => `${a.ask} ${a.answer}.`).join(' ')}`.slice(0, 900)
     const out = file(r, 'idea.png'), drawn = file(r, `idea-${nth}.png`)
-    const settled = detach(id, d.draw(prompt, j.photo ? [file(r, j.photo)] : [], drawn, d.now()).catch((): 'failed' => 'failed').then(async (res) => {
+    const settled = detach(id, (d.lock ?? haveLock)().then((ok) =>
+      ok && row(id)!.pictures === nth && row(id)!.status !== 'stopped' ? d.draw(prompt, j.photo ? [file(r, j.photo)] : [], drawn, d.now()) : 'failed' as const // Stop may come during the check
+    ).catch((): 'failed' => 'failed').then(async (res) => {
       const now = row(id)!
       if (now.pictures !== nth) return rmSync(drawn, { force: true })
       if (res === 'ok') try { renameSync(drawn, out) } catch { res = 'failed' }
@@ -399,8 +402,8 @@ export function createPartJobs(d: PartJobsDeps) {
       }
       // Saved with the job: a repair that is stopped, stuck or restarted still knows what was wrong.
       write(id, { fails: JSON.stringify(res.fails.length ? res.fails : [cleanText(res.problem ?? 'The print check did not pass.')]) })
-      const lacksOrca = /OrcaSlicer/.test(res.problem ?? '')
-      if (now.repaired || lacksOrca) {
+      const notReady = res.problem === NO_LOCK || /OrcaSlicer/.test(res.problem ?? '') // nothing wrong with the design
+      if (now.repaired || notReady) {
         if (fail(id, ['finishing'], 'finishing', res.problem ?? 'The print check did not pass.')) await tell(id, stuck(now))
         return
       }
@@ -543,11 +546,11 @@ export function createPartJobs(d: PartJobsDeps) {
   }
 
   // ---- what this computer can do. The slicer check runs behind: null = not known yet. ----
-  let slicer: boolean | null = null, checked = -Infinity, checking = false, wasWhole: boolean | null = null
+  let slicer: boolean | null = null, lock: boolean | null = null, checked = -Infinity, checking = false, wasWhole: boolean | null = null
   const READY_LINE = 'The designer is ready. You can go on with your design.'
   // One notice, when the last missing part arrives: Print Engineer is linked minutes before OrcaSlicer is.
   const judge = (printEngineer: boolean) => {
-    const whole = printEngineer ? slicer : false
+    const whole = !printEngineer || lock === false ? false : lock && slicer
     if (whole === null) return
     if (whole && wasWhole === false) void send(READY_LINE, undefined, undefined, { alert: READY_LINE, quiet: false })
     wasWhole = whole
@@ -558,12 +561,13 @@ export function createPartJobs(d: PartJobsDeps) {
     const at = Date.parse(d.now())
     if (!checking && at - checked > STALE_CHECK_MS) {
       checking = true
-      void (d.slicer ?? haveSlicer)().then((found) => {
+      void Promise.all([(d.slicer ?? haveSlicer)(), (d.lock ?? haveLock)()]).then(([found, locks]) => {
         slicer = found
+        lock = locks
         judge(ready().printEngineer)
-      }, () => { slicer = null }).finally(() => { checking = false; checked = at })
+      }, () => { slicer = null; lock = null }).finally(() => { checking = false; checked = at })
     }
-    return { ...have, laptop: featureOn('work') && !!d.startSession && (d.hasLaptopFolder ?? (() => isDirReal(ENGINEERING_PROJECT)))(), slicer }
+    return { ...have, laptop: featureOn('work') && !!d.startSession && (d.hasLaptopFolder ?? (() => isDirReal(ENGINEERING_PROJECT)))(), slicer, lock }
   }
   function approval(id: number, text: string): R {
     if (LAPTOP.test(text)) return toLaptop(id)

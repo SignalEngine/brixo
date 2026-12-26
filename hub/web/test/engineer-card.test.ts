@@ -34,7 +34,7 @@ const button = (els: VNode<any>[], label: string) => els.find((e) => e.type === 
 const links = (els: VNode<any>[]) => els.filter((e) => e.type === 'a').map((e) => [text(e.props.children), e.props.href])
 
 const NOW = Date.parse('2026-12-24T12:00:00Z')
-const READY: Ready = { ai: true, printEngineer: true, laptop: true, slicer: true }
+const READY: Ready = { ai: true, printEngineer: true, laptop: true, slicer: true, lock: true }
 const CTX: Ctx = { alerts: true, now: NOW, app: 'browser' }
 const job = (o: Partial<EngJob> = {}): EngJob => ({
   id: 7, at: '2026-12-24T11:00:00Z', updatedAt: '2026-12-24T11:58:00Z', title: 'Bud vase', words: 'a vase', status: 'question', resumeStatus: null, nextStep: null, say: 'Six ridges.',
@@ -212,6 +212,9 @@ describe('the list', () => {
     expect(list({ ready: { ...READY, ai: false } }).words).toContain(NO_AI)
     expect(list({ ready: { ...READY, slicer: null } }).words).toContain(CHECKING)
     expect(list({ ready: { ...READY, slicer: false } }).words).toContain('OrcaSlicer and its helpers')
+    expect(list({ ready: { ...READY, lock: false } }).words).toContain('safety lock')
+    expect(list({ ready: READY }).words).not.toContain('safety lock')
+    expect(list({ ready: { ...READY, slicer: false, lock: false } }).words).toContain('safety lock') // the same command adds both
     expect(list({ ready: { ...READY, printEngineer: false } }).words).toContain('The designer is missing')
     expect(list().els.some((e) => e.props.class === 'card eng-setup')).toBe(false)
   })

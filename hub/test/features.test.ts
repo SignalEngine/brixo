@@ -112,7 +112,7 @@ describe('FIX5: the off notice on the understand prompt', () => {
     const sys = await sysOf()
     expect(sys.startsWith(ai.UNDERSTAND_PROMPT)).toBe(true)
     const tail = sys.slice(ai.UNDERSTAND_PROMPT.length)
-    expect(tail).toContain('Switched off here: Lights, The hoover, The heaters, Email and calendar, Food and health tracking, The gym, Russian practice, Books, Takeaway ordering, Work sessions, Music, The engineer.')
+    expect(tail).toContain('Switched off here: Lights, The hoover, The heaters, Email and calendar, Food and health tracking, The gym, Learn languages, Books, Takeaway ordering, Work sessions, Music, The engineer.')
     expect(tail).toContain('is switched off. Your setup AI can turn it on.'); expect(tail).toContain('write "are" instead of "is" for Lights and The heaters')
     expect(offNotice({ HUB_FEATURES: 'lights,heaters' })).toContain('for none)')
     expect(offNotice({ HUB_FEATURES: 'lights,heaters' })).not.toContain('Lights')
@@ -271,7 +271,7 @@ describe('FIX7: the API refuses an off feature', () => {
     ['/api/lights', 'POST', 'lights'], ['/api/basket', 'GET', 'takeaway'], ['/api/spa/check', 'POST', 'spa'], ['/api/cinema/check', 'POST', 'cinema'],
     ['/api/laptop/status', 'GET', 'laptop'], ['/api/pc', 'GET', 'pclog'], ['/api/stack', 'GET', 'work'], ['/api/part-jobs', 'GET', 'engineer'], ['/api/part-jobs/1/answer', 'POST', 'engineer'], ['/api/stack/start', 'POST', 'work'], ['/api/buildtime', 'GET', 'work'],
     ['/api/books', 'GET', 'reading'], ['/api/books/1/cover', 'GET', 'reading'], ['/api/book-research', 'POST', 'reading'], ['/api/reading/day', 'GET', 'reading'],
-    ['/api/russian', 'GET', 'language'], ['/api/russian/cards', 'GET', 'language'], ['/api/mail', 'GET', 'mail'], ['/api/mail/sync', 'POST', 'mail'],
+    ['/api/russian', 'GET', 'language'], ['/api/russian/cards', 'GET', 'language'], ['/api/learn', 'GET', 'language'], ['/api/mail', 'GET', 'mail'], ['/api/mail/sync', 'POST', 'mail'],
   ]
   it('every sample route answers 404 with the off reply when its feature is off', async () => {
     vi.stubEnv('HUB_FEATURES', '')

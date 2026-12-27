@@ -1,4 +1,4 @@
-import type { Art, ArtNote, Portraits, Block, Book, BookFormat, BookMemory, BookStatus, KitchenItem, HooverAction, HooverState, BasketAddReply, BasketFound, HeaterAction, HeaterResult, HeaterRow, Lamp, RuChatScript, RuCheck, RuSeen, RuState, LightsAction, LightsData, SpotifyCmd, SpotifyStatus, ShoppingItem, Daily, ReadingFormat, RelabelAction, Item, MailMessage, MailView, MailWatch, Review, SenderRule, Settings, Side, Task, Today, VoiceOption, Water, WeekMinutes, WeekdayId } from './types'
+import type { Art, ArtNote, Portraits, Block, Book, BookFormat, BookMemory, BookStatus, KitchenItem, HooverAction, HooverState, BasketAddReply, BasketFound, HeaterAction, HeaterResult, HeaterRow, Lamp, RuChatScript, RuCheck, RuSeen, RuState, LearnStart, LearnState, LightsAction, LightsData, SpotifyCmd, SpotifyStatus, ShoppingItem, Daily, ReadingFormat, RelabelAction, Item, MailMessage, MailView, MailWatch, Review, SenderRule, Settings, Side, Task, Today, VoiceOption, Water, WeekMinutes, WeekdayId } from './types'
 import type { CalItem } from './calendar'
 import type { HistoryDay } from './historyView'
 import type { MemoryFact } from './memoryView'
@@ -158,7 +158,14 @@ export const api = {
   russianChatDone: (name: string, lines: number, misses: number) => post<{ ok: true }>('/api/russian/chat/done', { name, lines, misses }),
   russianPractice: (cardId: number, grade: 'good' | 'again', heard?: string) => post<RuState>('/api/russian/practice', { cardId, grade, heard }),
   russianNudge: (on: boolean) => post<RuState>('/api/russian/nudge', { on }),
-  russianHide: (cardId: number) => post<RuState>('/api/russian/hide', { cardId }),
+  russianHide: (cardId: number, how?: { wrong?: boolean; undo?: boolean }) => post<RuState>('/api/russian/hide', { cardId, ...how }),
+  learn: () => call<LearnState>('/api/learn'),
+  learnStart: (b: LearnStart) => post<LearnState>('/api/learn/start', b),
+  learnRetry: () => post<LearnState>('/api/learn/retry'),
+  learnVoice: () => post<LearnState>('/api/learn/voice'),
+  learnChange: () => post<LearnState>('/api/learn/change'),
+  learnFor: (reasons: string[], note: string) => post<LearnState>('/api/learn/for', { reasons, note }),
+  learnAsk: (text: string) => post<{ added: number; why: string | null }>('/api/learn/ask', { text }),
   russianLater: (cardId: number, undo?: boolean) => post<RuState>('/api/russian/later', { cardId, undo }),
   russianStory: (cardId: number) => post<RuState>('/api/russian/story', { cardId }),
   russianPicture: (cardId: number) => post<RuState>('/api/russian/picture', { cardId }),

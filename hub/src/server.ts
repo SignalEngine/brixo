@@ -2,6 +2,9 @@ import { createLaptop, createLastSaid, localPeer } from './laptop.js'
 import { startEchoCapture } from './echoCapture.js'
 import { gameSync } from './game/sync.js'
 import { azureScore } from './ruScore.js'
+import { currentLang, lang, setLang } from './learnLang.js'
+import { createLearnMaker, learnSetting, learnState, usageLimited } from './learnMake.js'
+import { createVoiceTest, streamHear, type LearnVoice } from './learnVoice.js'
 import { drawNextMemory } from './game/memories.js'
 import { ensureSeasonIntro } from './game/seasons.js'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -115,7 +118,8 @@ try { telegramConfig = parseTelegramConfig(process.env) } catch (e) { console.er
 const dbPath = process.env.HUB_DB || 'data/hub.db' // an empty HUB_DB= counts as unset
 mkdirSync(dirname(dbPath), { recursive: true, mode: 0o700 }) // a new data folder is private from the start; an existing one is not changed
 const db = openDb(dbPath)
-if (on('language')) seedBundledDeck(db, join(HUB_DIR, 'russian/deck.tsv')) // a new database gets the bundled Russian cards before the Hub listens
+const bootLang = currentLang(db) // one language at a time (src/learnLang.ts); none until the owner picks one
+setLang(bootLang?.code ?? null)
 const voiceKey = !!process.env.ELEVENLABS_API_KEY // no voice key: nothing is recorded
 const store = createStore(db)
 setOwner(() => ownerSetting(db))
@@ -219,7 +223,7 @@ if (sweepWanted()) void heaterSweep() // and once at startup, so a heater alread
 const talkModel = claudeModel(TALK_MODEL()) // built here: a settings save must reach it as soon as the server listens
 // Pairing code for the desk routes (the rest of the access setup is below, where the token is loaded).
 let pairedAccess: (c: any) => boolean = () => false
-const app = createApi(db, { partJobs, onOwnerChange: () => talkModel.drop?.(), russian: { has: (s) => ruAudio.has(s), wav: (s) => ruAudio.wav(s), topUp: () => { void ruAudio.topUp(); void ruStories.topUp() }, listen: process.env.DEEPGRAM_API_KEY ? (audio, mime, hint) => deepgramWords(audio, mime, process.env.DEEPGRAM_API_KEY!, fetch, hint) : undefined, score: process.env.AZURE_SPEECH_KEY ? (audio, ref) => azureScore(audio, ref, process.env.AZURE_SPEECH_KEY!, process.env.AZURE_SPEECH_REGION || 'uksouth') : undefined, stories: { picFile: (n) => ruStories.picFile(n), busy: (id) => ruStories.busy(id), renew: (id) => ruStories.renew(id), repicture: (id) => ruStories.repicture(id), capped: () => picturesLeft(db, new Date().toISOString()) <= 0 } } /* ruAudio is made below; this only runs on a request */, heater, spotify, govee, uber, ai, art, engines, bookAdded: covers.kick, refreshHealth: healthPull, refreshGym: gymPull, announce, say, voiceSample: (id: string) => tts.say(VOICE_SAMPLE, new Date().toISOString(), id), push: (t: string) => bot.push(t), voices: { list: () => voices.list(), current: voiceId }, stack: sessionStack, rootPeer: (c: any) => peerUid(c.env?.incoming?.socket?.remotePort, Number(process.env.HUB_PORT ?? 8790)) === 0, paired: (c: any) => pairedAccess(c), stackCallers, tell, appAlert: chatAlert, appAlertReady: () => phone.ready(), telegramOut, chatKey: (d) => bot.chatKey(d), pcKey: process.env.PC_KEY, laptopKey: process.env.LAPTOP_KEY, laptopOnline: () => laptop.online(), laptopCode: () => laptop.newSetupCode(), telegramSet: !!telegramConfig, transcribe, mail: mail ?? undefined, slop: slop ?? undefined })
+const app = createApi(db, { learn: { maker: () => learnMaker, voiceTest: () => learnVoiceTest(), hello: (say) => void recordHello(say), clip: (say) => ruAudio.wav(say), alerts: () => phone.ready() }, partJobs, onOwnerChange: () => talkModel.drop?.(), russian: { has: (s) => ruAudio.has(s), wav: (s) => ruAudio.wav(s), topUp: () => { void ruAudio.topUp(); void ruStories.topUp() }, listen: process.env.DEEPGRAM_API_KEY ? (audio, mime, hint) => deepgramWords(audio, mime, process.env.DEEPGRAM_API_KEY!, fetch, hint, lang().stt) : undefined, score: process.env.AZURE_SPEECH_KEY ? (audio, ref) => azureScore(audio, ref, process.env.AZURE_SPEECH_KEY!, process.env.AZURE_SPEECH_REGION || 'uksouth', fetch, undefined, lang().azure ?? undefined) : undefined, stories: { picFile: (n) => ruStories.picFile(n), busy: (id) => ruStories.busy(id), renew: (id) => ruStories.renew(id), repicture: (id) => ruStories.repicture(id), capped: () => picturesLeft(db, new Date().toISOString()) <= 0 } } /* ruAudio is made below; this only runs on a request */, heater, spotify, govee, uber, ai, art, engines, bookAdded: covers.kick, refreshHealth: healthPull, refreshGym: gymPull, announce, say, voiceSample: (id: string) => tts.say(VOICE_SAMPLE, new Date().toISOString(), id), push: (t: string) => bot.push(t), voices: { list: () => voices.list(), current: voiceId }, stack: sessionStack, rootPeer: (c: any) => peerUid(c.env?.incoming?.socket?.remotePort, Number(process.env.HUB_PORT ?? 8790)) === 0, paired: (c: any) => pairedAccess(c), stackCallers, tell, appAlert: chatAlert, appAlertReady: () => phone.ready(), telegramOut, chatKey: (d) => bot.chatKey(d), pcKey: process.env.PC_KEY, laptopKey: process.env.LAPTOP_KEY, laptopOnline: () => laptop.online(), laptopCode: () => laptop.newSetupCode(), telegramSet: !!telegramConfig, transcribe, mail: mail ?? undefined, slop: slop ?? undefined })
 // Gmail sign-in: his own devices only, like every /api route (start would otherwise reset a sign-in in progress).
 // The sign-in redirect back from Google carries no code: with no HUB_OWNER_LOGIN only that GET passes, and it checks its own one-use state.
 app.use('/oauth/*', async (c: any, next) => signInCallback(c.req.method, c.req.path, stackCallers) || stackAllowedBy((n) => c.req.header(n), peerUid(c.env?.incoming?.socket?.remotePort, hubPort) === 0, stackCallers, pairedAccess(c)) ? next() : c.text('Hub only works from your own phone or PC.', 403))
@@ -304,7 +308,36 @@ const ruAudio = createRuAudio({
   serial: (job) => { recording = recording.then(job).catch(() => {}) },
   gate: () => voiceKey && store.getSetting('ru_voice_gate', '') === 'pass',
 })
+// "Learn languages" (src/learnMake.ts, learnVoice.ts): the lessons are written by the owner's own Claude login.
+const oneClip = (say: string) => { const job = recording.then(() => ruClips.record(ruVoice, [say])); recording = job.catch(() => {}); return job }
+const recordHello = (say: string) => (voiceKey ? oneClip(say).catch(() => console.error('hello clip failed')) : Promise.resolve())
+const dgKey = process.env.DEEPGRAM_API_KEY
+const learnVoiceTest = createVoiceTest({
+  db,
+  record: voiceKey ? oneClip : undefined,
+  pcm: (say) => ruClips.pcm(say),
+  listen: dgKey ? async (wav) => (await deepgramWords(wav, 'audio/wav', dgKey, fetch, [], lang().stt)).transcript : undefined,
+  stream: dgKey ? (pcm) => streamHear(dgKey, pcm) : undefined,
+})
+const learnAlert = (kind: 'ready' | 'paused') => {
+  if (!phone.ready()) return
+  const message = kind === 'ready' ? `Your ${lang().spoken} lessons are ready.` : `Your ${lang().spoken} lessons are paused. Tap to see why.`
+  void ntfy.push({ message, click: new URL('?tile=russian', APP_URL).href }).catch(() => console.error('learn alert failed'))
+}
+const maker = createLearnMaker({ db, nowIso: () => new Date().toISOString(), voice: learnVoiceTest, signedOut: () => learnAlert('paused'), importRussian: () => seedBundledDeck(db, join(HUB_DIR, 'russian/deck.tsv')) })
+/** After a job: the alert, and the clips and stories of the new cards. A retry that fails again is silent. */
+const after = (job: Promise<void>, paused: boolean) => {
+  const was = learnState(db)?.state
+  return job.then(() => {
+    const now = learnState(db)?.state
+    if (now === 'ready' && was !== 'ready') learnAlert('ready')
+    else if (now === 'failed' && paused) learnAlert('paused')
+    void ruAudio.topUp(); void ruStories.topUp()
+  })
+}
+const learnMaker: typeof maker = { ...maker, start: () => after(maker.start(), true), retry: () => after(maker.retry(), false), resume: () => after(maker.resume(), true) }
 if (on('language')) { // the stories need no voice key; ruAudio's own gate holds the recordings back without one
+  setInterval(() => void (usageLimited(db) ? learnMaker.retry() : maker.topUp().then(() => ruAudio.topUp())).catch(() => console.error('learn hourly tick failed')), 60 * 60_000)
   setTimeout(() => void ruAudio.topUp(), 5000)
   setTimeout(() => void ruStories.topUp(), 15_000)
   setInterval(() => void ruStories.topUp(), 60 * 60_000) // cards met through the bot or Jarvis get their story within the hour
@@ -343,8 +376,8 @@ saveAndSay(GAME_LINE_TEXTS, 'game lines recorded')
 
 const voiceMoodNow = (): VoiceMood => { const v = store.getSetting('brixo_mood', 'normal'); return VOICE_MOODS.find((m) => m === v) ?? 'normal' }
 const moodPromptNow = (mood = voiceMoodNow()): string => {
-  try { return moodPrompt(mood, store.moodExtras(mood, new Date().toISOString())) }
-  catch (e) { console.error('mood prompt extras failed', e instanceof Error ? e.message : 'error'); return moodPrompt(mood) }
+  try { return moodPrompt(mood, store.moodExtras(mood, new Date().toISOString()), Math.random, currentLang(db)?.code === 'ru') }
+  catch (e) { console.error('mood prompt extras failed', e instanceof Error ? e.message : 'error'); return moodPrompt(mood, {}, Math.random, currentLang(db)?.code === 'ru') }
 }
 const saveMoodLine = (mood: VoiceMood, text: string, at: string) => {
   try { store.addMoodLine(mood, text, at) }
@@ -386,14 +419,17 @@ attachTalk(server, {
       if (!ruAudio.has(n.card.say)) { void ruAudio.topUp(); return null } // no clip yet: it is being made
       const pic = ruShownPic(db, n.card.id)
       const good = (db.prepare("SELECT COUNT(*) AS n FROM ru_reviews WHERE card_id = ? AND grade = 'good' AND retry = 0").get(n.card.id) as { n: number }).n
-      return { mode: n.mode, card: { id: n.card.id, en: n.card.en, ru: n.card.ru, say: n.card.say, kind: n.card.kind, known: good >= DRILL_KNOWN_GOOD, pic: pic && ruStories.picFile(pic) ? `/api/russian/pic/${pic}` : null } }
+      return { mode: n.mode, card: { id: n.card.id, en: n.card.en, ru: n.card.ru, say: n.card.say, sounds: n.card.sounds, kind: n.card.kind, known: good >= DRILL_KNOWN_GOOD, pic: pic && ruStories.picFile(pic) ? `/api/russian/pic/${pic}` : null } }
     },
     introduced: (id) => ruIntroduce(db, id, new Date().toISOString()),
     grade: (id, ok, heard) => { ruReview(db, { cardId: id, grade: ok ? 'good' : 'again', surface: 'jarvis', heard }, new Date().toISOString()); void ruAudio.topUp() },
     ear: () => ruEar(process.env.DEEPGRAM_API_KEY!),
+    mic: () => learnSetting<LearnVoice>(db, 'learn_voice')?.mic !== false,
+    picked: () => currentLang(db) !== null,
     object: async (jpeg) => { // the photo is never written to disk
-      const o = await ai.nameObject(jpeg)
-      const c = o && ruAddObject(db, o, loadNounMap(), store.getSetting('ru_say_form', 'plain'), new Date().toISOString())
+      const L = lang()
+      const o = await ai.nameObject(jpeg, L)
+      const c = o && ruAddObject(db, o, L.code === 'ru' ? loadNounMap() : new Map(), store.getSetting('ru_say_form', 'plain'), new Date().toISOString())
       if (!c) return null
       await ruAudio.ensure([c.say])
       return ruAudio.has(c.say) ? c : null

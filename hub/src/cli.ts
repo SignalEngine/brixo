@@ -16,6 +16,9 @@ export type Parsed =
   | { cmd: 'pair' | 'doctor' | 'serve' | 'install' | 'laptop' }
   | { cmd: 'config'; key: string; value: string }
   | { cmd: 'features'; mode?: 'on' | 'off'; id?: string }
+  | { cmd: 'learn'; action: 'list' }
+  | { cmd: 'learn'; action: 'status' }
+  | { cmd: 'learn'; action: 'start'; language: string; level: string; reasons: string[]; letters?: string; note: string }
   | { cmd: 'help' }
   | { usage: string }
 
@@ -44,6 +47,10 @@ export const USAGE = `hub — talk to the Hub from a terminal
   hub config set <key> <value>                save a setting (a key from setup/questions.yaml) in the Hub's .env; the value is never printed
                                               e.g. hub config set DEEPGRAM_API_KEY <your key>
   hub features [on|off <id>]                  list the parts of Hub that are on, or switch one on or off (restarts Hub)
+  hub learn                                   list the languages you can learn
+  hub learn "<language>" [--level none|some] [--for travel,family,work,chat] [--letters yes|no] [--note "<text>"]
+                                              make the lessons with your own AI, e.g. hub learn "French" --for travel
+  hub learn status                            how the lessons are getting on
   hub laptop                                  connect your Windows computer (extra "laptop"): shows a short line and a one-use code
   hub install engineer    install the free tools the Engineer extra needs (Linux; may ask for your computer password)
   hub serve                                   let your phone reach the Hub over Tailscale (sets up 'tailscale serve', or prints the fix)
@@ -53,6 +60,48 @@ const bad = (msg: string) => ({ usage: msg })
 const posInt = (s: string | undefined) => (s !== undefined && /^[1-9]\d*$/.test(s) ? Number(s) : null)
 const AT = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/
 
+const LEARN_USAGE = 'usage: hub learn ["<language>" [--level none|some] [--for travel,family,work,chat] [--letters yes|no] [--note "<text>"] | status]'
+function parseLearn(rest: string[]): Parsed {
+  if (!rest.length) return { cmd: 'learn', action: 'list' }
+  if (rest.length === 1 && rest[0] === 'status') return { cmd: 'learn', action: 'status' }
+  const [language, ...flags] = rest
+  const o: Record<string, string> = {}
+  for (let i = 0; i < flags.length; i += 2) {
+    const k = flags[i].replace(/^--/, '')
+    if (!['level', 'for', 'letters', 'note'].includes(k) || !flags[i].startsWith('--') || flags[i + 1] === undefined) return bad(LEARN_USAGE)
+    o[k] = flags[i + 1]
+  }
+  const reasons = o.for === undefined ? ['chat'] : o.for.split(',').map((r) => r.trim())
+  if (language.startsWith('--') || (o.level && o.level !== 'none' && o.level !== 'some') || (o.letters && o.letters !== 'yes' && o.letters !== 'no') || !reasons.every((r) => ['travel', 'family', 'work', 'chat'].includes(r))) return bad(LEARN_USAGE)
+  return { cmd: 'learn', action: 'start', language, level: o.level ?? 'none', reasons, letters: o.letters, note: o.note ?? '' }
+}
+
+type ApiLearn = { language: string | null; languages: { code: string; name: string; letters: boolean }[]; state: string | null; made: number; why: string | null; sound: boolean; mic: boolean; note: string | null }
+function formatLearn(s: ApiLearn): string {
+  const name = s.languages.find((l) => l.code === s.language)?.name
+  if (!name) return 'No language is picked yet. See the list: hub learn'
+  return [`${name}: ${s.state}, ${s.made} cards.`, s.why, s.note].filter(Boolean).join('\n')
+}
+
+export async function learnCommand(out: (s: string) => void, err: (s: string) => void, p: Extract<Parsed, { cmd: 'learn' }>, call: <T>(method: string, path: string, body?: unknown) => Promise<T>): Promise<number> {
+  try {
+    const now = await call<ApiLearn>('GET', '/api/learn')
+    if (p.action === 'status') { out(formatLearn(now)); return 0 }
+    const names = now.languages.map((l) => l.name)
+    if (p.action === 'list') { out(names.join('\n')); return 0 }
+    const want = p.language.trim().toLowerCase()
+    const L = now.languages.find((l) => l.code.toLowerCase() === want || l.name.toLowerCase() === want)
+    if (!L) {
+      const two = names.filter((n) => n.toLowerCase().startsWith(`${want} (`))
+      err(two.length ? `Pick one:\n${two.join('\n')}` : `I can't teach that one yet. These work: ${names.join(', ')}.`)
+      return 1
+    }
+    const s = await call<ApiLearn>('POST', '/api/learn/start', { code: L.code, level: p.level, reasons: p.reasons, letters: L.letters && p.letters !== 'no', note: p.note })
+    out(`${formatLearn(s)}\nLook at it any time: hub learn status`)
+    return 0
+  } catch (e) { err((e as Error).message); return 1 }
+}
+
 export function parseArgs(argv: string[]): Parsed {
   const [cmd, ...rest] = argv
   if (cmd === undefined || cmd === 'help' || cmd === '--help' || cmd === '-h') return { cmd: 'help' }
@@ -60,6 +109,7 @@ export function parseArgs(argv: string[]): Parsed {
   if (cmd === 'install') return rest.length === 1 && rest[0] === 'engineer' ? { cmd: 'install' } : bad('usage: hub install engineer')
   if (cmd === 'config') return rest.length === 3 && rest[0] === 'set' ? { cmd: 'config', key: rest[1], value: rest[2] } : bad('usage: hub config set <key> <value>')
   if (cmd === 'features') return rest.length === 0 ? { cmd: 'features' } : rest.length === 2 && (rest[0] === 'on' || rest[0] === 'off') ? { cmd: 'features', mode: rest[0], id: rest[1] } : bad('usage: hub features [on|off <id>]')
+  if (cmd === 'learn') return parseLearn(rest)
   if (cmd === 'today') return rest.length ? bad('today takes no arguments') : { cmd: 'today' }
   if (cmd === 'tasks') {
     if (rest.length > 1 || (rest[0] !== undefined && rest[0] !== 'work' && rest[0] !== 'life')) return bad('usage: hub tasks [work|life]')
@@ -371,6 +421,7 @@ export async function run(argv: string[], base: string, out: (s: string) => void
     if (!ok) throw new Error(j?.error ?? `${path} ${status}`)
     return j as T
   }
+  if (p.cmd === 'learn') return learnCommand(out, err, p, call)
   if (p.cmd === 'laptop') return laptopCommand(out, err, env, () => call<{ code: string }>('POST', '/api/laptop/setup-code', {}))
   const today = (side: Side) => call<ApiToday>('GET', `/api/today?side=${side}`)
   const find = async (id: number) => [...(await today('work')).tasks, ...(await today('life')).tasks].find((t) => t.id === id)

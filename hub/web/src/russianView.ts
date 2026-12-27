@@ -1,5 +1,6 @@
 import type { RuProgress, RuState, RuWord } from './types'
 
+import { pageLang } from './learnView'
 /** What the card view needs to draw the say-it drill (the container in RussianCard.tsx owns the state). */
 export type DrillWord = { text: string; sounds: string; state: RuWord['state'] | null }
 export interface DrillUi {
@@ -93,7 +94,7 @@ export function verdictOf(d: DrillUi): { line: string | null; mic: string; next:
   const idle = d.mic === 'idle'
   const ws = d.words
   const miss = (ws ?? []).filter((w) => w.state === 'miss').map((w) => w.text).join(' ')
-  let line: string | null = null, mic = ws ? 'Say it again' : 'Say it in Russian', next = false, quiet = false, afterParts = false
+  let line: string | null = null, mic = ws ? 'Say it again' : `Say it in ${pageLang().spoken}`, next = false, quiet = false, afterParts = false
   if (d.flipped) { line = '✓ Counted as right.'; next = true }
   else if (ws && d.stage === 'build' && d.step) {
     const part = d.step.words.map((w) => w.text).join(' ')
@@ -116,7 +117,7 @@ export function verdictOf(d: DrillUi): { line: string | null; mic: string; next:
       else if (!ws) line = d.listening ? SAY_PAUSE : TAP_ONCE
     }
     if (d.msg === CHECK_FAILED || d.msg === DIDNT_HANDS) next = false
-    return { line, mic: d.listening ? LISTENING : ws ? 'Again' : 'Say it in Russian', next: next && !d.listening, dots: true, afterParts }
+    return { line, mic: d.listening ? LISTENING : ws ? 'Again' : `Say it in ${pageLang().spoken}`, next: next && !d.listening, dots: true, afterParts }
   }
   if (d.msg) { line = d.msg; mic = 'Say it again'; next = false }
   if (d.mic === 'rec') mic = `Stop · ${d.left} s`
@@ -154,7 +155,7 @@ export function backOn(iso: string): string {
   return `${p.find((x) => x.type === 'day')!.value} ${p.find((x) => x.type === 'month')!.value}`
 }
 
-export const hintFor = (kind: string): string => (kind === 'letter' ? 'What sound? Think of its word, then tap Show answer.' : 'Say it in Russian, out loud.')
+export const hintFor = (kind: string): string => (kind === 'letter' ? 'What sound? Think of its word, then tap Show answer.' : `Say it in ${pageLang().spoken}, out loud.`)
 
 /** A story in runs: a run of CAPITAL words (two letters or more each) is one caps part. */
 /** The story in runs: the keyword (CAPS) and the English meaning (written [in brackets], shown in CAPS). */

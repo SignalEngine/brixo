@@ -5,6 +5,7 @@ import { listen } from '../ruMic'
 import { stressParts } from '../russianView'
 import { canSkip, chatStatus, checkTurn, endLine, failTry, firstTurn, lineStart, nextLine, pickScript, skipLine, type Phase, type Turn } from '../ruChat'
 import type { RuChatScript } from '../types'
+import { pageLang } from '../learnView'
 import { MicIcon, Words } from './RussianCard'
 
 const MIC_GAP = 900 // as DRILL_GAP_MS (src/russianDrill.ts): the speaker's tail is never heard as his answer
@@ -131,7 +132,7 @@ export function RussianChat({ scripts, onBack }: { scripts: RuChatScript[]; onBa
   const ruText = (ru: string) => stressParts(ru).map((x, i) => (x.stress ? <span class="ru-stress" key={i}>{x.text}</span> : x.text))
   const shown = started ? script.lines.slice(0, t.i + 1) : []
   const status = line ? chatStatus(phase, line, t.msg) : null
-  const micLabel = phase === 'listening' ? 'Listening…' : phase === 'checking' ? 'Checking…' : phase === 'passed' ? '✓' : phase === 'retry' ? 'Try again' : 'Say it in Russian'
+  const micLabel = phase === 'listening' ? 'Listening…' : phase === 'checking' ? 'Checking…' : phase === 'passed' ? '✓' : phase === 'retry' ? 'Try again' : `Say it in ${pageLang().spoken}`
   const again = scripts.length > 1 ? 'Next chat' : 'Again'
 
   return (
@@ -145,13 +146,13 @@ export function RussianChat({ scripts, onBack }: { scripts: RuChatScript[]; onBa
         </div>}
         {shown.map((l, i) => l.who === 'them'
           ? <div class="ru-bub ru-bub-them" key={i}>
-              <p class="ru-big" lang="ru">{ruText(l.ru)}</p>
+              <p class="ru-big" lang={pageLang().code}>{ruText(l.ru)}</p>
               <p class="ru-en">{l.en}</p>
               {l.audio && replay(l.id, 'Play again')}
             </div>
           : <div class="ru-bub ru-bub-you" key={i}>
               <p class="ru-bub-say">Say: {l.en}</p>
-              <p class="ru-big" lang="ru">{ruText(l.ru)}</p>
+              <p class="ru-big" lang={pageLang().code}>{ruText(l.ru)}</p>
               <p class="ru-bub-sounds">Sounds like {l.sounds}</p>
               {i === t.i && phase === 'retry' && t.red && <Words words={t.red} />}
               {t.marks[i] && <p class="ru-bub-mark">{t.marks[i] === 'said' ? '✓' : 'Skipped'}</p>}

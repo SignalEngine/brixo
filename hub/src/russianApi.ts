@@ -4,11 +4,15 @@ import { readFileSync } from 'node:fs'
 import { bodyLimit } from 'hono/body-limit'
 import { sniffImage } from './artDraw.js'
 import { scoreState } from './ruScore.js'
-import { capsStress, RuError, ruCards, ruIntroduce, ruLater, ruNext, ruPractice, ruPracticePool, ruProgress, ruRecentCount, ruReview, ruShownPic, ruWordCheck, ruWordKey, stripStress, translit } from './russian.js'
+import { capsStress, RuError, ruCards, ruIntroduce, ruLater, ruNext, ruPractice, ruPracticePool, ruProgress, ruRecentCount, ruReview, ruShownPic, ruWordCheck, ruWordKey, soundsOf, stripStress, wordSounds } from './russian.js'
 import { AUDIO_EXT } from './api.js'
 import { ruNudgeOn, setRuNudge } from './russianNudge.js'
 import { chatScripts } from './russianChat.js'
+import { currentLang, lang } from './learnLang.js'
+import { learnSetting, wantAgain } from './learnMake.js'
+import type { LearnVoice } from './learnVoice.js'
 
+const MADE_CREDIT = 'Your AI made these lessons and a second pass checked them. They can still have mistakes.'
 export type RussianApiDeps = {
   has(say: string): boolean; wav(say: string): Buffer | null; topUp(): void
   listen?(audio: Buffer, mime: string, hint: string[]): Promise<{ transcript: string; words: { word: string; confidence: number }[] }> // absent = no mic check
@@ -31,7 +35,8 @@ export function addRussianRoutes(app: Hono, db: DatabaseSync, deps?: RussianApiD
     const picState = !r?.drawn ? undefined : r.ok === null ? 'checking' as const : r.ok === 0 ? 'failed' as const : undefined
     return r?.story ? { picState, canRepicture: !!r.drawable, keyword: r.keyword ?? '', story: r.story, pic: pic && deps?.stories?.picFile(pic) ? `/api/russian/pic/${pic}` : null, capped: deps?.stories?.capped?.() ?? false, word } : null
   }
-  const cardOut = (c: { id: number; kind: string; en: string; ru: string; note: string | null }) => ({ id: c.id, kind: c.kind, en: c.en, ru: c.ru, sounds: translit(c.ru), note: c.note, audio: deps?.has((db.prepare('SELECT say FROM ru_cards WHERE id = ?').get(c.id) as { say: string }).say) ?? false, mem: mem(c.id), memBusy: deps?.stories?.busy(c.id) ?? null })
+  const stored = (id: number) => db.prepare('SELECT say, sounds FROM ru_cards WHERE id = ?').get(id) as { say: string; sounds: string | null }
+  const cardOut = (c: { id: number; kind: string; en: string; ru: string; note: string | null }) => ({ id: c.id, kind: c.kind, en: c.en, ru: c.ru, sounds: soundsOf({ ru: c.ru, sounds: stored(c.id).sounds }), note: c.note, audio: deps?.has(stored(c.id).say) ?? false, mem: mem(c.id), memBusy: deps?.stories?.busy(c.id) ?? null })
   const state = (t: string) => {
     const n = ruNext(db, t)
     const pool = ruPracticePool(db, t, 1000)
@@ -39,7 +44,7 @@ export function addRussianRoutes(app: Hono, db: DatabaseSync, deps?: RussianApiD
       deck: (db.prepare('SELECT COUNT(*) AS n FROM ru_cards WHERE suspended = 0').get() as { n: number }).n,
       gate: (db.prepare("SELECT value FROM settings WHERE key = 'ru_voice_gate'").get() as { value: string } | undefined)?.value === 'pass',
       progress: ruProgress(db, t),
-      credit: CREDIT,
+      credit: currentLang(db)?.code === 'ru' ? CREDIT : MADE_CREDIT,
       next: n ? { mode: n.mode, card: cardOut(n.card) } : null,
       practice: { count: pool.length, card: pool[0] ? cardOut(pool[0]) : null, recent: ruRecentCount(db, t) > 0 },
       nudge: ruNudgeOn(db) ? 'on' : 'off',
@@ -52,7 +57,7 @@ export function addRussianRoutes(app: Hono, db: DatabaseSync, deps?: RussianApiD
   const body = async (c: any) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>
   const idOf = (b: Record<string, unknown>) => (Number.isInteger(b.cardId) && (b.cardId as number) > 0 ? (b.cardId as number) : null)
 
-  app.get('/api/russian', (c) => c.json(state(now())))
+  app.get('/api/russian', (c) => { const L = currentLang(db); return c.json({ ...state(now()), language: L && { code: L.code, name: L.name, spoken: L.spoken } }) })
   app.post('/api/russian/intro', async (c) => {
     const id = idOf(await body(c))
     if (!id) return c.json({ error: 'cardId required' }, 400)
@@ -89,7 +94,8 @@ export function addRussianRoutes(app: Hono, db: DatabaseSync, deps?: RussianApiD
   })
   // Mic check: what he said, word by word, against the card. Writes nothing; the audio is not kept.
   app.post('/api/russian/check', bodyLimit({ maxSize: 2 * 1024 * 1024, onError: (c) => c.json({ error: 'audio too large' }, 413) }), async (c) => {
-    if (!deps?.listen && !deps?.score) return c.json({ error: 'mic check is not available' }, 503)
+    const score = lang().azure ? deps?.score : undefined // Azure has no score for every language
+    if ((!deps?.listen && !score) || learnSetting<LearnVoice>(db, 'learn_voice')?.mic === false) return c.json({ error: 'mic check is not available' }, 503)
     const b = await body(c)
     const id = idOf(b)
     if (!id) return c.json({ error: 'cardId required' }, 400)
@@ -97,26 +103,26 @@ export function addRussianRoutes(app: Hono, db: DatabaseSync, deps?: RussianApiD
     if (!['audio/webm', 'audio/ogg', 'audio/mp4'].includes(mime) || !AUDIO_EXT[mime]) return c.json({ error: 'mime must be audio/webm, audio/ogg or audio/mp4' }, 400)
     if (typeof b.audioBase64 !== 'string' || !b.audioBase64) return c.json({ error: 'audioBase64 required' }, 400)
     const from = Number.isInteger(b.from) && (b.from as number) > 0 ? (b.from as number) : 0
-    const card = db.prepare('SELECT ru FROM ru_cards WHERE id = ?').get(id) as { ru: string } | undefined
+    const card = db.prepare('SELECT ru, sounds FROM ru_cards WHERE id = ?').get(id) as { ru: string; sounds: string | null } | undefined
     if (!card) return c.json({ error: 'no such card' }, 404)
     const audio = Buffer.from(b.audioBase64, 'base64')
-    if (deps.score) {
+    if (score) {
       const exp = ruWordCheck(card.ru, [], from) // the expected words (texts only)
       try {
-        const sc = await deps.score(audio, stripStress(exp.map((w) => w.text).join(' ')))
+        const sc = await score(audio, stripStress(exp.map((w) => w.text).join(' ')))
         console.log('ru-check', JSON.stringify({ card: id, from, by: 'azure', words: sc.map((w) => [w.word, w.acc, w.err]) })) // text and scores only, no audio
         if (!sc.length) return c.json({ heard: '', words: [] })
-        if (sc.length === exp.length) return c.json({ heard: sc.map((w) => w.word).join(' '), words: exp.map((w, i) => ({ text: w.text, state: scoreState(sc[i]), sounds: translit(w.text) })) })
+        if (sc.length === exp.length) return c.json({ heard: sc.map((w) => w.word).join(' '), words: exp.map((w, i) => ({ text: w.text, state: scoreState(sc[i]), sounds: wordSounds(card, w.text, from + i) })) })
       } catch (e) { console.log('ru-check azure failed, word check instead:', (e as Error).message) }
-      if (!deps.listen) return c.json({ error: "Couldn't check that. Try again." }, 502)
+      if (!deps?.listen) return c.json({ error: "Couldn't check that. Try again." }, 502)
     }
     let r
-    const hint = [...new Set(stripStress(card.ru).toLowerCase().split(/\s+/).map((w) => w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '')).filter(Boolean))]
-    try { r = await deps.listen!(audio, mime, hint) } catch { return c.json({ error: "Couldn't check that. Try again." }, 502) }
+    const hint = [...new Set(stripStress(card.ru).toLowerCase().split(/\s+/).map((w) => w.replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, '')).filter(Boolean))]
+    try { r = await deps!.listen!(audio, mime, hint) } catch { return c.json({ error: "Couldn't check that. Try again." }, 502) }
     const checked = r.words.length ? ruWordCheck(card.ru, r.words, from) : []
     console.log('ru-check', JSON.stringify({ card: id, from, heard: r.transcript, words: r.words.map((w) => [w.word, Math.round(w.confidence * 100)]), states: checked.map((w) => w.state) })) // text only, no audio: shows why a try failed (Robin 11-26)
     if (!r.words.length) return c.json({ heard: '', words: [] })
-    return c.json({ heard: r.transcript, words: checked.map((w) => ({ ...w, sounds: translit(w.text) })) })
+    return c.json({ heard: r.transcript, words: checked.map((w, i) => ({ ...w, sounds: wordSounds(card, w.text, from + i) })) })
   })
   app.get('/api/russian/audio/:id', (c) => {
     const s = say(Number(c.req.param('id')))
@@ -135,10 +141,11 @@ export function addRussianRoutes(app: Hono, db: DatabaseSync, deps?: RussianApiD
     return c.json({ ok: true })
   })
   app.post('/api/russian/hide', async (c) => {
-    const id = idOf(await body(c))
+    const b = await body(c), id = idOf(b)
     if (!id) return c.json({ error: 'cardId required' }, 400)
-    const r = db.prepare('UPDATE ru_cards SET suspended = 1 WHERE id = ?').run(id)
+    const r = db.prepare('UPDATE ru_cards SET suspended = ? WHERE id = ?').run(b.undo === true ? 0 : 1, id)
     if (!r.changes) return c.json({ error: 'no such card' }, 404)
+    if (b.wrong === true || b.undo === true) wantAgain(db, id, b.undo !== true) // "This looks wrong": a later batch writes a new card for the meaning
     return c.json(state(now()))
   })
   app.post('/api/russian/later', async (c) => {
@@ -173,6 +180,6 @@ export function addRussianRoutes(app: Hono, db: DatabaseSync, deps?: RussianApiD
   app.get('/api/watch/russian', (c) => {
     const n = ruNext(db, now())
     if (!n || n.mode !== 'test') return c.json({ card: null })
-    return c.json({ card: { id: n.card.id, en: cut(n.card.en), ru: cut(capsStress(n.card.ru)), say: cut(translit(n.card.ru)) } })
+    return c.json({ card: { id: n.card.id, en: cut(n.card.en), ru: cut(capsStress(n.card.ru)), say: cut(soundsOf(n.card)) } })
   })
 }

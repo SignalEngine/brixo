@@ -7,6 +7,9 @@ import { gameView } from '../src/desk/game'
 import { isMenu, menuAlive, menuDemo, menuHint, menuMood, menuText, menuView, MENU_HOLD_MS, MENU_NOW, MENU_SIX, MENU_GAMES_NOW, MENU_MOODS_NOW, MENU_APPS, MENU_OLD, MENU_FOUR, MENU_EIGHT, MENU_PREVIEWS, MENU_TILES, menuCols, menuTiles, previewMenu, type MenuView } from '../src/desk/menu'
 import { tttView } from '../src/desk/ttt'
 import { ICON } from '../src/tileIcons'
+import { RUSSIAN, setPageLang } from '../src/learnView'
+
+setPageLang(RUSSIAN) // these are the Russian learner's words; with no language known the page says Learn languages
 
 const ev = (state: string, more: Record<string, unknown> = {}) => ({ game: 'menu', state, cur: -1, fill: 0, tall: true, at: 1, ...more })
 const view = (state: string, more = {}) => menuView(null, ev(state, more), 1000) as MenuView

@@ -2,19 +2,35 @@ import { existsSync, readFileSync } from 'node:fs'
 import type { DatabaseSync } from 'node:sqlite'
 import { createEmptyCard, fsrs, generatorParameters, Rating, type Card } from 'ts-fsrs'
 import { localDay } from './day.js'
+import { lang, cardKey } from './learnLang.js'
 
 // Russian: one deck, one review log, fed by the app, the bot, Jarvis and the watch. Text helpers first.
+// The same code teaches the other languages (learnLang.ts): each text helper keeps the Russian rule and has one general rule beside it.
 const ACUTE = '\u0301'
 
-export const stripStress = (s: string): string => s.replaceAll(ACUTE, '')
+const isRu = (): boolean => lang().code === 'ru'
+
+// Only Russian carries stress marks; elsewhere U+0301 is part of a letter.
+export const stripStress = (s: string): string => (isRu() ? s.replaceAll(ACUTE, '') : s)
 
 /** Stress as a capital vowel: the watch font may not draw the accent mark. */
 export function capsStress(s: string): string {
+  if (!isRu()) return s
   return s.toLowerCase().replace(/([а-яё])\u0301/g, (_, v: string) => v.toUpperCase()).replace(/ё/g, 'Ё')
 }
 
-/** Words only: no stress, lower case, ё as е, single spaces. */
-export const normRu = (s: string): string => stripStress(s).toLowerCase().replace(/ё/g, 'е').replace(/[^а-я]+/g, ' ').trim().replace(/ +/g, ' ')
+/** Words only: lower case, no punctuation, single spaces. Russian: no stress, ё as е. Latin script: no accents (Vietnamese keeps its marks: đúng is not đừng). */
+export function normRu(s: string): string {
+  if (isRu()) return stripStress(s).toLowerCase().replace(/ё/g, 'е').replace(/[^а-я]+/g, ' ').trim().replace(/ +/g, ' ')
+  let t = s.normalize('NFC').toLocaleLowerCase(lang().code).replace(/['’ʼ-]/g, '')
+  // Two spellings of one sound are one word: a listener writes either.
+  const { script } = lang()
+  if (script === 'Latin') t = (lang().code === 'vi' ? t : t.normalize('NFD').replace(/\p{Mn}/gu, '')).replace(/ß/g, 'ss')
+  if (script === 'Greek') t = t.normalize('NFD').replace(/\u0301/g, '').normalize('NFC').replace(/ς/g, 'σ')
+  if (script === 'Devanagari') t = t.replace(/\u0901/g, '\u0902')
+  t = t.replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()
+  return script === 'Devanagari' ? t.replace(/(^| )नही(?= |$)/g, '$1नहीं') : t
+}
 
 export const sayText = (ru: string, form: string): string => (form === 'plain' ? stripStress(ru) : ru)
 
@@ -24,7 +40,9 @@ const SOUND: Record<string, string> = {
 }
 
 /** A Russian word in one form for matching: lower case, no stress mark, ё as е, no punctuation. shortcut: exact word form (тебя and ты are 2 words), upgrade to lemmas only if Robin asks. */
-export const ruWordKey = (s: string): string => s.toLowerCase().replace(/\u{301}/gu, '').replace(/ё/g, 'е').replace(/[^\p{L}\p{N}-]/gu, '')
+export const ruWordKey = (s: string): string => (isRu()
+  ? s.toLowerCase().replace(/\u{301}/gu, '').replace(/ё/g, 'е').replace(/[^\p{L}\p{N}-]/gu, '')
+  : s.normalize('NFC').toLocaleLowerCase(lang().code).replace(/[^\p{L}\p{M}\p{N}-]/gu, ''))
 /** The words of a Russian text as ruWordKey forms. */
 export const ruWordKeys = (ru: string): string[] => ru.split(/\s+/).map(ruWordKey).filter(Boolean)
 
@@ -45,56 +63,83 @@ export function translit(ru: string): string {
   return out
 }
 
+/** The sound line of a card: the stored one, else the Russian spelling rules, else none. */
+export const soundsOf = (card: { ru: string; sounds?: string | null }): string => card.sounds || (isRu() ? translit(card.ru) : '')
+/** The sound of word `i` of the card: a stored sound line has one chunk per word. */
+export const wordSounds = (card: { ru: string; sounds?: string | null }, word: string, i: number): string => (isRu() ? translit(word) : card.sounds?.split(/\s+/)[i] ?? '')
+
+/** How many negations: one added or dropped flips the meaning. */
+const negs = (ws: string[]): number => { const list = lang().neg.map(normRu); return ws.filter((w) => list.includes(w)).length }
+
 const edit1 = (a: string, b: string): boolean => {
   if (a === b) return true
   if (Math.abs(a.length - b.length) > 1) return false
+  // Not Russian: only the very last letter is forgiven (cansado, cansada), so iemand is never niemand.
+  if (!isRu()) { const n = Math.max(a.length, b.length) - 1; return a.slice(0, n) === b.slice(0, n) }
   let i = 0
   while (i < a.length && i < b.length && a[i] === b[i]) i++
   if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1)
   return a.length > b.length ? a.slice(i + 1) === b.slice(i) : b.slice(i + 1) === a.slice(i)
 }
 
-/** Did he say (about) this phrase? Words in any order, one edit allowed in long words, 80% of a long phrase. */
+/** French "ne" is optional in speech, so it is never compared. */
+const optional = (w: string): boolean => lang().code === 'fr' && w === 'ne'
+
+/** French "n'" before a vowel or h is "ne" elided: it is left out too, and "je n'ai" is then said "j'ai". */
+const noNe = (s: string): string => (lang().code !== 'fr' ? s : s.normalize('NFC').replace(/(?<!\p{L})(je\s+)?n['’](?=[aàâeéèêëiîïoôuùûœæyh])/giu, (_m, je) => (je ? "j'" : '')))
+/** The words to compare. "je" + "n'ai" are one, as "j'ai" is heard; `texts` keeps the words as written. */
+function saidAs(words: { word: string; confidence: number }[]) {
+  const out: { texts: string[]; key: string; conf: number }[] = []
+  for (let i = 0; i < words.length; i++) {
+    const next = words[i + 1]?.word
+    const part = words.slice(i, i + (words[i].word.toLowerCase() === 'je' && next && noNe(next) !== next ? 2 : 1))
+    out.push({ texts: part.map((p) => p.word), key: normRu(noNe(part.map((p) => p.word).join(' '))), conf: Math.min(...part.map((p) => p.confidence)) })
+    i += part.length - 1
+  }
+  return out
+}
+
+/** Did he say (about) this phrase? Words in any order, one edit allowed in long words. Russian: 80% of a long phrase; others: every word. */
 export function ruMatches(expectedRu: string, heard: string): boolean {
-  const exp = normRu(expectedRu).split(' ').filter(Boolean)
-  const got = normRu(heard).split(' ').filter(Boolean)
+  const exp = normRu(noNe(expectedRu)).split(' ').filter((w) => w && !optional(w))
+  const got = normRu(noNe(heard)).split(' ').filter((w) => w && !optional(w))
   if (!exp.length || !got.length) return false
+  // the same letters with other word breaks (peut-être, 감사 합니다) is the same phrase
+  if (!isRu() && exp.join('') === got.join('')) return true
   // a negation he added or dropped flips the meaning (хочу vs не хочу), so it is never a match
-  const neg = (ws: string[]) => ws.filter((w) => w === 'не' || w === 'нет' || w === 'ни').length
-  if (neg(exp) !== neg(got)) return false
+  if (negs(exp) !== negs(got)) return false
   const used = new Set<number>()
   let found = 0
   for (const w of exp) {
     const j = got.findIndex((g, k) => !used.has(k) && (g === w || (g.length >= 5 && w.length >= 5 && edit1(g, w))))
     if (j >= 0) { used.add(j); found++ }
   }
-  return found >= (exp.length <= 3 ? exp.length : Math.ceil(exp.length * 0.8))
+  return found >= (!isRu() || exp.length <= 3 ? exp.length : Math.ceil(exp.length * 0.8))
 }
 
 /** Each word of the card from index `from` on, against what Deepgram heard. Only that window is matched (a build-up step says only those words). Match rule = ruMatches's word rule; each heard word is used once; order is ignored. A match under 0.6 confidence is 'close'. An added не/нет/ни flips the meaning, so every word is then a miss (as in ruMatches). */
 // How a word sounds to a learner's ear, not how it is spelled: vowels and soft/hard signs fold together (Russian reduces unstressed о to а),
 // voiced/unvoiced pairs fold (final д sounds т), р/л fold (an English р). "добрый день" and Deepgram's "дублатен" give the same key.
 const EAR: Record<string, string> = { б: 'p', п: 'p', в: 'f', ф: 'f', г: 'k', к: 'k', х: 'k', д: 't', т: 't', з: 's', с: 's', ж: 'w', ш: 'w', щ: 'w', ч: 'c', ц: 'c', р: 'r', л: 'r', м: 'm', н: 'n' }
-export const soundKey = (s: string): string => [...normRu(s).replace(/ /g, '')].map((ch) => EAR[ch] ?? ('аоуыэеияюё'.includes(ch) ? 'a' : '')).join('').replace(/a+/g, 'a')
+export const soundKey = (s: string): string => !isRu() ? normRu(s).replace(/ /g, '') : [...normRu(s).replace(/ /g, '')].map((ch) => EAR[ch] ?? ('аоуыэеияюё'.includes(ch) ? 'a' : '')).join('').replace(/a+/g, 'a')
 const lev = (a: string, b: string): number => { let row = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const nx = [i]; for (let j = 1; j <= b.length; j++) nx[j] = Math.min(row[j] + 1, nx[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = nx } return row[b.length] }
-/** The whole phrase sounds right: sound keys at most 1 edit in 5 apart (and never more than 1 for a short phrase). */
-export const soundsRight = (exp: string, heard: string): boolean => { const a = soundKey(exp), b = soundKey(heard); return a.length > 0 && b.length > 0 && lev(a, b) <= Math.floor(a.length / 5) }
+/** The whole phrase sounds right: Russian sound keys at most 1 edit in 5 apart. Every other language 0 edits, so only other word breaks pass. */
+export const soundsRight = (exp: string, heard: string): boolean => { const a = soundKey(exp), b = soundKey(heard); return a.length > 0 && b.length > 0 && lev(a, b) <= (isRu() ? Math.floor(a.length / 5) : 0) }
 
 export function ruWordCheck(expectedRu: string, heard: { word: string; confidence: number }[], from = 0): { text: string; state: 'ok' | 'close' | 'miss' }[] {
   const exp = expectedRu.split(/\s+/).map((w) => w.replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, '')).filter((w) => normRu(w)).slice(from)
-  const got = heard.map((h) => ({ key: normRu(h.word), conf: h.confidence }))
-  const neg = (ws: string[]) => ws.filter((w) => w === 'не' || w === 'нет' || w === 'ни').length
-  if (neg(got.map((g) => g.key)) > neg(exp.map(normRu))) return exp.map((text) => ({ text, state: 'miss' as const }))
+  const got = saidAs(heard), units = saidAs(exp.map((word) => ({ word, confidence: 1 })))
+  if (negs(got.map((g) => g.key)) > negs(units.map((u) => u.key))) return exp.map((text) => ({ text, state: 'miss' as const }))
   const used = new Set<number>()
   const hit = (w: string, loose: boolean) => got.findIndex((g, k) => !used.has(k) && g.key && (loose ? g.key.length >= 5 && w.length >= 5 && edit1(g.key, w) : g.key === w))
-  const out = exp.map((text) => {
-    const w = normRu(text)
+  const out = units.flatMap(({ texts, key: w }) => {
     const j = hit(w, false) >= 0 ? hit(w, false) : hit(w, true)
     if (j >= 0) used.add(j)
-    return { text, state: j < 0 ? ('miss' as const) : got[j].conf < 0.6 ? ('close' as const) : ('ok' as const) }
+    const state = j < 0 ? (optional(w) ? ('ok' as const) : ('miss' as const)) : got[j].conf < 0.6 ? ('close' as const) : ('ok' as const)
+    return texts.map((text) => ({ text, state: state as 'ok' | 'close' | 'miss' }))
   })
   // Spelling missed but the whole phrase sounds right (an accent, words run together): the missed words count as close, a pass.
-  if (out.some((o) => o.state === 'miss') && soundsRight(exp.join(' '), heard.map((h) => h.word).join(' '))) return out.map((o) => (o.state === 'miss' ? { ...o, state: 'close' as const } : o))
+  if (out.some((o) => o.state === 'miss') && soundsRight(noNe(exp.join(' ')), noNe(heard.map((h) => h.word).join(' ')))) return out.map((o) => (o.state === 'miss' ? { ...o, state: 'close' as const } : o))
   return out
 }
 
@@ -104,11 +149,11 @@ const F = fsrs(generatorParameters({ enable_fuzz: false, request_retention: 0.9,
 
 export class RuError extends Error { constructor(public status: 404 | 409, message: string) { super(message) } }
 
-export type RuCard = { id: number; kind: string; en: string; ru: string; say: string; note: string | null }
+export type RuCard = { id: number; kind: string; en: string; ru: string; say: string; note: string | null; sounds?: string | null }
 export type Next = { mode: 'intro' | 'test'; card: RuCard }
 type Row = RuCard & { pos: number; fsrs: string | null; due_at: string | null; introduced_day: string | null; touched_at: string | null }
 
-const toRuCard = (r: Row): RuCard => ({ id: r.id, kind: r.kind, en: r.en, ru: r.ru, say: r.say, note: r.note })
+const toRuCard = (r: Row): RuCard => ({ id: r.id, kind: r.kind, en: r.en, ru: r.ru, say: r.say, note: r.note, ...(r.sounds ? { sounds: r.sounds } : {}) })
 const readCard = (j: string): Card => { const c = JSON.parse(j); c.due = new Date(c.due); if (c.last_review) c.last_review = new Date(c.last_review); return c }
 
 type Queues = { D: string; R: Row[]; Rp: Row[]; P: Row[]; N: Row | null; newLeft: number; reviewedToday: number; all: Row[] }
@@ -116,7 +161,7 @@ type Queues = { D: string; R: Row[]; Rp: Row[]; P: Row[]; N: Row | null; newLeft
 function queues(db: DatabaseSync, nowIso: string, skipLetters = false): Queues {
   const D = localDay(nowIso)
   // Daily-limit counters read every card; only the queues skip parked ones, so Too hard never frees a new-card slot.
-  const every = db.prepare('SELECT id, kind, en, ru, say, note, pos, fsrs, due_at, introduced_day, touched_at, later_until FROM ru_cards WHERE suspended = 0').all() as (Row & { later_until: string | null })[]
+  const every = db.prepare('SELECT id, kind, en, ru, say, note, sounds, pos, fsrs, due_at, introduced_day, touched_at, later_until FROM ru_cards WHERE suspended = 0').all() as (Row & { later_until: string | null })[]
   const all: Row[] = every.filter((c) => c.later_until === null || c.later_until <= nowIso)
   const today = db.prepare('SELECT id, card_id, grade, retry FROM ru_reviews WHERE day = ? ORDER BY id').all(D) as { id: number; card_id: number; grade: string; retry: number }[]
   // Retry rows are practice-only. They must never remove a due card or put it in P.
@@ -145,7 +190,7 @@ function queues(db: DatabaseSync, nowIso: string, skipLetters = false): Queues {
 
 /** New cards: every letter before any phrase or word (Robin 11-27: alphabet first), then deck position. */
 export const newOrder = (a: { kind: string; pos: number; id: number }, b: { kind: string; pos: number; id: number }): number =>
-  Number(b.kind === 'letter') - Number(a.kind === 'letter') || a.pos - b.pos || a.id - b.id
+  (isRu() ? Number(b.kind === 'letter') - Number(a.kind === 'letter') : 0) || a.pos - b.pos || a.id - b.id // a made language mixes them in pos
 
 /** The next card: a new card is shown first (intro) and tested later, after at least RIPE_AFTER other cards. */
 export function ruNext(db: DatabaseSync, nowIso: string, o: { skipLetters?: boolean } = {}): Next | null {
@@ -256,14 +301,14 @@ export function ruTopUpSays(db: DatabaseSync, nowIso: string): string[] {
   return [...new Set(list.map((c) => c.say))]
 }
 
-export type StoryTarget = { id: number; key: string; kind: string; en: string; ru: string; note: string | null; story: string | null; prompt: string | null; pic: string | null; ver: number }
+export type StoryTarget = { id: number; key: string; kind: string; en: string; ru: string; note: string | null; story: string | null; prompt: string | null; pic: string | null; ver: number; sounds?: string | null }
 /** The picture a card may show (a file name), or null: only a meaning picture that was checked (mem_pic_ok). Every display goes through here. */
 export const ruShownPic = (db: DatabaseSync, id: number): string | null =>
   (db.prepare("SELECT mem_pic AS pic FROM ru_cards WHERE id = ? AND mem_pic_kind = 'meaning' AND mem_pic_ok = 1").get(id) as { pic: string | null } | undefined)?.pic ?? null
 
 /** Cards that should have a memory story, most urgent first: the next 8 new cards, every met card still missing a story or picture, then 8 more new cards. */
 export function ruStoryTargets(db: DatabaseSync): StoryTarget[] {
-  const sel = 'SELECT id, key, kind, en, ru, note, mem_story AS story, mem_prompt AS prompt, mem_pic AS pic, mem_ver AS ver FROM ru_cards WHERE suspended = 0' // letters included: they get a shape picture; their story text is never shown (Robin 2026-11-29)
+  const sel = 'SELECT id, key, kind, en, ru, note, sounds, mem_story AS story, mem_prompt AS prompt, mem_pic AS pic, mem_ver AS ver FROM ru_cards WHERE suspended = 0' + (isRu() ? '' : " AND kind != 'letter'") // Russian letters included: they get a shape picture; their story text is never shown (Robin 2026-11-29). Other letters get none
   const fresh = db.prepare(`${sel} AND introduced_day IS NULL AND fsrs IS NULL ORDER BY pos, id LIMIT 16`).all() as StoryTarget[]
   const met = db.prepare(`${sel} AND introduced_day IS NOT NULL AND (mem_story IS NULL OR mem_pic IS NULL) AND (mem_story IS NULL OR mem_meaning IS NOT NULL) ORDER BY kind != 'letter', id LIMIT 40`).all() as StoryTarget[]
   return [...fresh.slice(0, 8), ...met, ...fresh.slice(8)]
@@ -335,15 +380,16 @@ export function loadNounMap(...paths: string[]): Map<string, string> {
 }
 
 /** The object game: a noun he held up becomes a card, introduced today, outside the daily new cards. Unknown noun: null. */
-export function ruAddObject(db: DatabaseSync, o: { en: string; ru: string }, nouns: Map<string, string>, form: string, nowIso: string): { id: number; en: string; ru: string; say: string } | null {
+export function ruAddObject(db: DatabaseSync, o: { en: string; ru: string; sounds?: string | null }, nouns: Map<string, string>, form: string, nowIso: string): { id: number; en: string; ru: string; say: string; sounds?: string | null } | null {
   const bare = o.ru.toLowerCase()
-  const accented = nouns.get(bare)
+  const accented = isRu() ? nouns.get(bare) : o.ru // the noun list is Russian only: other languages are checked by script (ai.ts)
   if (!accented) return null
-  const key = `obj:${bare}`
-  const have = db.prepare('SELECT id, en, ru, say FROM ru_cards WHERE key = ?').get(key) as { id: number; en: string; ru: string; say: string } | undefined
+  const key = cardKey(`obj:${bare}`)
+  const sounds = isRu() ? null : o.sounds ?? null
+  const have = db.prepare('SELECT id, en, ru, say, sounds FROM ru_cards WHERE key = ?').get(key) as { id: number; en: string; ru: string; say: string } | undefined
   if (have) return have
   const low = (db.prepare('SELECT MIN(pos) AS p FROM ru_cards WHERE introduced_day IS NULL').get() as { p: number | null }).p ?? 1
   const say = sayText(accented, form)
-  const r = db.prepare("INSERT INTO ru_cards (kind, key, pos, en, ru, say, note, source, introduced_day, touched_at, at) VALUES ('object', ?, ?, ?, ?, ?, NULL, 'openrussian', ?, ?, ?)").run(key, low - 1, o.en, accented, say, localDay(nowIso), nowIso, nowIso)
-  return { id: Number(r.lastInsertRowid), en: o.en, ru: accented, say }
+  const r = db.prepare("INSERT INTO ru_cards (kind, key, pos, en, ru, say, sounds, note, source, introduced_day, touched_at, at) VALUES ('object', ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)").run(key, low - 1, o.en, accented, say, sounds, isRu() ? 'openrussian' : 'ai', localDay(nowIso), nowIso, nowIso)
+  return { id: Number(r.lastInsertRowid), en: o.en, ru: accented, say, sounds }
 }

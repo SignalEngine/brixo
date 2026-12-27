@@ -1,5 +1,6 @@
 import { Hono, type Context } from 'hono'
 import { featuresOn } from './features.js'
+import { currentLang } from './learnLang.js'
 import { londonTime, type CalEvent } from './calendar.js'
 import { localDay } from './day.js'
 import { proteinTarget, proteinToday } from './evening.js'
@@ -149,7 +150,10 @@ export function createDeskApi(store: Store, deps: { allowed(c: Context): boolean
     })
   }
 
-  app.get('/api/desk/features', (c) => c.json({ features: featuresOn(process.env) })) // which parts of Hub are on; the phone menu hides the rest
+  app.get('/api/desk/features', (c) => {
+    const features = featuresOn(process.env), L = currentLang(db) // the language names the desk menu's lesson tile
+    return c.json({ features, ...(features.includes('language') ? { language: L && { code: L.code, spoken: L.spoken } } : {}) })
+  }) // which parts of Hub are on; the phone menu hides the rest
   app.get('/api/desk/status', async (c) => {
     const nowIso = now(), nowMs = Date.parse(nowIso), day = localDay(nowIso)
     const sinceRaw = c.req.query('since')

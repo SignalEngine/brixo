@@ -45,8 +45,8 @@
   ready: no
   missing: It reads a private gym app project. There is no ready-made app to connect.
 - id: language
-  does: Daily language practice with speech, spelling and pronunciation scores. Russian is ready to use; your AI can add another language.
-  needs: Nothing for the practice. An Azure Speech key is optional and adds pronunciation scores.
+  does: "Teaches you a language: words, phrases, sounds and short talks. Your AI makes the lessons."
+  needs: Nothing for reading. The voice keys add sound and listening. An Azure Speech key is optional and adds pronunciation scores.
   keys: [AZURE_SPEECH_KEY, AZURE_SPEECH_REGION]
   row: [Azure key]
   cost: free (Azure scores need an Azure account)

@@ -1,4 +1,5 @@
 import { fixHeard } from './heardFix.js'
+import { lang, spokenName } from './learnLang.js'
 import type { EchoCapture } from './echoCapture.js'
 import { spawn, type ChildProcessByStdio } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
@@ -30,7 +31,7 @@ import { MOOD_ON_LINE, VOICE_MOODS, moodAsk, moodLine, type VoiceMood } from './
 import { pickProgressLine } from './clips.js'
 import { GAME_GONE_LINE, gameAsk, retiredAsk, type DeskGame } from './deskGames.js'
 import { ruMatches } from './russian.js'
-import { DRILL_ANSWER_MS, DRILL_GAP_MS, DRILL_GOOD, DRILL_MAX, DRILL_MISS, DRILL_MS, DRILL_NEXT, DRILL_WITH_ME, drillNewLine, DRILL_TEST_AFTER, DRILL_NEW, DRILL_NOTHING, DRILL_QUIET, DRILL_START, DRILL_STOP, RU_OBJECT_UNKNOWN, ruAsk, ruCard, russianAsk, type RuEar } from './russianDrill.js'
+import { DRILL_ANSWER_MS, DRILL_GAP_MS, DRILL_GOOD, DRILL_MAX, DRILL_MISS, DRILL_MS, DRILL_NEXT, DRILL_WITH_ME, drillNewLine, DRILL_TEST_AFTER, DRILL_NEW, drillNothing, DRILL_QUIET, drillStart, DRILL_STOP, objectUnknown, PICK_LINE, ruAsk, ruCard, russianAsk, type RuEar } from './russianDrill.js'
 const BARE_STOP = /^\W*(stop|wait|shut up|enough|quiet|hang on)\W*$/i
 const ACT_STOP = /^\W*(stop|shut up|enough|quiet)\W*$/i // silences a running action; "wait" / "hang on" are a pause, not this (review r2)
 const BARE_NAME = new RegExp(`^\\W*(?:(?:hey|ok|okay)[\\s,]+)?${NAME}\\W*$`, 'i')
@@ -291,15 +292,17 @@ export type TalkDeps = {
   }
   // Desk Russian (src/russianDrill.ts): the drill and the object game. All of it is code; no model.
   russian?: {
-    next(): { mode: 'intro' | 'test'; card: { id: number; en: string; ru: string; say: string; pic?: string | null; kind?: string; known?: boolean } } | null // today's queue without letters; only cards whose Russian clip is saved
+    next(): { mode: 'intro' | 'test'; card: { id: number; en: string; ru: string; say: string; sounds?: string | null; pic?: string | null; kind?: string; known?: boolean } } | null // today's queue without letters; only cards whose Russian clip is saved
     introduced(cardId: number): void
     grade(cardId: number, ok: boolean, heard: string): void
     ear(): RuEar
-    object?(jpeg: Buffer): Promise<{ en: string; ru: string; say: string } | null>
+    mic?(): boolean // false = the voice test found that nothing can hear this language
+    picked?(): boolean // false = no language picked yet: every ask answers with where to pick one
+    object?(jpeg: Buffer): Promise<{ en: string; ru: string; say: string; sounds?: string | null } | null>
   }
 }
 
-type DrillCard = { id: number; en: string; ru: string; say: string; pic?: string | null; kind?: string; known?: boolean }
+type DrillCard = { id: number; en: string; ru: string; say: string; sounds?: string | null; pic?: string | null; kind?: string; known?: boolean }
 type VClause = Clause & { chunks: (Buffer | VisemeItem)[]; done: boolean; bytes: number; started: boolean; carry: Buffer; gotByte: boolean; released: boolean; timer?: Timer; optional?: boolean; skipped?: boolean; progress?: boolean; ctrl?: AbortController } // optional: a bridge or filler; progress is never filed as a reply
 type Turn = {
   n: number; user: string; t0: number; clauses: VClause[]; cur: number; buf: string; nextVoice: number; voicesOpen: number
@@ -440,7 +443,7 @@ export class Conversation {
     else if (m.type === 'stop') this.clientStop(m) // the desk phone cut her voice itself while she was speaking: a wave, the wake word, or a clap
     else if (m.type === 'hold') { if (m.ring === true) { this.ringing = true; this.d.lastSaid?.said('(timer ringing)') } this.hold(m.auto === true, m.over === true) } // ring: the phone's alarm is going off
     else if (m.type === 'release') this.release()
-    else if (m.type === 'russian') { if (!this.over && this.d.russian && !this.drill && !this.turn) this.drillBegin('', 'menu') } // the desk's game menu: the Russian tile
+    else if (m.type === 'russian') { if (!this.over && this.d.russian && this.d.russian.mic?.() !== false && !this.drill && !this.turn) if (this.d.russian.picked?.() === false) this.drillSay([PICK_LINE], null); else this.drillBegin('', 'menu') } // the desk's game menu: the Russian tile
     else if (m.type === 'app') this.menuPick(m.app) // the desk's game menu: an app tile
     else if (m.type === 'mood') this.menuMood(m.mood) // the desk's game menu: a voice mood tile
     else if (m.type === 'heard') { const w = this.heardWait; if (w && w.turn === m.turn) w.res(Number(m.seconds) || 0) }
@@ -878,7 +881,10 @@ export class Conversation {
       const game = gameAsk(user) // "rock paper scissors", "focus game", "edge spot", "join the dots", "countdown", "games": by code, no model
       if (game) return this.gameTurn(user, game)
       if (retiredAsk(user)) return this.sayFixed(user, GAME_GONE_LINE) // noughts and crosses / Copy Me came off the menu 2026-11-24: one fixed line, no model, no desk event
-      const ru = this.d.russian ? russianAsk(user) : null // "Russian": the drill, by code; "what's this in Russian": the object game
+      let ru = this.d.russian ? russianAsk(user) : null // "Russian": the drill, by code; "what's this in Russian": the object game
+      if (ru && this.d.russian!.picked?.() === false) ru = 'pick'
+      if (ru === 'pick') return this.sayFixed(user, PICK_LINE)
+      if (ru === 'drill' && this.d.russian!.mic?.() === false) ru = null // nothing can hear this language: as with no listening key
       if (ru === 'drill') return this.drillBegin(user)
       const justSet = /^Timer set\b/.test(this.lilySaid.at(-1) ?? '') // "No, cancel that" right after a timer was set takes it back
       const stop = TIMER_STOP.test(user) || (this.ringing && ALARM_STOP.test(user)) || (justSet && TIMER_UNDO.test(user)) // a stop phrase always stops, even with a length in it ("cancel the ten-minute timer")
@@ -1494,10 +1500,10 @@ export class Conversation {
       if (p === 'denied') { t.card = 'camera'; this.send({ type: 'show', turn: t.n, card: CAMERA_OFF, final: true }); return LOOK_DENIED }
       if (!p) return LOOK_NOTHING
       const o = await this.d.russian!.object!(p)
-      if (!o) return RU_OBJECT_UNKNOWN
+      if (!o) return objectUnknown()
       t.tail = { text: o.ru, voice: o.say }; t.card = 'reply'
-      this.send({ type: 'show', turn: t.n, card: ruCard(o.ru, o.en), final: true })
-      return `That's ${o.en}. In Russian:`
+      this.send({ type: 'show', turn: t.n, card: ruCard(o.ru, o.en, null, o.sounds), final: true })
+      return `That's ${o.en}. In ${lang().spoken}:`
     }, LOOK_LINE))
   }
 
@@ -1524,7 +1530,7 @@ export class Conversation {
       this.history.push(this.hline('{owner}', user)); this.jamesSaid.push(user)
     }
     this.drill = { started: this.d.clock.now(), n: 0, right: 0, misses: 0, card: null, mode: 'test', asked: 0, taught: new Set(), later: [], ear: null, cancel: null }
-    this.drillSay([DRILL_START], () => this.drillNext())
+    this.drillSay([drillStart()], () => this.drillNext())
   }
   private drillNext(after = false) {
     const d = this.drill
@@ -1533,14 +1539,14 @@ export class Conversation {
     d.asked++
     const back = over ? -1 : d.later.findIndex((l) => l.at <= d.asked) // a card taught earlier in this drill, now tested
     const next = over ? null : back >= 0 ? { mode: 'test' as const, card: d.later.splice(back, 1)[0].card } : this.safeNext() ?? (d.later.length ? { mode: 'test' as const, card: d.later.shift()!.card } : null)
-    if (!next) { this.drill = null; return this.drillSay([d.n ? `Drill done. ${d.right} of ${d.n} right. More tomorrow.` : DRILL_NOTHING], null) }
+    if (!next) { this.drill = null; return this.drillSay([d.n ? `Drill done. ${d.right} of ${d.n} right. More tomorrow.` : drillNothing()], null) }
     const c = next.card
     d.card = c
     // Teach first: a new card, or one not yet right twice and not taught in this drill. Shown (Russian, sounds-like, picture), heard, said with Jarvis; tested later.
     d.mode = next.mode === 'intro' ? 'intro' : c.known === false && !d.taught.has(c.id) ? 'teach' : 'test'
     if (d.mode === 'test') return this.drillSay(after ? [DRILL_NEXT, c.en] : [c.en], () => this.drillListen(), ruAsk(c.en, c.pic))
     d.taught.add(c.id)
-    this.drillSay([drillNewLine(c.kind), c.en, { text: c.ru, voice: c.say }], () => this.drillListen(), ruCard(c.ru, c.en, c.pic))
+    this.drillSay([drillNewLine(c.kind), c.en, { text: c.ru, voice: c.say }], () => this.drillListen(), ruCard(c.ru, c.en, c.pic, c.sounds))
   }
   private safeNext() { try { return this.d.russian!.next() } catch (e) { console.error('russian next failed', e instanceof Error ? e.message : 'error'); return null } }
   private drillListen() {
@@ -1581,8 +1587,8 @@ export class Conversation {
     this.d.log({ russian: 'answer', card: c.id, ok, heard: heard.slice(0, 80) })
     this.send({ type: 'you', text: heard, final: true })
     if (d.misses >= 2) { this.drill = null; return this.drillSay([DRILL_QUIET], null) }
-    if (ok) return this.drillSay([DRILL_GOOD, { text: c.ru, voice: c.say }], () => this.drillNext(), ruCard(c.ru, c.en, c.pic))
-    this.drillSay([DRILL_WITH_ME, { text: c.ru, voice: c.say }], () => { if (this.drill === d) { d.mode = 'repeat'; this.drillListen() } }, ruCard(c.ru, c.en, c.pic))
+    if (ok) return this.drillSay([DRILL_GOOD, { text: c.ru, voice: c.say }], () => this.drillNext(), ruCard(c.ru, c.en, c.pic, c.sounds))
+    this.drillSay([DRILL_WITH_ME, { text: c.ru, voice: c.say }], () => { if (this.drill === d) { d.mode = 'repeat'; this.drillListen() } }, ruCard(c.ru, c.en, c.pic, c.sounds))
   }
 
   // One photo from the phone, or null 6 s after her line ended. Never hangs: a turn that dies, or the session ending, settles it.
@@ -2096,6 +2102,8 @@ export class Conversation {
 // ---- Real adapters ----
 
 const FLUX_URL = 'wss://api.deepgram.com/v2/listen?model=flux-general-en&encoding=linear16&sample_rate=16000&keyterm=Brixo&keyterm=Jarvis&keyterm=stop&keyterm=timer&keyterm=minute&keyterm=Russian&eot_threshold=0.8' // 0.8 (default 0.7): 11-18..22 cut him off mid-sentence 8 times
+/** The listening keyterm is the language's spoken name; with no language there is none. */
+export const fluxUrl = (name: string | null): string => FLUX_URL.replace('&keyterm=Russian', name ? `&keyterm=${name}` : '')
 const MODEL_TIMEOUT_MS = 30_000
 // Sonnet, not Haiku: measured on live talk, Haiku's first token median 2.9 s (34 turns) vs Sonnet 2.0 s (293 turns), 2026-12-06.
 export const TALK_MODEL = () => process.env.TALK_MODEL ?? 'claude-sonnet-5-5'
@@ -2112,7 +2120,9 @@ export function talkContext(store: Store, heard: string, nowIso: string): string
 // One `claude -p` per turn, streaming text deltas. No API key in the child env: it uses this machine's Claude login.
 export type TalkFallback = (input: string, h: ModelHandlers) => { kill(): void } | undefined
 // Claude hit its usage limit before saying anything: the same turn goes to Gemini (only when GEMINI_API_KEY is set).
-const defaultFallback: TalkFallback = (input, h) => (process.env.GEMINI_API_KEY ? geminiTalk(TALK_PROMPT)(input, h) : undefined)
+/** The talk prompt with the language being learnt in it. shortcut: a warm spare keeps the old name for one turn after a change. */
+export const talkPrompt = (): string => TALK_PROMPT.replace('the Russian drill', () => `the ${spokenName()} drill`)
+const defaultFallback: TalkFallback = (input, h) => (process.env.GEMINI_API_KEY ? geminiTalk(talkPrompt())(input, h) : undefined)
 export function claudeModel(model: string, run = spawn, fallback: TalkFallback = defaultFallback): TalkDeps['model'] {
   // A started process waiting on stdin saves its startup time on the next turn (measured about 250 ms).
   // shortcut: one spare shared by all sessions, so with two open the survivor of one ending starts cold. Fix if Talk ever runs on two devices.
@@ -2120,7 +2130,7 @@ export function claudeModel(model: string, run = spawn, fallback: TalkFallback =
   const keyed = new WeakSet<object>() // children started on the API key, not the subscription
   const launch = () => {
     const env = claudeEnv()
-    const child = run('claude', ['-p', '--model', model, '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--setting-sources', '', '--strict-mcp-config', '--no-session-persistence', '--system-prompt', fillOwner(TALK_PROMPT), '--tools', ''], { env, stdio: ['pipe', 'pipe', 'pipe'] })
+    const child = run('claude', ['-p', '--model', model, '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--setting-sources', '', '--strict-mcp-config', '--no-session-persistence', '--system-prompt', fillOwner(talkPrompt()), '--tools', ''], { env, stdio: ['pipe', 'pipe', 'pipe'] })
     child.once('close', () => { if (spare === child) spare = null })
     child.once('error', () => { if (spare === child) spare = null })
     child.stdin.on('error', () => {})
@@ -2251,7 +2261,7 @@ export function attachTalk(server: { on(ev: 'upgrade', fn: (req: IncomingMessage
         console.error(`talk refused origin=${sameOrigin(req)} login-header=${!!req.headers['tailscale-user-login']}`)
         return browser.close(1008, 'not allowed')
       }
-      const dg = new WebSocket(a.fluxUrl ?? FLUX_URL, { headers: { Authorization: `Token ${key}` } })
+      const dg = new WebSocket(a.fluxUrl ?? fluxUrl(a.russian?.picked?.() === false ? null : lang().spoken), { headers: { Authorization: `Token ${key}` } })
       const pending: Buffer[] = []
       const rec = a.echoCapture?.() ?? null
       const conv = new Conversation({

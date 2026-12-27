@@ -6,6 +6,9 @@ import { RussianView } from '../src/cards/RussianCard'
 import { LIFE_PAGES, TILE_IDS, tiles } from '../src/homeView'
 import { askReminderRound, countCard, roundLine, progressMinutes, readRound, roundRunning, startReminderRound, takeReminderRound, writeRound, type Round, CHECK_FAILED, dailyNote, DIDNT, MIC_BLOCKED, dueText, hintFor, progressLine, renewOutcome, storyParts, stressParts } from '../src/russianView'
 import type { RuCard, RuProgress, RuState } from '../src/types'
+import { RUSSIAN, setPageLang } from '../src/learnView'
+
+setPageLang(RUSSIAN) // these are the Russian learner's words; with no language known the page says Learn languages
 
 type Node = VNode<any> | string | number | null | false | undefined | Node[]
 // Expands function components (Body) so the walk sees the keys inside.
@@ -794,5 +797,12 @@ describe('hands-free drill and Show answer', () => {
     expect(css).toMatch(/\.ru-mic\[data-listen\]::after \{[^}]*animation: ru-ring 1\.2s ease-in-out infinite/)
     expect(css).toMatch(/@keyframes ru-ring \{ 50% \{ opacity: \.25; transform: scale\(1\.04\); \} \}/)
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.ru-card \.ru-mic\[data-listen\]::after \{ animation: none; \} \}/)
+  })
+})
+
+describe('an empty deck in another language', () => {
+  it('names that language and says nothing about Russian', () => {
+    const html = mk({ state: st({ deck: 0, next: null, credit: 'Your AI made these lessons.', language: { code: 'es-ES', name: 'Spanish', spoken: 'Spanish' } }) }).t
+    expect(html).toContain('No Spanish cards yet.'); expect(html).not.toContain('Russian')
   })
 })

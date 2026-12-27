@@ -4046,6 +4046,14 @@ describe('Russian drill by voice', () => {
     hf(r, 'Russian'); await tick()
     expect(r.requested).toEqual([START])
   })
+  it('the voice test found no ear for this language: no drill by voice or from the menu', async () => {
+    const R = fake([{ mode: 'test', card: card(1) }]); const deps = { ...R.deps, mic: () => false }
+    const r = rig({ russian: deps })
+    r.conv.onClient({ type: 'hold', auto: true }); r.conv.onClient({ type: 'russian' }); await tick()
+    expect(r.requested).toEqual([])
+    hf(r, 'Russian'); await tick()
+    expect(r.requested).not.toContain(START); expect(r.models).toHaveLength(1) // a normal turn instead
+  })
   it('the menu\'s Russian tile: the same drill, logged by menu, with no words of his recorded', async () => {
     const R = fake([{ mode: 'test', card: card(1) }]); const said: string[] = []; const r = rig({ russian: R.deps, record: (who) => { said.push(who) } })
     r.conv.onClient({ type: 'hold', auto: true }); r.conv.onClient({ type: 'russian' }); await tick()
@@ -5589,5 +5597,18 @@ describe('an instant quick launch that needs a yes (ruling F10)', () => {
     r.conv.onClient({ type: 'drained', turn: 1 }); r.conv.onClient({ type: 'drained', turn: 2 }); await tick()
     r.fx('StartOfTurn'); r.fx('EndOfTurn', 'yes'); await tick()
     expect(out.v).toBe(true)
+  })
+})
+
+describe('Learn languages at the desk', () => {
+  const lines = { pick: 'Pick a language first. Open Learn languages in the Hub app.' }
+  const deps = (picked: boolean): NonNullable<TalkDeps['russian']> => ({ next: () => null, introduced: () => {}, grade: () => {}, ear: () => ({ send: () => {}, close: () => {}, onFinal: () => {} }), picked: () => picked, object: async () => ({ en: 'a cup', ru: 'taza', say: 'taza', sounds: 'TAH-sah' }) })
+  it.each(['Russian.', 'learn languages', 'teach me Spanish', "what's this in Russian"])('"%s" with no language says pick one, with no model and no photo', async (w) => {
+    const r = rig({ russian: deps(false) }); r.fx('StartOfTurn'); r.conv.onClient({ type: 'hold', auto: true }); r.fx('EndOfTurn', w); await tick()
+    expect(r.models).toHaveLength(0); expect(r.requested).toEqual([lines.pick]); expect(r.ofType('look')).toEqual([])
+  })
+  it('the menu tile with no language says the same', async () => {
+    const r = rig({ russian: deps(false) }); r.conv.onClient({ type: 'hold', auto: true }); r.conv.onClient({ type: 'russian' }); await tick()
+    expect(r.requested).toEqual([lines.pick])
   })
 })

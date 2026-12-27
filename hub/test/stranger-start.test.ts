@@ -33,8 +33,10 @@ describe('first start', () => {
     expect(out).not.toMatch(/clips recorded|lines recorded|clip record failed|tts: no key/)
     expect(out).not.toContain('Russian cards')
   }, 40000)
-  it('language on: the bundled cards are added', async () => {
-    expect(await start('language')).toContain('Russian cards: added')
+  it('language on: no Russian cards by themselves; the owner picks a language first', async () => {
+    const out = await start('language')
+    expect(out).toContain('Voice clips:') // it did start
+    expect(out).not.toContain('Russian cards')
   }, 40000)
 })
 

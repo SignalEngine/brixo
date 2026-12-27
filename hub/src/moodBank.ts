@@ -58,3 +58,9 @@ export const MOOD_BANK: Record<'rude' | 'grumpy' | 'cheeky', readonly string[]> 
     "Bit of a wazzock move, that. Done anyway.",
   ],
 }
+
+// The two lines above that name Russian: what is said instead in any other language, and before one is picked.
+export const MOOD_OTHER: Readonly<Record<string, string>> = {
+  "Russian practice? Fucking hell, fine. Privet. There. Bilingual. Happy?": "Language practice? Fucking hell, fine. There. Bilingual. Happy?",
+  "Russian, is it? Look at you, all international. Next you'll find the bins on bin day.": "Languages, is it? Look at you, all international. Next you'll find the bins on bin day.",
+}

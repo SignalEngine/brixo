@@ -215,7 +215,15 @@ export interface RuCard { id: number; kind: string; en: string; ru: string; soun
 export interface RuNext { mode: 'intro' | 'test'; card: RuCard }
 export interface RuProgress { due: number; newLeft: number; streak: number; recall: number | null; doneToday: number }
 export interface RuPractice { count: number; card: RuCard | null; recent: boolean } // count = the pool; recent = a card was met in the last 7 days
-export interface RuState { deck: number; gate: boolean; progress: RuProgress; credit: string; next: RuNext | null; practice: RuPractice; nudge: 'on' | 'off' }
+export interface RuState { deck: number; gate: boolean; progress: RuProgress; credit: string; next: RuNext | null; practice: RuPractice; nudge: 'on' | 'off'; language?: PageLang | null }
+export interface PageLang { code: string; name: string; spoken: string }
+export interface LearnStart { code: string; level?: 'none' | 'some'; reasons?: string[]; letters?: boolean; note?: string }
+export interface LearnState {
+  language: string | null; languages: (PageLang & { letters: boolean; letterCount: number })[]; letterCount: number; state: 'making' | 'ready' | 'failed' | null
+  sound: boolean; mic: boolean; note: string | null; voiced: boolean; started: boolean; ask: { reasons: string[]; note: string } | null
+  shelved: string[]; made: number; step: 'letters' | 'phrases' | 'checking' | 'voice' | 'more' | 'chats' | null; why: string | null
+  hello: { word: string; sounds: string; clip: boolean } | null; computer: string; alerts: boolean
+}
 export interface RuWord { text: string; state: 'ok' | 'close' | 'miss'; sounds: string }
 export interface RuCheck { heard: string; words: RuWord[] }
 export interface RuChatLine { who: 'them' | 'you'; id: number; ru: string; en: string; sounds: string; audio: boolean }

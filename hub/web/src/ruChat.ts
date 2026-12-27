@@ -1,4 +1,5 @@
 // The chat practice turn machine and its copy (plan ru-chat-mode-2026-11-29). Pure: RussianChat.tsx owns audio and mic.
+import { pageLang } from './learnView'
 import { passes } from './russianView'
 import type { RuWord } from './types'
 
@@ -24,7 +25,7 @@ export function chatStatus(phase: Phase, l: Line, msg: string | null): string | 
   if (phase === 'them' || phase === 'passed') return null
   if (phase === 'nosound') return CHAT_NO_SOUND
   if (phase === 'first') return CHAT_LISTEN_FIRST
-  return l.audio ? CHAT_SAY : CHAT_NO_SOUND_YOU
+  return l.audio ? CHAT_SAY : CHAT_NO_SOUND_YOU.replace('Russian', pageLang().spoken)
 }
 
 export type Turn = {

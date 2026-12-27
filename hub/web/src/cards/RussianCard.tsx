@@ -6,6 +6,7 @@ import { listen, listenSupported, micSupported, record, tryQueue, type Clip } fr
 import type { RuCard, RuChatScript, RuSeen, RuState, RuWord } from '../types'
 import { CHAT_KEY } from '../ruChat'
 import { RussianChat } from './RussianChat'
+import { pageLang, setPageLang } from '../learnView'
 
 type Parked = { id: number; ru: string; en: string; back: boolean }
 
@@ -18,6 +19,12 @@ type Props = {
   onChat?(): void // set only when a chat script can be played
   onPractice?(): void; onNudge?(on: boolean): void
   parked?: Parked | null // the card just parked with "Too hard" (back = Undo was tapped)
+  tips?: boolean // the wizard's page: a newcomer's first cards explain themselves
+  silent?: boolean // no voice at all
+  alerts?: boolean // Phone alerts are on
+  removed?: boolean; onWrong?(id: number): void; onUndoWrong?(): void
+  setup?: boolean; onSetup?(open: boolean): void
+  consent?: boolean; onConsent?(ok: boolean): void
   onLater?(id: number): void; onUndo?(id: number): void; onBringBack?(id: number): void
   onRetry(): void; onShow(): void; onPlay(id: number): void; onNext(id: number): void; onGrade(id: number, grade: 'good' | 'again'): void; onHide(id: number): void; onNewStory(id: number): void; onNewPicture(id: number): void
 }
@@ -25,7 +32,7 @@ type Props = {
 const NO_AUDIO = 'No audio for this card yet. It is still being made, try again in a few minutes.'
 const NO_PIC = 'Picture coming soon.'
 const NO_PIC_CAP = "No picture yet. Today's pictures are used up. It comes tomorrow."
-const STORY_HELP = 'Picture this scene. The orange word sounds like the Russian. The teal words are the meaning.'
+const STORY_HELP = 'Picture this scene. The orange word sounds like the Russian. The teal words are the meaning.' // {language} is filled below
 const STORY_FAILED = "Couldn't make a story. Tap the button to try again."
 const DRILL_PER_DAY = 10
 const MISS_HOLD = 1500 // the miss line stays this long before a queued try counts
@@ -36,7 +43,7 @@ const PlayIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidd
 // The phrase after a miss: green = heard right, amber = nearly, red = wrong (with its sounds-like big under it).
 export const Words = ({ words }: { words: DrillWord[] }) => (
   <ul class="ru-words">{words.map((w, i) => (
-    <li key={i} class={'ru-w' + (w.state ? ' ru-w-' + w.state : '')}><span class="ru-wt" lang="ru">{w.text}</span>{w.state === 'miss' && <span class="ru-ws">{w.sounds}</span>}</li>
+    <li key={i} class={'ru-w' + (w.state ? ' ru-w-' + w.state : '')}><span class="ru-wt" lang={pageLang().code}>{w.text}</span>{w.state === 'miss' && <span class="ru-ws">{w.sounds}</span>}</li>
   ))}</ul>
 )
 
@@ -52,7 +59,7 @@ function Body(p: Props & { card: RuCard; mode: 'intro' | 'test' }) {
   const soundTop = <div class="ru-soundbox"><p class="muted ru-help">Sounds like</p><p class="ru-sound-top">{bold(c.sounds)}</p></div>
   const english = <p class="ru-en ru-meaning-top">{c.en}</p> // first on every word card, in every state (Robin 11-29)
   const play = (label: string) => c.audio && <button class="ru-play" type="button" disabled={p.busy} onClick={() => p.onPlay(c.id)}><PlayIcon /><span class="sr">{label}</span></button>
-  const noAudio = !c.audio && <p class="muted">{NO_AUDIO}</p>
+  const noAudio = !c.audio && !p.silent && <p class="muted">{NO_AUDIO}</p>
   const pic = m?.pic ? <img class="ru-pic" src={m.pic} alt="" width="1024" height="1024" decoding="async" onError={(e) => { (e.currentTarget as HTMLImageElement).hidden = true }} />
     : c.memBusy === 'picture' ? <p class="ru-pic ru-pic-wait" role="status">Drawing the picture (about 1 minute)...</p>
     : m?.picState === 'checking' ? <p class="ru-pic ru-pic-wait" role="status">Checking the picture...</p>
@@ -60,9 +67,9 @@ function Body(p: Props & { card: RuCard; mode: 'intro' | 'test' }) {
   const cue = m?.pic && <img class="ru-pic ru-cue" src={m.pic} alt="" width="1024" height="1024" decoding="async" onError={(e) => { (e.currentTarget as HTMLImageElement).hidden = true }} />
   const hint = m?.keyword && <p class="ru-help ru-keyword">Memory word: {m.keyword}</p> // the one line under a word card's picture; a letter's is its anchor line
   const story = <>
-    {m?.word && c.kind !== 'word' && c.ru.trim().split(/\s+/).length > 1 && <p class="muted" lang="ru">{m.word} = {m.keyword}</p>}
+    {m?.word && c.kind !== 'word' && c.ru.trim().split(/\s+/).length > 1 && <p class="muted" lang={pageLang().code}>{m.word} = {m.keyword}</p>}
     {m && <details class="ru-more" key={c.id}><summary>Show story</summary>{/* closed by default; the key closes it again on the next card */}
-      {p.mode === 'intro' && <p class="muted ru-help">{STORY_HELP}</p>}
+      {p.mode === 'intro' && <p class="muted ru-help">{STORY_HELP.replace('Russian', pageLang().spoken)}</p>}
       <p class="ru-story">{storyParts(m.story).map((x, i) => (x.meaning ? <b class="ru-meaning" key={i}>{x.text}</b> : x.caps ? <b key={i}>{x.text}</b> : x.text))}</p>
     </details>}
     {c.memBusy === 'story' ? <p class="muted" role="status">Writing a new story (about 30 seconds)...</p>
@@ -70,7 +77,7 @@ function Body(p: Props & { card: RuCard; mode: 'intro' | 'test' }) {
         : m.canRepicture && m.picState !== 'checking' && <button class="ru-new" type="button" disabled={p.busy} onClick={() => p.onNewPicture(c.id)}>New picture</button>)}
     {p.storyFailed && <p class="notice err" role="status">{STORY_FAILED}</p>}
   </>
-  const word = (label: string) => <div class="ru-word"><p class="ru-big ru-hero" lang="ru">{stressParts(c.ru).map((x, i) => (x.stress ? <span class="ru-stress" key={i}>{x.text}</span> : x.text))}</p>{play(label)}</div>
+  const word = (label: string) => <div class="ru-word"><p class="ru-big ru-hero" lang={pageLang().code}>{stressParts(c.ru).map((x, i) => (x.stress ? <span class="ru-stress" key={i}>{x.text}</span> : x.text))}</p>{play(label)}</div>
   // A letter card: the letter is the hero, then its English anchor line, the picture of it, and the example word.
   const letter = c.kind === 'letter'
   const parts = letter && c.note ? c.note.split(' · ') : []
@@ -78,11 +85,11 @@ function Body(p: Props & { card: RuCard; mode: 'intro' | 'test' }) {
   const meaning = parts.at(-1)?.split(' = ')[1]
   const falseFriend = parts.length === 3 && parts[0].startsWith('looks like') ? parts[0].charAt(0).toUpperCase() + parts[0].slice(1) : null
   const letterBody = (label: string) => <>
-    <p class="ru-big ru-hero" lang="ru">{c.en}</p>
+    <p class="ru-big ru-hero" lang={pageLang().code}>{c.en}</p>
     {anchor && <p class="ru-big ru-anchor">{anchor}</p>}
     {falseFriend && <p class="muted ru-help">{falseFriend}</p>}
     {pic}
-    <div class="ru-word"><p class="ru-en ru-example">Example: <span lang="ru">{c.ru}</span>{meaning ? ` (${meaning})` : ''}</p>{play(label)}</div>
+    <div class="ru-word"><p class="ru-en ru-example">Example: <span lang={pageLang().code}>{c.ru}</span>{meaning ? ` (${meaning})` : ''}</p>{play(label)}</div>
   </>
   // The drill: one verdict line, one main key.
   const v = dr && verdictOf(dr)
@@ -98,7 +105,23 @@ function Body(p: Props & { card: RuCard; mode: 'intro' | 'test' }) {
   const revealedLine = revealed && <p class="muted ru-help">{REVEALED_LINE}</p>
   const count = dr && dr.mic === 'idle' && !tried && !pr && <p class="muted ru-help ru-count">Mic drill: {dr.count} of {dr.limit} today{dr.count === 0 ? '. The mic only checks what you say. Nothing is kept.' : ''}</p>
   const top = parkedLine(p)
-  const later = <button class="ru-new" type="button" disabled={p.busy} onClick={() => p.onLater?.(c.id)}>Too hard</button>
+  const later = <>
+    <button class="ru-new" type="button" disabled={p.busy} onClick={() => p.onLater?.(c.id)}>Too hard</button>
+    {p.onWrong && <button class="ru-new" type="button" disabled={p.busy} onClick={() => p.onWrong!(c.id)}>This looks wrong</button>}
+  </>
+  const fresh = !!p.tips && !!p.seen && p.seen.length < 3
+  const early = !!p.tips && !!p.seen && p.seen.reduce((n, r) => n + r.total, 0) < 3
+  const introLine = letter ? (fresh ? 'New letter. Play it, say the sound, then tap Next.' : 'Say the sound, then tap Next.')
+    : !c.audio && p.silent ? 'New card. Read the sounds line, say it out loud, then tap Next.'
+    : fresh ? 'New card. Play it, say it out loud, then tap Next.' : 'Listen, say it out loud, then tap Next.'
+  const tips = fresh && !letter && <>
+    {dr && <p class="muted ru-help">New card. Play it, then tap the mic once and say it. Each dot is one time I heard it right. Get 5, or tap Skip.</p>}
+    {c.sounds && <p class="muted ru-help">Under Sounds like, capitals are the loud part.</p>}
+  </>
+  const testLine = !early ? hintFor(c.kind)
+    : dr ? "You've seen this one. Tap the mic and say it. If you miss it, it comes back today. If you get it, it comes back in a few days."
+    : letter ? 'Think of the sound, then tap Show answer. Tap Missed or Got it.'
+    : p.silent ? "You've seen this one. Say it out loud, then tap Show answer. Tap Missed or Got it." : hintFor(c.kind)
   const wordBody = (label: string) => <>
     {pic}
     {hint}
@@ -128,7 +151,7 @@ function Body(p: Props & { card: RuCard; mode: 'intro' | 'test' }) {
         {revealedLine}
         {verdict}
         {words.some((w) => w.state !== 'ok') && <Words words={words} />}{/* the hero already shows the phrase; the row only marks a word */}
-        {close && <p class="muted ru-help">Nearly: <span lang="ru">{close}</span></p>}
+        {close && <p class="muted ru-help">Nearly: <span lang={pageLang().code}>{close}</span></p>}
         {!dr.words ? startDots : v.dots && <div class="ru-row5">
           {dotRow}
         </div>}
@@ -164,7 +187,8 @@ function Body(p: Props & { card: RuCard; mode: 'intro' | 'test' }) {
       {verdict}
       {startDots}
       {note}
-      {!dr && <p class="muted ru-help">{letter ? 'Say the sound, then tap Next.' : 'Listen, say it out loud, then tap Next.'}</p>}
+      {tips}
+      {!dr && <p class="muted ru-help">{introLine}</p>}
       {dr ? <div class="ru-act"><div class="ru-keys">{micKey(true)}<button class="key ru-skip" type="button" disabled={p.busy} onClick={() => p.onNext(c.id)}>Skip</button></div>{count}</div>
         : <div class="ru-act"><button class="key go" type="button" disabled={p.busy} onClick={() => p.onNext(c.id)}>Next</button></div>}
       {later}
@@ -177,7 +201,7 @@ function Body(p: Props & { card: RuCard; mode: 'intro' | 'test' }) {
       {top}
       <p class="ru-big">{c.en}</p>
       {cue}
-      <p class="muted ru-help">{hintFor(c.kind)}</p>
+      <p class="muted ru-help">{testLine}</p>
       {verdict}
       {startDots}
       <div class="ru-act">{micKey(true)}{!dr.listening && count}</div>
@@ -192,7 +216,7 @@ function Body(p: Props & { card: RuCard; mode: 'intro' | 'test' }) {
       {top}
       <p class="ru-big">{c.en}</p>
       {cue}
-      <p class="muted ru-help">{hintFor(c.kind)}</p>
+      <p class="muted ru-help">{testLine}</p>
       {note}
       <div class="ru-act"><button class="key go" type="button" disabled={p.busy} onClick={p.onShow}>Show answer</button></div>
       {later}
@@ -221,11 +245,12 @@ const parkedUntil = (r: RuSeen | undefined, now: number) => (r?.laterUntil && Da
 
 /** The line at the top of the card after "Too hard" or Undo. The date comes from the seen list, reloaded after every tap. */
 function parkedLine(p: Props) {
+  if (p.removed) return <p class="muted ru-help ru-parked" role="status">Removed. A new card will come later. <button class="ru-new" type="button" disabled={p.busy} onClick={p.onUndoWrong}>Undo</button></p>
   const k = p.parked
   if (!k) return null
   const until = parkedUntil(p.seen?.find((r) => r.id === k.id), p.now ?? Date.now())
   if (!k.back && !until) return null
-  return <p class="muted ru-help ru-parked" role="status"><span lang="ru">{k.ru}</span> ({k.en}) {k.back ? 'is back in your cards.' : <>is back on {backOn(until!)}. <button class="ru-new" type="button" disabled={p.busy} onClick={() => p.onUndo?.(k.id)}>Undo</button></>}</p>
+  return <p class="muted ru-help ru-parked" role="status"><span lang={pageLang().code}>{k.ru}</span> ({k.en}) {k.back ? 'is back in your cards.' : <>is back on {backOn(until!)}. <button class="ru-new" type="button" disabled={p.busy} onClick={() => p.onUndo?.(k.id)}>Undo</button></>}</p>
 }
 
 /** The end of a reminder round. With no round at all (of 0) there is nothing to call done. */
@@ -245,11 +270,13 @@ function roundEnd(p: Props, s: RuState, r: Round & { more?: boolean }) {
 // Pure view so it can be rendered without hooks: the card below owns the fetching.
 export function RussianView(p: Props) {
   const s = p.state
+  setPageLang(s?.language)
+  const made = !!p.tips && pageLang().code !== 'ru'
   const running = s?.next ? p.round ?? null : null
   const main = !s ? (
     p.error ? <><p class="notice">Couldn't load your cards. Try again.</p><button class="key" type="button" onClick={p.onRetry}>Try again</button></> : <p class="muted">Loading your cards...</p>
   ) : s.deck === 0 ? (
-    <p class="muted">No Russian cards yet. A Russian speaker is checking the voice first. You get a Hub message when cards are ready.</p>
+    <p class="muted">{pageLang().code === 'ru' ? 'No Russian cards yet. A Russian speaker is checking the voice first. You get a Hub message when cards are ready.' : pageLang().code ? `No ${pageLang().spoken} cards yet.` : 'No cards yet. Pick a language first.'}</p>
   ) : s.next ? (
     <Body key={`${s.next.card.id}-${s.next.mode}-${p.shown}`} {...p} card={s.next.card} mode={s.next.mode} />
   ) : (
@@ -265,8 +292,19 @@ export function RussianView(p: Props) {
       {p.round && s.practice.count > 0 && <div class="ru-act"><button class="key go" type="button" disabled={p.busy} onClick={p.onPractice}>Practise again</button></div>}
       {!p.round && s.practice.count === 0 && s.practice.recent && <p class="muted ru-help">Practice opens after your next card.</p>}
       </>}
-      <p class="muted ru-help">{s.nudge === 'on' ? 'Practice reminders are on: 20 min, 1 h and 3 h after your last card, never after 21:00.' : 'Practice reminders are off.'}</p>
-      <button class="ru-new" type="button" disabled={p.busy} onClick={() => p.onNudge?.(s.nudge !== 'on')}>{s.nudge === 'on' ? 'Turn off practice reminders' : 'Turn on practice reminders'}</button>
+      {made && !p.round && <p>Open this tile tomorrow. It takes about 5 minutes.</p>}
+      {made && p.alerts === false ? <>
+        <p class="muted ru-help">Reminders reach your phone once Phone alerts are on.</p>
+        {!p.setup ? <button class="ru-new" type="button" onClick={() => p.onSetup?.(true)}>Set up Phone alerts</button> : <>
+          <ol class="learn-steps"><li>On the next page, switch Phone alerts on.</li><li>Your phone asks if Brixo may send notifications. Tap Allow.</li><li>Press Back to come back to your lessons.</li></ol>
+          <p class="muted ru-help">Reminders are then on. If you tapped Don't allow: phone Settings, Apps, Brixo, Notifications, switch on.</p>
+          {typeof window !== 'undefined' && window.HubDesk?.openTool && <button class="key go" type="button" onClick={() => window.HubDesk!.openTool!('alerts')}>Open Phone alerts</button>}
+          <button class="ru-new" type="button" onClick={() => p.onSetup?.(false)}>Not now</button>
+        </>}
+      </> : <>
+        <p class="muted ru-help">{s.nudge === 'on' ? 'Practice reminders are on: 20 min, 1 h and 3 h after your last card, never after 21:00.' : 'Practice reminders are off.'}</p>
+        <button class="ru-new" type="button" disabled={p.busy} onClick={() => p.onNudge?.(s.nudge !== 'on')}>{s.nudge === 'on' ? 'Turn off practice reminders' : 'Turn on practice reminders'}</button>
+      </>}
     </div>
   )
   const n = p.seen?.length ?? 0
@@ -274,6 +312,11 @@ export function RussianView(p: Props) {
     <div class="ru">
       {s && s.deck > 0 && <p class="ru-top">{running ? roundLine(running) : progressLine(s.progress)}</p>}
       {running?.kind === 'practice' && <p class="muted ru-help">{PRACTICE_ONLY}</p>}
+      {p.consent && <div class="card ru-card">
+        <p>To check how you say it, I need the microphone. I listen only while the button is on. Tap OK, then Allow, then say it.</p>
+        <button class="key go" type="button" onClick={() => p.onConsent?.(true)}>OK</button>
+        <button class="ru-new" type="button" onClick={() => p.onConsent?.(false)}>Not now</button>
+      </div>}
       {main}
       {p.onChat && <>
         {s && !s.next && !p.round && <p class="muted ru-help">Extra: a quick chat?</p>}{/* only under "Done for today." */}
@@ -298,7 +341,7 @@ export function RussianView(p: Props) {
       ))}
       <details class="ru-seen ru-about">
         <summary>About this drill</summary>
-        {s && s.deck > 0 && <><p class="muted">The accent mark (´) shows the vowel to stress.</p><p class="muted">Capitals in "sounds like" are the loud part.</p><p class="muted">The mic only checks what you say. Nothing is kept.</p></>}
+        {s && s.deck > 0 && <>{pageLang().code === 'ru' && <p class="muted">The accent mark (´) shows the vowel to stress.</p>}<p class="muted">Capitals in "sounds like" are the loud part.</p><p class="muted">The mic only checks what you say. Nothing is kept.</p></>}
         <p class="muted">Your watch buzzes at 10:30, 14:30 and 19:30 only when a card is due.</p>
         {s && <p class="ru-credit">{s.credit}</p>}
       </details>
@@ -312,7 +355,11 @@ const readDrilled = () => { try { return drilledIds(localStorage.getItem(drillKe
 type DS = { listening: boolean; checking: boolean; missed: boolean; revealed: boolean; blocked: boolean; mic: 'idle' | 'rec' | 'checking'; left: number; msg: string | null; words: RuWord[] | null; stage: 'start' | 'build' | 'row'; steps: number[]; si: number; stepWords: RuWord[] | null; misses: number; passed: boolean; dots: number; resets: number; grade: 'good' | 'again' | null; flipped: boolean; plain: boolean; note: string | null }
 const DS0: DS = { listening: false, checking: false, missed: false, revealed: false, blocked: false, mic: 'idle', left: 6, msg: null, words: null, stage: 'start', steps: [], si: 0, stepWords: null, misses: 0, passed: false, dots: 0, resets: 0, grade: null, flipped: false, plain: false, note: null }
 
-export function RussianCard() {
+export const resetMicOff = () => { micOff = false }
+const MIC_OK = 'learn-mic-ok'
+const micAsked = () => { try { return !!localStorage.getItem(MIC_OK) } catch { return true } }
+
+export function RussianCard(props: { tips?: boolean; silent?: boolean; alerts?: boolean } = {}) {
   const [state, setState] = useState<RuState | null>(null)
   const [error, setError] = useState(false)
   const [shown, setShown] = useState(false)
@@ -329,6 +376,9 @@ export function RussianCard() {
   const [round, setRound] = useState<Round | null>(() => readRound()) // up to ROUND cards: due ones are graded as usual, practice ones never touch the schedule
   const [parked, setParked] = useState<Parked | null>(null) // lasts until the next card action
   const [dk, setDk] = useState(0) // bumps after each card is answered, so the drill resets even when the same card comes back
+  const [removed, setRemoved] = useState<number | null>(null) // the card just called wrong; lasts until the next card action
+  const [setup, setSetup] = useState(false)
+  const [consent, setConsent] = useState(false)
   const dref = useRef(d); dref.current = d
   // The ref changes at once: a queued result can arrive before the next render.
   const put = (x: DS) => { dref.current = x; setD(x) }
@@ -350,7 +400,7 @@ export function RussianCard() {
   const act = async (fn: () => Promise<RuState>, leaves?: number) => { // leaves = the id of the card this tap takes out of the round
     if (busyRef.current) return
     busyRef.current = true
-    setBusy(true); setFailed(false); setStoryFailed(false); setParked(null); renew.current = null
+    setBusy(true); setFailed(false); setStoryFailed(false); setParked(null); setRemoved(null); renew.current = null
     try { const s = await fn(); setState(s); if (leaves !== undefined) setRound((r) => r && countCard(r, leaves)); setShown(false); setDk((k) => k + 1); void loadSeen(); void loadChat() } catch (e) {
       if (e instanceof ApiError && e.status === 409) { setDk((k) => k + 1); load() } // an old card: another surface already did it
       else setFailed(true)
@@ -480,6 +530,7 @@ export function RussianCard() {
   const hands = listenSupported()
   const micTap = async () => {
     const x = dref.current
+    if (props.tips && (seen?.length ?? 0) < 3 && !x.listening && !micAsked()) return setConsent(true) // said once, before the phone asks
     if (hands) return view?.next ? void handsTap(view.next) : undefined
     if (x.mic === 'rec') return void stopCheck()
     if (x.mic !== 'idle' || x.passed || busyRef.current) return
@@ -601,5 +652,15 @@ export function RussianCard() {
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
   }, [state, shown, busy])
-  return <div ref={root}>{chat ? <RussianChat scripts={scripts} onBack={() => setChat(false)} /> : <RussianView drill={drill} round={round && { ...round, more: !!state?.next }} state={view} error={error} shown={shown} busy={busy} failed={failed} storyFailed={storyFailed} parked={parked} seen={seen} seenFailed={seenFailed} {...h} />}</div>
+  return <div ref={root}>{chat ? <RussianChat scripts={scripts} onBack={() => setChat(false)} /> : <RussianView drill={drill} round={round && { ...round, more: !!state?.next }} state={view} error={error} shown={shown} busy={busy} failed={failed} storyFailed={storyFailed} parked={parked} seen={seen} seenFailed={seenFailed} {...h}
+    tips={props.tips} silent={props.silent} alerts={props.alerts} removed={removed !== null} setup={setup} onSetup={setSetup} consent={consent}
+    onConsent={(ok) => {
+      setConsent(false)
+      try { localStorage.setItem(MIC_OK, '1') } catch { /* private mode: asked again */ }
+      if (!ok) return put({ ...dref.current, plain: true })
+      const n = stRef.current?.next
+      if (n && hands) void handsTap(n)
+    }}
+    onWrong={state?.language && state.language.code !== 'ru' ? (id) => { if (!view?.next) return; stop(); void act(() => api.russianHide(id, { wrong: true }), id).then(() => setRemoved(id)) } : undefined}
+    onUndoWrong={() => { const id = removed; if (id !== null) void act(() => api.russianHide(id, { undo: true })) }} />}</div>
 }

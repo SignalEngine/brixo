@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { canSkip, chatStatus, endLine, failTry, firstTurn, lineStart, nextLine, pickScript, checkTurn, skipLine, type Turn } from '../src/ruChat'
+import { RUSSIAN, setPageLang } from '../src/learnView'
+
+setPageLang(RUSSIAN) // these are the Russian learner's words
 
 const lines = [{ who: 'you' as const }, { who: 'them' as const }, { who: 'you' as const }]
 const ok = [{ text: 'дела́', state: 'ok' as const, sounds: 'delA' }]

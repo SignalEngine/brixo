@@ -31,7 +31,7 @@
 - key: AZURE_SPEECH_KEY
   feature: language
   ask: Azure Speech key (optional, press Enter to skip)
-  why: Scores your pronunciation in Russian practice. Practice works without it.
+  why: Scores how you say each word in Learn languages.
   optional: true
   get_it_at: https://portal.azure.com (create a Speech resource)
   test: Azure key

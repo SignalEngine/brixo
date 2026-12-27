@@ -6,7 +6,7 @@ export type Feature = (typeof FEATURES)[number]
 // What a person reads when an extra is off.
 export const FEATURE_NAME: Record<Feature, string> = {
   lights: 'Lights', hoover: 'The hoover', heaters: 'The heaters', mail: 'Email and calendar', health: 'Food and health tracking', gym: 'The gym',
-  language: 'Russian practice', reading: 'Books', takeaway: 'Takeaway ordering', work: 'Work sessions', music: 'Music', spa: 'The spa', cinema: 'The cinema', laptop: 'Computer control', pclog: 'PC time', engineer: 'The engineer',
+  language: 'Learn languages', reading: 'Books', takeaway: 'Takeaway ordering', work: 'Work sessions', music: 'Music', spa: 'The spa', cinema: 'The cinema', laptop: 'Computer control', pclog: 'PC time', engineer: 'The engineer',
 }
 
 const isFeature = (id: string): id is Feature => (FEATURES as readonly string[]).includes(id)
@@ -79,14 +79,14 @@ export const proposalFeature = (type: string): Feature | null =>
 export const ROUTE_FEATURE: readonly (readonly [string, Feature])[] = [
   ['/api/hoover', 'hoover'], ['/api/heater', 'heaters'], ['/api/spotify', 'music'], ['/api/lights', 'lights'], ['/api/basket', 'takeaway'],
   ['/api/spa', 'spa'], ['/api/cinema', 'cinema'], ['/api/laptop', 'laptop'], ['/laptop', 'laptop'], ['/api/pc', 'pclog'], ['/api/stack', 'work'], ['/api/part-jobs', 'engineer'], ['/api/buildtime', 'work'],
-  ['/api/books', 'reading'], ['/api/book-research', 'reading'], ['/api/reading', 'reading'], ['/api/russian', 'language'], ['/api/mail', 'mail'],
+  ['/api/books', 'reading'], ['/api/book-research', 'reading'], ['/api/reading', 'reading'], ['/api/russian', 'language'], ['/api/learn', 'language'], ['/api/mail', 'mail'],
   // The doors that are not under /api: the PC logger, the phone's health push, and the laptop's MCP.
   ['/ingest/pc', 'pclog'], ['/ingest/health', 'health'], ['/mcp/laptop', 'laptop'],
   // The phone's health push (pairing.ts, outside the /api gate) and the watch's Russian page (under /api/watch, which is otherwise core).
   ['/oauth/google', 'mail'], ['/api/health', 'health'], ['/api/watch/russian', 'language'],
 ]
 // Telegram: one table too. A command (/heaters) or a button's data prefix (ht:on:...) that belongs to an extra answers offReply when it is off.
-export const BOT_COMMAND_FEATURE: Readonly<Record<string, Feature>> = { heaters: 'heaters', music: 'music', lights: 'lights', mail: 'mail', russian: 'language', books: 'reading' }
+export const BOT_COMMAND_FEATURE: Readonly<Record<string, Feature>> = { heaters: 'heaters', music: 'music', lights: 'lights', mail: 'mail', russian: 'language', learn: 'language', books: 'reading' }
 export const BOT_BUTTON_FEATURE: Readonly<Record<string, Feature>> = {
   ht: 'heaters', tk: 'work', tf: 'work', tp: 'pclog', mu: 'music', lt: 'lights', hv: 'hoover', ub: 'takeaway', md: 'mail', mt: 'mail', mr: 'mail', mi: 'mail',
   ru: 'language', sc: 'work', bn: 'reading', ra: 'reading', fm: 'reading', allow: 'laptop',

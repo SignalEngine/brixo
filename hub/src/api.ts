@@ -81,6 +81,7 @@ import type { Voice } from './voices.js'
 import { opusDemoToOgg } from './opusDemo.js'
 import { fastDrinkWarn, logWater, waterLine, waterNudgeDefault, waterToday } from './water.js'
 import { addRussianRoutes, type RussianApiDeps } from './russianApi.js'
+import { addLearnRoutes, type LearnApiDeps } from './learnApi.js'
 import { VOICE_MOODS } from './voiceMood.js'
 import type { PartJobs, R as PartR } from './partJobs.js'
 import { BUBBLE_SWITCH_DEFAULTS, bubbleKeyStates, bubbleOpen, bubbleSwitchDefault, queueAppCard, type BubbleSwitch } from './bubbles.js'
@@ -134,6 +135,7 @@ export const SAY_FILE_MAX = 50 * 1024 * 1024
 
 export interface ApiDeps extends IngestDeps {
   russian?: RussianApiDeps // saved Russian clips; absent = no audio, no top-up
+  learn?: LearnApiDeps
   ai?: Ai
   onOwnerChange?: () => void // a saved new owner_name: drop anything warmed on the old one
   mail?: MailService
@@ -205,7 +207,7 @@ export const signInCallback = (method: string, path: string, callers: StackCalle
   !callers && method === 'GET' && (path === '/oauth/google/callback' || path === '/api/spotify/callback')
 
 // Writes that leave the Hub (mail, calendar, art spend): a paired phone is refused at the global gate unless it is the owner (stackAllowed), one rule for all of them.
-const OWNER_ONLY_WRITE = /^\/api\/(mail(\/|$)|events$|cinema\/booked$|russian\/(story|picture)$)/
+const OWNER_ONLY_WRITE = /^\/api\/(mail(\/|$)|events$|cinema\/booked$|russian\/(story|picture)$|learn\/(start|retry|voice|change|ask|for)$)/
 export const ownerOnlyWrite = (method: string, path: string) =>
   ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && OWNER_ONLY_WRITE.test(path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path)
 
@@ -270,6 +272,7 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
   // A switched-off feature has no routes: one table (ROUTE_FEATURE), after the owner check so a stranger still gets 403.
   app.use('/api/*', featureGate)
   addRussianRoutes(app, db, deps.russian)
+  if (deps.learn) addLearnRoutes(app, db, deps.learn)
 
   // ---- Game (src/game): the sheet, unseen gains, and `gains` on every route that can award ----
   // A route that can award adds the rows its own request created to its JSON as `gains`, marked seen at once (the app plays them now).

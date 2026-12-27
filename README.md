@@ -128,7 +128,7 @@ Every extra starts off. You pick the ones you want in step 3. The full list, wit
 | mail | Sort and label Gmail, and write draft replies. It never sends a draft. |
 | health | Show steps and sleep from the phone's Health Connect. |
 | gym | Show workouts from a gym app project you run yourself. |
-| language | Language practice by voice. Russian is ready to use; [add another language](#another-language) with your AI. |
+| language | Teaches you a language by voice. Your AI makes the lessons. See [Another language](#another-language). |
 | reading | Keep your books, your place in each, and your reading time. Its whole-book research needs herdr. |
 | takeaway | Look up food to order. It never pays. |
 | work | Work-session tools that need Claude Code and herdr. |
@@ -219,7 +219,7 @@ The icon by the clock is gone. The free tool uv stays, because other programs ma
 
 ## Another language
 
-Only Russian has lesson data. [hub/docs/LANGUAGE.md](hub/docs/LANGUAGE.md) tells an AI agent how to add another language.
+Open **Learn languages** in the Hub app and pick one. Your AI makes the lessons: the language you pick, your answers and your note go to Claude. One language has a ready-made set. [hub/docs/LANGUAGE.md](hub/docs/LANGUAGE.md) tells an AI agent how to add a language that is not in the list.
 
 ## Known limits
 

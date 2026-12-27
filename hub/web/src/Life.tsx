@@ -27,7 +27,7 @@ import { HooverCard } from './cards/HooverCard'
 import { HeaterCard } from './cards/HeaterCard'
 import { SpotifyCard } from './cards/SpotifyCard'
 import { LightsCard } from './cards/LightsCard'
-import { RussianCard } from './cards/RussianCard'
+import { LearnCard } from './cards/LearnCard'
 import { EngineerCard } from './cards/EngineerCard'
 
 const CARDS: Record<string, (p: ScreenProps) => VNode | null> = {
@@ -40,7 +40,7 @@ const CARDS: Record<string, (p: ScreenProps) => VNode | null> = {
   heaters: () => <HeaterCard />,
   music: () => <SpotifyCard />,
   lights: () => <LightsCard />,
-  russian: () => <RussianCard />,
+  russian: () => <LearnCard />,
   engineer: () => <EngineerCard />,
   cinema: (p) => <CinemaCard cinema={p.today.cinema} reload={p.act.reload} />,
   fun: (p) => p.today.fun ? <FunCard fun={p.today.fun} focusRunning={!!p.today.running && p.today.running.lane !== 'fun'} reload={p.act.reload} /> : null,

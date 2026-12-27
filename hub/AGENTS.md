@@ -98,6 +98,13 @@ Give the owner a short summary. List each extra that is on. For each, give its `
 
 To add an extra later: `hub config set HUB_FEATURES <the old list plus the new id>`, then ask the questions for the new extra only. To remove one, take its id out of the list.
 
-## Other languages
+## Learn languages
 
-Russian practice is the only ready-made set. To practise another language, follow `docs/LANGUAGE.md`.
+After you turn on `language`, ask these, one at a time:
+
+1. Which language?
+2. How much do they know: nothing, or some phrases?
+3. What is it for: travel, family, work or everyday chat?
+4. Is there anything personal that would make the lessons fit them?
+
+Then run `hub learn "<language>" --level none|some --for travel,family,work,chat --note "<text>"` and check `hub learn status`. `hub learn` alone lists the languages. To add one that is not listed, follow `docs/LANGUAGE.md`.

@@ -16,9 +16,9 @@ const toWav = (audio: Buffer): Promise<Buffer> => new Promise((ok, bad) => {
 
 // Words come back in reference order because miscue is off; turning on EnableMiscue would break the by-position match in russianApi.
 // [] = heard nothing (silence or no speech). Throws on a service error, so the caller can fall back.
-export async function azureScore(audio: Buffer, ref: string, key: string, region: string, doFetch: typeof fetch = fetch, wav = toWav): Promise<RuScored[]> {
+export async function azureScore(audio: Buffer, ref: string, key: string, region: string, doFetch: typeof fetch = fetch, wav = toWav, locale = 'ru-RU'): Promise<RuScored[]> {
   const pa = Buffer.from(JSON.stringify({ ReferenceText: ref, GradingSystem: 'HundredMark', Granularity: 'Word', Dimension: 'Comprehensive' })).toString('base64')
-  const res = await doFetch(`https://${region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=ru-RU&format=detailed`, {
+  const res = await doFetch(`https://${region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=${locale}&format=detailed`, {
     method: 'POST',
     headers: { 'Ocp-Apim-Subscription-Key': key, 'Pronunciation-Assessment': pa, 'Content-Type': 'audio/wav; codecs=audio/pcm; samplerate=16000' },
     body: new Uint8Array(await wav(audio)),

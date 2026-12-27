@@ -52,6 +52,8 @@ let tree: Node
 async function mount() {
   vi.resetModules()
   rt.slots = []; rt.effects = []; rt.dirty = false
+  const { RUSSIAN, setPageLang } = await import('../src/learnView')
+  setPageLang(RUSSIAN)
   const { RussianCard, RussianView } = await import('../src/cards/RussianCard')
   const render = () => {
     do {

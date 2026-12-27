@@ -11,6 +11,7 @@ In short:
 - Each time the wake word wakes the phone, it sends about 3 seconds of sound from around that moment to your Hub. With a Deepgram key, the Hub sends that sound to Deepgram to check that you said the name. The Hub keeps up to 300 MB of these clips and deletes the oldest days first.
 - Teach Brixo and Test my mic recordings go to your Hub and stay there until you delete them. The mic test also sends its sound to Deepgram, the speech service, to be scored.
 - Google's libraries in the phone app (MediaPipe and ML Kit) can send Google usage figures. The privacy page says more.
+- With Learn languages: the language you pick, your answers to its questions and your note go to Claude, which writes the lessons.
 - Some text still goes to other services: the AI services you set up, and any voice, lamp, hoover, heater, health, music or ordering service you give a key to.
 - With the extra Computer control on: during a job, the window titles, the text on the screen and sometimes a picture of the screen go to Claude. If Claude fails and you have set up Codex (OpenAI's helper) on the Hub's computer, they go to OpenAI. Nothing is sent between jobs.
 - If you do not set up a service, nothing goes to it.

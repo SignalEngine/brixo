@@ -3,7 +3,8 @@
 // never the system prompt: the spare talk child is already warm.
 // No bare "be nice" / "be normal": said to someone in the room during open listening, they would end the mood (review 2026-12-02).
 import { NAME } from './wakeName.js'
-import { MOOD_BANK } from './moodBank.js'
+import { lang } from './learnLang.js'
+import { MOOD_BANK, MOOD_OTHER } from './moodBank.js'
 
 export const VOICE_MOODS = ['normal', 'cheeky', 'grumpy', 'rude'] as const
 export type VoiceMood = (typeof VOICE_MOODS)[number]
@@ -27,9 +28,9 @@ export const MOOD_VOICE: Record<Exclude<VoiceMood, 'normal'>, string> = {
 // Robin 2026-12-02: an insult in every sentence, bolted on in the wrong place, got boring. Humour is timing.
 export const MOOD_TIMING = 'Timing: most replies are plain, useful answers in the mood\'s tone, with no joke. Joke only when what he just said gives you a real hook, at most about one reply in three. A weak or tacked-on joke is worse than none: if it is not properly funny and about what he said, leave it out. Never bolt a name-call onto a sentence; an insult must be the punchline of something he said or did.'
 export const MOOD_FLOOR = 'In every mood: no jokes about his health, heart, medication, sleep, weight or bad news; on those, drop the mood and answer kindly. Never refuse or skip a task because of the mood.'
-export function moodPrompt(m: VoiceMood, x: { liked?: string[]; banned?: string[]; recent?: string[] } = {}, rand: () => number = Math.random): string {
+export function moodPrompt(m: VoiceMood, x: { liked?: string[]; banned?: string[]; recent?: string[] } = {}, rand: () => number = Math.random, russian = lang().code === 'ru'): string {
   if (m === 'normal') return ''
-  const pool = [...new Set([...MOOD_BANK[m], ...(x.liked ?? [])])]
+  const pool = [...new Set([...MOOD_BANK[m].map((l) => (russian ? l : MOOD_OTHER[l] ?? l)), ...(x.liked ?? [])])]
   for (let i = 0; i < Math.min(5, pool.length); i++) {
     const j = i + Math.floor(Math.max(0, Math.min(0.999999999, rand())) * (pool.length - i))
     ;[pool[i], pool[j]] = [pool[j], pool[i]]

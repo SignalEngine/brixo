@@ -43,7 +43,9 @@ import { addTurn, assistantName, type TurnKey } from './turns.js'
 import { checkDoc, DOC_EXT, DOC_REFUSAL, docText, saveDoc } from './docs.js'
 
 import { SlopInputError, slopReply, type SlopCheck } from './slop.js'
-import { RuError, ruIntroduce, ruNext, ruProgress, ruReview, translit } from './russian.js'
+import { currentLang, lang } from './learnLang.js'
+import { PICK_LINE } from './russianDrill.js'
+import { RuError, ruIntroduce, ruNext, ruProgress, ruReview, soundsOf } from './russian.js'
 
 const HUB_ROOT = fileURLToPath(new URL('..', import.meta.url))
 
@@ -399,21 +401,27 @@ export function createBot(token: string | null, configuredChatId: number | null,
   })
   // /russian: up to 5 cards a run, text only. A key carries the card id and the place in the run (ru:<n|s|m|g>:<id>:<k>).
   const RU_RUN = 5
+  const soundsLine = (c: { ru: string; sounds?: string | null }) => { const s = soundsOf(c); return s ? `\nSounds like: ${s}` : '' }
   const ruSend = async (ctx: any, k: number) => {
-    if (k >= RU_RUN) return void (await sendCapture(ctx, "That's 5 for now. Send /russian for more.", []))
+    if (k >= RU_RUN) return void (await sendCapture(ctx, `That's 5 for now. Send /${lang().code === 'ru' ? 'russian' : 'learn'} for more.`, []))
     const now = new Date().toISOString()
     const n = ruNext(store.db, now)
     if (!n) {
       const deck = (store.db.prepare('SELECT COUNT(*) AS n FROM ru_cards WHERE suspended = 0').get() as { n: number }).n
-      return void (await sendCapture(ctx, !deck ? 'No Russian cards yet.' : k === 0 ? 'Nothing due in Russian today.' : `Done for today. ${ruProgress(store.db, now).doneToday} cards.`, []))
+      return void (await sendCapture(ctx, !deck ? `No ${lang().spoken} cards yet.` : k === 0 ? `Nothing due in ${lang().spoken} today.` : `Done for today. ${ruProgress(store.db, now).doneToday} cards.`, []))
     }
     const c = n.card
     const note = c.note ? `\n${c.note}` : ''
-    if (n.mode === 'intro') return void (await sendCapture(ctx, `New · ${c.en}\n${c.ru}\nSounds like: ${translit(c.ru)}${note}\nHear it in the Hub app.`, [], [], [], [{ text: 'Next', data: `ru:n:${c.id}:${k}` }]))
-    await sendCapture(ctx, c.kind === 'letter' ? `${c.en}\nWhat sound? Think of its word, then tap Show answer.` : `Say it in Russian:\n${c.en}`, [], [], [], [{ text: 'Show answer', data: `ru:s:${c.id}:${k}` }])
+    if (n.mode === 'intro') return void (await sendCapture(ctx, `New · ${c.en}\n${c.ru}${soundsLine(c)}${note}\nHear it in the Hub app.`, [], [], [], [{ text: 'Next', data: `ru:n:${c.id}:${k}` }]))
+    await sendCapture(ctx, c.kind === 'letter' ? `${c.en}\nWhat sound? Think of its word, then tap Show answer.` : `Say it in ${lang().spoken}:\n${c.en}`, [], [], [], [{ text: 'Show answer', data: `ru:s:${c.id}:${k}` }])
   }
   bot.command('russian', async (ctx) => {
     if (ctx.from?.id !== allowedChatId) return
+    await ruSend(ctx, 0)
+  })
+  bot.command('learn', async (ctx) => {
+    if (ctx.from?.id !== allowedChatId) return
+    if (!currentLang(store.db)) return void (await sendCapture(ctx, PICK_LINE, []))
     await ruSend(ctx, 0)
   })
   bot.callbackQuery(/^ru:(n|s|m|g):(\d{1,9}):(\d)$/, async (ctx) => {
@@ -423,9 +431,9 @@ export function createBot(token: string | null, configuredChatId: number | null,
     const id = Number(idText), k = Number(kText)
     try {
       if (act === 's') {
-        const c = store.db.prepare('SELECT en, ru, note FROM ru_cards WHERE id = ?').get(id) as { en: string; ru: string; note: string | null } | undefined
+        const c = store.db.prepare('SELECT en, ru, note, sounds FROM ru_cards WHERE id = ?').get(id) as { en: string; ru: string; note: string | null; sounds: string | null } | undefined
         if (!c) throw new RuError(404, 'no such card')
-        return void (await sendCapture(ctx, `${c.ru}\nSounds like: ${translit(c.ru)}\n${c.en}${c.note ? `\n${c.note}` : ''}\nNo sound here. Open Russian in the Hub app to hear it.`, [], [], [], [{ text: 'Missed', data: `ru:m:${id}:${k}`, pair: true }, { text: 'Got it', data: `ru:g:${id}:${k}`, pair: true }]))
+        return void (await sendCapture(ctx, `${c.ru}${soundsLine(c)}\n${c.en}${c.note ? `\n${c.note}` : ''}\nNo sound here. Open ${lang().spoken} in the Hub app to hear it.`, [], [], [], [{ text: 'Missed', data: `ru:m:${id}:${k}`, pair: true }, { text: 'Got it', data: `ru:g:${id}:${k}`, pair: true }]))
       }
       const now = new Date().toISOString()
       if (act === 'n') ruIntroduce(store.db, id, now)

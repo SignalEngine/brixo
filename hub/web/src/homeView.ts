@@ -1,4 +1,5 @@
 import { tileText, type EngJob } from './engineerView'
+import { lessonName } from './learnView'
 import { cinemaView, spaTile } from './cinemaView'
 import { eveningLines } from './lifeView'
 import { energyCard } from './energy'
@@ -58,7 +59,7 @@ export interface Extras {
   heaters?: HeaterRow[] | null // the panel heaters; null = fetch failed; absent = not answered yet
   music?: SpotifyStatus | null // Spotify; null = fetch failed; absent = not answered yet
   lights?: LightsData | null // the Govee lamps; null = fetch failed; absent = not answered yet
-  russian?: { due: number; newLeft: number; deck: number } | null // the Russian queue; null = fetch failed; absent = not answered yet
+  russian?: { due: number; newLeft: number; deck: number; status?: string | null } | null // the Russian queue; null = fetch failed; absent = not answered yet
   features?: string[] // the parts of Hub that are on; absent = all on
   pickTitle?: string // what the idle clock is set to, when Robin picked something
 }
@@ -132,6 +133,7 @@ function lifeTile(id: LifeTile, t: Today, x: Extras): Omit<Tile, 'quiet'> {
     case 'russian': {
       const r = x.russian
       if (!r) return { id, label, big: '–', small: noCount(r) }
+      if (r.status) return { id, label, big: '–', small: r.status }
       if (r.deck === 0) return { id, label, big: '–', small: 'not ready yet' }
       const n = r.due + r.newLeft
       return { id, label, big: String(n), small: n > 0 ? 'due today' : 'done for today' }
@@ -201,6 +203,7 @@ export const tileLabel = (id: TileId, features?: string[]): string => {
   if (id === 'music') return !isOn('music', features) ? 'Lights' : !isOn('lights', features) ? 'Music' : LABEL.music
   if (id === 'spa') return !isOn('spa', features) ? 'Cinema' : !isOn('cinema', features) ? 'Spa' : LABEL.spa
   if (id === 'food' && !isOn('health', features)) return 'Kitchen'
+  if (id === 'russian') return lessonName()
   if (id === 'hours' && !isOn('work', features) && isOn('laptop', features)) return 'Computer'
   return LABEL[id]
 }

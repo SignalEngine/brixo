@@ -10,6 +10,7 @@ import { TILE_IDS, tileShown, pageAfterBlockEnd, tileLabel, type LifeTile, type 
 import { landing } from './landing'
 import { openEngineerJob } from './cards/EngineerCard'
 import { askReminderRound } from './russianView'
+import { watchPageLang } from './learnView'
 import { EditSheet } from './cards/EditSheet'
 import { SettingsSheet } from './cards/SettingsSheet'
 import { deadSettings, settingsPop } from './settings/table'
@@ -52,6 +53,8 @@ export function App() {
   const [failed, setFailed] = useState<false | 'down' | 'unpaired'>(false)
   const [message, setMessage] = useState<string | null>(null)
   const [focusMin, setFocusMin] = useState(20)
+  const [, relang] = useState(0)
+  useEffect(() => watchPageLang(() => relang((n) => n + 1)), []) // the lesson page's title follows the language
   const [features, setFeatures] = useState<string[] | undefined>(undefined) // undefined until Hub answers: all shown
   const [breakMin, setBreakMin] = useState(5)
   const [stressOpen, setStressOpen] = useState(false)

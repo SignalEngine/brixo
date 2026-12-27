@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { APP_URL } from './focus.js'
+import { lang } from './learnLang.js'
 import { localDay, londonMinuteOfDay } from './day.js'
 import { ruPracticePool, ruProgress } from './russian.js'
 import type { NtfyPush } from './ntfy.js'
@@ -36,6 +37,6 @@ export async function ruNudgeTick(db: DatabaseSync, nowIso: string, push: (p: Nt
     sentSinceActivity: last.at ? st.sent.filter((t) => t > last.at!).length : 0,
   }
   if (!ruNudgeDue(s)) return
-  try { await push({ message: `Russian: 2-minute practice. ${Math.min(pool, 5)} words ready.`, click: new URL('?tile=russian&round=1', APP_URL).href }) } catch (e) { console.error('russian nudge error', e instanceof Error ? e.message : 'error'); return }
+  try { await push({ message: `${lang().spoken}: 2-minute practice. ${Math.min(pool, 5)} words ready.`, click: new URL('?tile=russian&round=1', APP_URL).href }) } catch (e) { console.error('russian nudge error', e instanceof Error ? e.message : 'error'); return }
   put(db, 'ru_nudge_state', JSON.stringify({ day, sent: [...st.sent, nowIso] }))
 }

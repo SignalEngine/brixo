@@ -1610,3 +1610,13 @@ button.set-well { padding: 0 16px; cursor: pointer; }
 .eng-agreed { display: grid; gap: var(--gap); }
 .eng :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .eng-step { animation: none; } .eng-steps li::before { transition: none; } }
+
+/* Learn languages: the wizard */
+.learn-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.key.learn-lang { flex-direction: column; gap: 2px; text-align: center; }
+.learn-lang small { font-size: .75rem; font-weight: 400; color: var(--muted); }
+.learn-field { display: grid; gap: 4px; }
+.learn-field input, .learn-field textarea { width: 100%; box-sizing: border-box; min-height: var(--tap); padding: 10px 12px; font: inherit; color: inherit; background: var(--face); border: 1.5px solid var(--edge); border-radius: 12px; }
+.ru-card .chipbtn[aria-pressed='false'] { box-shadow: inset 0 0 0 1.5px var(--edge); }
+.learn-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+.learn-copy { padding: 12px; background: var(--face); border-radius: 12px; user-select: all; }

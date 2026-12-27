@@ -1,0 +1,765 @@
+{
+ "/api/russian": {
+  "status": 200,
+  "body": {
+   "deck": 1323,
+   "gate": false,
+   "progress": {
+    "due": 12,
+    "newLeft": 0,
+    "streak": 39,
+    "recall": 89,
+    "doneToday": 0
+   },
+   "credit": "Words: OpenRussian (CC BY-SA 4.0). Sentences: Tatoeba (CC BY 2.0 FR). Frequency: FrequencyWords (CC BY-SA 4.0).",
+   "next": {
+    "mode": "test",
+    "card": {
+     "id": 43,
+     "kind": "phrase",
+     "en": "And you?",
+     "ru": "А у тебя́?",
+     "sounds": "a oo tebYA?",
+     "note": null,
+     "audio": false,
+     "mem": null,
+     "memBusy": null
+    }
+   },
+   "practice": {
+    "count": 0,
+    "card": null,
+    "recent": true
+   },
+   "nudge": "on"
+  }
+ },
+ "/api/russian/cards": {
+  "status": 200,
+  "body": [
+   {
+    "id": 43,
+    "en": "And you?",
+    "ru": "А у тебя́?",
+    "dueAt": "2026-11-11T10:19:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 53,
+    "en": "See you tomorrow.",
+    "ru": "До за́втра!",
+    "dueAt": "2026-11-11T10:39:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 7
+   },
+   {
+    "id": 63,
+    "en": "I have to go.",
+    "ru": "Мне по́ра.",
+    "dueAt": "2026-11-11T10:59:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 21,
+    "en": "У у",
+    "ru": "университе́т",
+    "dueAt": "2026-11-12T10:18:00.000Z",
+    "laterUntil": null,
+    "good": 6,
+    "total": 8
+   },
+   {
+    "id": 2,
+    "en": "Б б",
+    "ru": "би́знес",
+    "dueAt": "2026-11-12T10:38:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 33,
+    "en": "Я я",
+    "ru": "я́хта",
+    "dueAt": "2026-11-12T10:58:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 42,
+    "en": "Not bad.",
+    "ru": "Норма́льно.",
+    "dueAt": "2026-11-13T10:17:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 52,
+    "en": "See you later.",
+    "ru": "Уви́димся!",
+    "dueAt": "2026-11-13T10:37:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 62,
+    "en": "Call me.",
+    "ru": "Позвони́ мне.",
+    "dueAt": "2026-11-13T10:57:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 7
+   },
+   {
+    "id": 19,
+    "en": "С с",
+    "ru": "суп",
+    "dueAt": "2026-11-14T10:16:00.000Z",
+    "laterUntil": null,
+    "good": 9,
+    "total": 9
+   },
+   {
+    "id": 10,
+    "en": "И и",
+    "ru": "интерне́т",
+    "dueAt": "2026-11-14T10:36:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 7
+   },
+   {
+    "id": 32,
+    "en": "Ю ю",
+    "ru": "ю́мор",
+    "dueAt": "2026-11-14T10:56:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 41,
+    "en": "I'm fine, thanks.",
+    "ru": "Хорошо́, спаси́бо.",
+    "dueAt": "2026-11-15T10:15:00.000Z",
+    "laterUntil": null,
+    "good": 6,
+    "total": 8
+   },
+   {
+    "id": 51,
+    "en": "Goodbye. (polite)",
+    "ru": "До свида́ния.",
+    "dueAt": "2026-11-15T10:35:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 61,
+    "en": "Say hi to your mom.",
+    "ru": "Передава́й приве́т ма́ме.",
+    "dueAt": "2026-11-15T10:55:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 18,
+    "en": "Р р",
+    "ru": "ра́дио",
+    "dueAt": "2026-11-16T10:14:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 9,
+    "en": "З з",
+    "ru": "зе́бра",
+    "dueAt": "2026-11-16T10:34:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 31,
+    "en": "Э э",
+    "ru": "э́хо",
+    "dueAt": "2026-11-16T10:54:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 8
+   },
+   {
+    "id": 40,
+    "en": "How's life?",
+    "ru": "Как жизнь?",
+    "dueAt": "2026-11-17T10:13:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 50,
+    "en": "Bye!",
+    "ru": "Пока́!",
+    "dueAt": "2026-11-17T10:33:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 7
+   },
+   {
+    "id": 60,
+    "en": "Have a safe trip!",
+    "ru": "Счастли́вого пути́!",
+    "dueAt": "2026-11-17T10:53:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 15,
+    "en": "Н н",
+    "ru": "но́мер",
+    "dueAt": "2026-11-18T10:12:00.000Z",
+    "laterUntil": "2026-11-30T10:00:00.000Z",
+    "good": 5,
+    "total": 8
+   },
+   {
+    "id": 22,
+    "en": "Ф ф",
+    "ru": "фо́то",
+    "dueAt": "2026-11-18T10:32:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 29,
+    "en": "Ы ы",
+    "ru": "му́зыка",
+    "dueAt": "2026-11-18T10:52:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 39,
+    "en": "How are you?",
+    "ru": "Как дела́?",
+    "dueAt": "2026-11-19T10:11:00.000Z",
+    "laterUntil": "2026-11-30T10:00:00.000Z",
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 49,
+    "en": "Thanks for coming.",
+    "ru": "Спаси́бо, что пришёл.",
+    "dueAt": "2026-11-19T10:31:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 59,
+    "en": "Good luck!",
+    "ru": "Уда́чи!",
+    "dueAt": "2026-11-19T10:51:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 7
+   },
+   {
+    "id": 3,
+    "en": "В в",
+    "ru": "во́дка",
+    "dueAt": "2026-11-20T10:10:00.000Z",
+    "laterUntil": "2026-11-30T10:00:00.000Z",
+    "good": 9,
+    "total": 9
+   },
+   {
+    "id": 17,
+    "en": "П п",
+    "ru": "пи́цца",
+    "dueAt": "2026-11-20T10:30:00.000Z",
+    "laterUntil": null,
+    "good": 4,
+    "total": 7
+   },
+   {
+    "id": 11,
+    "en": "Й й",
+    "ru": "йо́га",
+    "dueAt": "2026-11-20T10:50:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 38,
+    "en": "Good evening!",
+    "ru": "До́брый ве́чер!",
+    "dueAt": "2026-11-21T10:09:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 8
+   },
+   {
+    "id": 48,
+    "en": "Make yourself at home.",
+    "ru": "Чу́вствуй себя́ как до́ма.",
+    "dueAt": "2026-11-21T10:29:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 58,
+    "en": "Have a good day!",
+    "ru": "Хоро́шего дня!",
+    "dueAt": "2026-11-21T10:49:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 20,
+    "en": "Т т",
+    "ru": "такси́",
+    "dueAt": "2026-11-22T10:08:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 13,
+    "en": "Л л",
+    "ru": "ла́мпа",
+    "dueAt": "2026-11-22T10:28:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 24,
+    "en": "Ц ц",
+    "ru": "центр",
+    "dueAt": "2026-11-22T10:48:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 8
+   },
+   {
+    "id": 37,
+    "en": "Good afternoon!",
+    "ru": "До́брый день!",
+    "dueAt": "2026-11-23T10:07:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 47,
+    "en": "Come in!",
+    "ru": "Проходи́!",
+    "dueAt": "2026-11-23T10:27:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 8
+   },
+   {
+    "id": 57,
+    "en": "Take care.",
+    "ru": "Береги́ себя́.",
+    "dueAt": "2026-11-23T10:47:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 16,
+    "en": "О о",
+    "ru": "о́фис",
+    "dueAt": "2026-11-24T10:06:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 8
+   },
+   {
+    "id": 5,
+    "en": "Д д",
+    "ru": "до́ллар",
+    "dueAt": "2026-11-24T10:26:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 25,
+    "en": "Ч ч",
+    "ru": "чемпио́н",
+    "dueAt": "2026-11-24T10:46:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 36,
+    "en": "Good morning!",
+    "ru": "До́брое у́тро!",
+    "dueAt": "2026-11-25T10:05:00.000Z",
+    "laterUntil": null,
+    "good": 9,
+    "total": 9
+   },
+   {
+    "id": 46,
+    "en": "Nice to meet you.",
+    "ru": "О́чень прия́тно.",
+    "dueAt": "2026-11-25T10:25:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 56,
+    "en": "Sweet dreams!",
+    "ru": "Сла́дких снов!",
+    "dueAt": "2026-11-25T10:45:00.000Z",
+    "laterUntil": null,
+    "good": 4,
+    "total": 7
+   },
+   {
+    "id": 14,
+    "en": "М м",
+    "ru": "ма́ма",
+    "dueAt": "2026-11-26T10:04:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 4,
+    "en": "Г г",
+    "ru": "гара́ж",
+    "dueAt": "2026-11-26T10:24:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 7
+   },
+   {
+    "id": 27,
+    "en": "Щ щ",
+    "ru": "борщ",
+    "dueAt": "2026-11-26T10:44:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 35,
+    "en": "Hello! (polite)",
+    "ru": "Здра́вствуйте!",
+    "dueAt": "2026-11-27T10:03:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 8
+   },
+   {
+    "id": 45,
+    "en": "Good to see you!",
+    "ru": "Рад тебя́ ви́деть!",
+    "dueAt": "2026-11-27T10:23:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 55,
+    "en": "Good night!",
+    "ru": "Споко́йной но́чи!",
+    "dueAt": "2026-11-27T10:43:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 12,
+    "en": "К к",
+    "ru": "кафе́",
+    "dueAt": "2026-11-28T10:02:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 6,
+    "en": "Е е",
+    "ru": "е́вро",
+    "dueAt": "2026-11-28T10:22:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 26,
+    "en": "Ш ш",
+    "ru": "шокола́д",
+    "dueAt": "2026-11-28T10:42:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 7
+   },
+   {
+    "id": 34,
+    "en": "Hi!",
+    "ru": "Приве́т!",
+    "dueAt": "2026-11-29T10:01:00.000Z",
+    "laterUntil": null,
+    "good": 8,
+    "total": 8
+   },
+   {
+    "id": 44,
+    "en": "Long time no see!",
+    "ru": "Ско́лько лет, ско́лько зим!",
+    "dueAt": "2026-11-29T10:21:00.000Z",
+    "laterUntil": null,
+    "good": 5,
+    "total": 8
+   },
+   {
+    "id": 54,
+    "en": "See you soon.",
+    "ru": "Ско́ро уви́димся.",
+    "dueAt": "2026-11-29T10:41:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 1,
+    "en": "А а",
+    "ru": "альбо́м",
+    "dueAt": "2026-11-30T10:00:00.000Z",
+    "laterUntil": null,
+    "good": 6,
+    "total": 8
+   },
+   {
+    "id": 23,
+    "en": "Х х",
+    "ru": "хокке́й",
+    "dueAt": "2026-11-30T10:20:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   },
+   {
+    "id": 8,
+    "en": "Ж ж",
+    "ru": "жанр",
+    "dueAt": "2026-11-30T10:40:00.000Z",
+    "laterUntil": null,
+    "good": 7,
+    "total": 7
+   }
+  ]
+ },
+ "/api/russian/chat": {
+  "status": 200,
+  "body": {
+   "scripts": [
+    {
+     "name": "Hi, how are you",
+     "lines": [
+      {
+       "who": "them",
+       "id": 34,
+       "ru": "Приве́т!",
+       "en": "Hi!",
+       "sounds": "preevEt!",
+       "audio": false
+      },
+      {
+       "who": "you",
+       "id": 34,
+       "ru": "Приве́т!",
+       "en": "Hi!",
+       "sounds": "preevEt!",
+       "audio": false
+      },
+      {
+       "who": "them",
+       "id": 39,
+       "ru": "Как дела́?",
+       "en": "How are you?",
+       "sounds": "kak delA?",
+       "audio": false
+      },
+      {
+       "who": "you",
+       "id": 41,
+       "ru": "Хорошо́, спаси́бо.",
+       "en": "I'm fine, thanks.",
+       "sounds": "khoroshO, spasEEbo.",
+       "audio": true
+      },
+      {
+       "who": "you",
+       "id": 43,
+       "ru": "А у тебя́?",
+       "en": "And you?",
+       "sounds": "a oo tebYA?",
+       "audio": false
+      },
+      {
+       "who": "them",
+       "id": 42,
+       "ru": "Норма́льно.",
+       "en": "Not bad.",
+       "sounds": "normAlno.",
+       "audio": true
+      }
+     ]
+    },
+    {
+     "name": "How's life",
+     "lines": [
+      {
+       "who": "them",
+       "id": 36,
+       "ru": "До́брое у́тро!",
+       "en": "Good morning!",
+       "sounds": "dObroye OOtro!",
+       "audio": true
+      },
+      {
+       "who": "you",
+       "id": 36,
+       "ru": "До́брое у́тро!",
+       "en": "Good morning!",
+       "sounds": "dObroye OOtro!",
+       "audio": true
+      },
+      {
+       "who": "them",
+       "id": 40,
+       "ru": "Как жизнь?",
+       "en": "How's life?",
+       "sounds": "kak zheezn?",
+       "audio": true
+      },
+      {
+       "who": "you",
+       "id": 42,
+       "ru": "Норма́льно.",
+       "en": "Not bad.",
+       "sounds": "normAlno.",
+       "audio": true
+      },
+      {
+       "who": "you",
+       "id": 43,
+       "ru": "А у тебя́?",
+       "en": "And you?",
+       "sounds": "a oo tebYA?",
+       "audio": false
+      },
+      {
+       "who": "them",
+       "id": 41,
+       "ru": "Хорошо́, спаси́бо.",
+       "en": "I'm fine, thanks.",
+       "sounds": "khoroshO, spasEEbo.",
+       "audio": true
+      }
+     ]
+    },
+    {
+     "name": "Long time",
+     "lines": [
+      {
+       "who": "them",
+       "id": 44,
+       "ru": "Ско́лько лет, ско́лько зим!",
+       "en": "Long time no see!",
+       "sounds": "skOlko let, skOlko zeem!",
+       "audio": false
+      },
+      {
+       "who": "you",
+       "id": 44,
+       "ru": "Ско́лько лет, ско́лько зим!",
+       "en": "Long time no see!",
+       "sounds": "skOlko let, skOlko zeem!",
+       "audio": false
+      },
+      {
+       "who": "them",
+       "id": 39,
+       "ru": "Как дела́?",
+       "en": "How are you?",
+       "sounds": "kak delA?",
+       "audio": false
+      },
+      {
+       "who": "you",
+       "id": 41,
+       "ru": "Хорошо́, спаси́бо.",
+       "en": "I'm fine, thanks.",
+       "sounds": "khoroshO, spasEEbo.",
+       "audio": true
+      },
+      {
+       "who": "you",
+       "id": 43,
+       "ru": "А у тебя́?",
+       "en": "And you?",
+       "sounds": "a oo tebYA?",
+       "audio": false
+      },
+      {
+       "who": "them",
+       "id": 42,
+       "ru": "Норма́льно.",
+       "en": "Not bad.",
+       "sounds": "normAlno.",
+       "audio": true
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "/api/watch/russian": {
+  "status": 200,
+  "body": {
+   "card": {
+    "id": 43,
+    "en": "And you?",
+    "ru": "а у тебЯ?",
+    "say": "a oo tebYA?"
+   }
+  }
+ },
+ "/api/russian/audio/1": {
+  "status": 404,
+  "body": {
+   "error": "no audio"
+  }
+ }
+}

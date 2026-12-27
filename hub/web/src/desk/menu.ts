@@ -5,6 +5,7 @@ import type { Look, Mood } from './faceState'
 // and his pointing finger, takes his taps and starts the game he picks. This page only draws the latest 'desk-game' event with game
 // 'menu'. Each event is a whole picture. Tiles are numbered through the list the phone sends with each picture ("tiles"), row by row: 2 across upright; sideways 2 across for 4 tiles, 3 for 5 or 6, 4 for 7 or 8 (desk-app GameMenu.colsWide has the same rule).
 // The app tiles Hub shows as a card (hub/src/deskCards.ts MENU_APPS; a test checks they match). Russian is the drill; games and back swap the grids on the phone.
+import { lessonName } from '../learnView'
 export const MENU_APPS = ['health', 'sleep', 'water', 'tasks', 'shopping', 'cook', 'weather', 'reminders', 'mail', 'work', 'heaters', 'hoover', 'reading', 'music', 'history', 'spa'] as const
 export type MenuApp = typeof MENU_APPS[number]
 export const isMenuApp = (v: unknown): v is MenuApp => (MENU_APPS as readonly unknown[]).includes(v)
@@ -67,7 +68,13 @@ export const MENU_FOUR: readonly MenuGame[] = ['rps', 'focus', 'edge', 'dots']
 export const MENU_EIGHT: readonly MenuGame[] = [...MENU_SIX, 'rps', 'focus']
 // An app from before 2026-11-24 sends no list: it has these six, and its tile numbers count through them.
 export const MENU_OLD: readonly MenuGame[] = ['rps', 'ttt', 'focus', 'copy', 'edge', 'dots']
-const tileOf = (g: MenuGame) => MENU_TILES.find((t) => t.game === g)!
+// The language tile is named after the language being learnt.
+const tileOf = (g: MenuGame) => {
+  const t = MENU_TILES.find((x) => x.game === g)!
+  const n = lessonName()
+  if (g !== 'russian' || n === 'Russian') return t
+  return n === 'Learn languages' ? { ...t, name: 'Languages', full: n } : { ...t, name: n, full: `${n} practice` }
+}
 // An app from before a game cannot start it: no tile for it (Edge Spot needs edgeOver, Join the Dots needs dotsOver, Countdown needs countdownOver).
 export const menuTiles = (tiles: readonly MenuGame[] = MENU_OLD): typeof MENU_TILES => { const d = typeof window !== 'undefined' ? window.HubDesk : undefined; const list = tiles.map(tileOf); return d ? list.filter((t) => (t.game !== 'edge' || !!d.edgeOver) && (t.game !== 'dots' || !!d.dotsOver) && (t.game !== 'countdown' || !!d.countdownOver)) : list }
 // Tiles across: 2 upright or with 4 tiles or fewer; sideways 3 for 5 or 6 (an old app's six too), 4 for 7 or 8.

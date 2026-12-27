@@ -1,4 +1,5 @@
 import { syncDeskLook } from '../look'
+import { pageLang, setPageLang } from '../learnView'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { isoDay, londonMinutes } from '../time'
 import { typingSwipe } from '../swipeUp'
@@ -159,8 +160,10 @@ const Symbols = () => (
     {/* Join the Dots: three circles on one line */}
     <symbol id="desk-s-dots" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 18 L12 6.5 L19 15.5" /><g fill="currentColor"><circle cx="5" cy="18" r="3.2" /><circle cx="12" cy="6.5" r="3.2" /><circle cx="19" cy="15.5" r="3.2" /></g></symbol>
     {/* Countdown: two number tiles with a plus between them, and the target bar under them */}
-    {/* Russian: the letter Ya */}
-    <symbol id="desk-s-russian" viewBox="0 0 24 24"><text x="12" y="20" text-anchor="middle" font-size="23" font-weight="700" font-family="'Figtree', system-ui, sans-serif" fill="currentColor">Я</text></symbol>
+    {/* The language lessons: the letter Ya for Russian, a speech bubble for any other language */}
+    <symbol id="desk-s-russian" viewBox="0 0 24 24">{pageLang().code === 'ru'
+      ? <text x="12" y="20" text-anchor="middle" font-size="23" font-weight="700" font-family="'Figtree', system-ui, sans-serif" fill="currentColor">Я</text>
+      : <path d="M4 5h16v11H10l-5 4v-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />}</symbol>
     <symbol id="desk-s-countdown" viewBox="0 0 24 24"><g fill="currentColor"><rect x="2" y="3" width="7" height="7" rx="1.6" /><rect x="15" y="3" width="7" height="7" rx="1.6" /><rect x="4" y="14.5" width="16" height="7" rx="1.6" /></g><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 4.2 V8.8 M9.7 6.5 H14.3" /></symbol>
   </svg>
 )
@@ -194,6 +197,17 @@ export function DeskScreen() {
   const alarmLast = useRef('|0') // the last alarm signature sent to the phone app
   const [shownCard, setShownCard] = useState<Shown | null>(() => { const c = previewCard(search, hasApp); return c ? { card: c, at: Date.now(), dismissed: false, sticky: true } : null })
   const [game, setGame] = useState<Scene | null>(() => previewMenu(search, hasApp) ?? previewCd(search, hasApp) ?? previewDots(search, hasApp) ?? previewEdge(search, hasApp) ?? previewCopy(search, hasApp) ?? previewC4(search, hasApp) ?? previewTtt(search, hasApp) ?? previewGame(search, hasApp)) // rock paper scissors, noughts and crosses, connect 4 or the game menu: the picture now showing (kept through a talk; drawn on the waiting face)
+  // The language being learnt names its menu tile: read it when the menu comes up.
+  const [, relang] = useState(''), menuUp = isMenu(game)
+  useEffect(() => {
+    if (!menuUp) return
+    fetch('/api/desk/features').then((r) => (r.ok ? r.json() : null)).then((j: { language?: { code: string; spoken: string } | null } | null) => {
+      const l = j?.language
+      if (l === undefined) return
+      setPageLang(l && { ...l, name: l.spoken })
+      relang(l?.spoken ?? '')
+    }).catch(() => {})
+  }, [menuUp])
   const gameStop = useRef<() => void>(() => {}) // set by the effect: stop the game on the phone and take its picture off
   const cardClosed = useRef<() => void>(() => {}) // he closed the card by hand (set by the effect)
   const wakeStory = useRef<() => void>(() => {}) // the night face woke (set by the effect)

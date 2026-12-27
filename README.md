@@ -6,13 +6,34 @@ This repository holds the brain (`hub/`), the Android app (`desk-app/`) and the 
 
 ## You need
 
-- A computer that stays on. Linux is the tested system. Mac is untested. See "Known limits".
+- A computer that stays on: one at home, or a rented Linux server (a VPS). See "Which computer?". Linux is the tested system. Mac is untested. See "Known limits".
 - Node 24 or newer. The installer tries to install it if it is missing.
 - An Android phone, Android 12 or newer. Check the phone: Settings, About phone, Android version.
 - A free [Tailscale](https://tailscale.com) account. It gives your phone a private, encrypted link to your computer.
 - To talk, three accounts: Claude (a paid plan or an API key), [Deepgram](https://console.deepgram.com) (hearing) and [ElevenLabs](https://elevenlabs.io) (voice). Each site shows its price. Some ask for a card. See [PRIVACY.md](PRIVACY.md) for who gets what.
 - An AI coding agent, such as Claude Code. It walks you through setup.
 - About 20 minutes.
+
+## Which computer?
+
+Brixo works only while its computer is on. Both of these work:
+
+- **A Linux computer at home** that you leave on. It costs nothing extra.
+- **A rented Linux server (a VPS).** You do not need one. It suits you if no computer at home stays on. You pay a monthly rent. The author's own Brixo runs on an Ubuntu VPS. Your data is then on that rented server.
+
+On a VPS, choose Ubuntu 24.04 or newer, or Debian 13 or newer. For the engineer extra it also needs an Intel or AMD processor, not ARM, and 3 GB of free space. Then follow the steps below, with these changes:
+
+1. Log in over SSH as a normal user that can use `sudo`, not as root.
+2. After step 2, run this once. Without it Brixo stops when you log out, and does not start again after a restart. Then log out and log in again.
+
+   ```
+   sudo loginctl enable-linger "$USER"
+   ```
+
+3. In step 4 there is no setup page, because a server has no screen. Get the app on the phone from the [releases page](https://github.com/SignalEngine/brixo/releases/latest). Then run `cd ~/brixo/hub && npx hub pair` on the server. It shows code 2 in the terminal: scan it with the app. If it prints a `Fix:` line instead, do that, run `npx hub serve`, then run `npx hub pair` again. `npx hub doctor` shows OK on the Phone row when the phone is connected.
+4. Do not open any port to the internet. The phone uses Tailscale.
+
+You do not need [herdr](https://herdr.dev) to run Brixo. Talking and short web questions work without it. Two things need it, because they start longer Claude Code jobs on that computer: the **work** extra, and the "Research whole book" button in **reading**.
 
 ## Set up
 
@@ -106,7 +127,7 @@ Every extra starts off. You pick the ones you want in step 3. The full list, wit
 | health | Show steps and sleep from the phone's Health Connect. |
 | gym | Show workouts from a gym app project you run yourself. |
 | language | Practice Russian by voice. |
-| reading | Keep your books, your place in each, and your reading time. |
+| reading | Keep your books, your place in each, and your reading time. Its whole-book research needs herdr. |
 | takeaway | Look up food to order. It never pays. |
 | work | Work-session tools that need Claude Code and herdr. |
 | engineer | Design things to 3D print with Brixo and get the print file. Linux only. |

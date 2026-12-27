@@ -32,6 +32,7 @@ import { SpaCard } from '../src/cards/SpaCard'
 import { TaskList } from '../src/cards/TaskList'
 import { WaterView } from '../src/cards/WaterCard'
 import { AppCard } from '../src/desk/AppCard'
+import { DeskEngineer } from '../src/cards/DeskEngineer'
 import { APP_FIXTURES } from '../src/desk/appFixtures'
 import { CARD_APPS, type Card, type CardApp } from '../src/desk/faceState'
 import { EMPTY_DAILIES } from '../src/lifeView'
@@ -64,7 +65,7 @@ const fit = (v: V) => findAll(v, cls('desk-app-fit'))[0]
 beforeEach(() => { hk.slots = []; hk.idx = 0; hk.effects = []; vi.clearAllMocks(); vi.stubGlobal('matchMedia', () => ({ matches: true })) }) // the Work clock asks about reduced motion
 afterEach(() => { vi.useRealTimers() })
 
-const VIEW: Record<CardApp, unknown> = { spa: SpaCard, kcal: FoodHero, tasks: DailyList, hoover: HooverView, sleep: NightHead, shopping: ShoppingView, water: WaterView, habits: DailyList, health: FoodHero, music: SpotifyCard, heaters: HeaterCard, history: HistoryPage, reminders: Upcoming, reading: BooksCard, mail: MailCard, work: Clock }
+const VIEW: Record<CardApp, unknown> = { spa: SpaCard, kcal: FoodHero, tasks: DailyList, hoover: HooverView, sleep: NightHead, shopping: ShoppingView, water: WaterView, habits: DailyList, health: FoodHero, music: SpotifyCard, heaters: HeaterCard, history: HistoryPage, reminders: Upcoming, reading: BooksCard, mail: MailCard, work: Clock, engineer: DeskEngineer }
 const cases = CARD_APPS.flatMap((app) => (['ok', 'empty', 'long'] as const).map((state) => [app, state] as const))
 
 describe('AppCard', () => {
@@ -74,8 +75,8 @@ describe('AppCard', () => {
     expect(v.type).toBe('div'); expect(v.props.class).toBe('desk-card desk-app')
     expect(v.props['data-kind']).toBe('app'); expect(v.props['data-app']).toBe(app); expect(v.props['data-state']).toBe(card.state)
     expect(v.props['data-leaving']).toBeUndefined()
-    expect(fit(v).props.inert).toBe(!['habits', 'tasks', 'water', 'music', 'heaters', 'history', 'reminders', 'reading', 'health', 'mail', 'work'].includes(app)) // water has its +Glass key; the pages scroll
-    if (['music', 'heaters', 'history', 'reminders', 'reading', 'mail'].includes(app)) return // they fetch for themselves: desk-tiles.test.ts
+    expect(fit(v).props.inert).toBe(!['habits', 'tasks', 'water', 'music', 'heaters', 'history', 'reminders', 'reading', 'health', 'mail', 'work', 'engineer'].includes(app)) // water has its +Glass key; the pages scroll
+    if (['music', 'heaters', 'history', 'reminders', 'reading', 'mail', 'engineer'].includes(app)) return // they fetch for themselves: desk-tiles.test.ts
     const real = findAll(v, (n) => n.type === VIEW[app]).length
     const bare = state === 'empty' && ['spa', 'tasks', 'sleep', 'habits'].includes(app) // these have no app component for "nothing": one line of the app's own text
     expect(real).toBe(bare ? 0 : 1)

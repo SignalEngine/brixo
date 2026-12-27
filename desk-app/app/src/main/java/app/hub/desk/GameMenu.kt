@@ -186,9 +186,9 @@ class GameMenu(
     companion object {
         // The three lists, in tile order. FaceWatch.startPicked takes these names ('russian' is the Hub's voice drill, app names go to Hub as {type:'app'}, mood names as {type:'mood'};
         // 'games', 'mood' and 'back' only swap the lists). Noughts and crosses and Copy Me came off the menu 2026-11-24.
-        val APPS = listOf("mood", "games", "cook", "russian", "weather", "water", "heaters", "hoover", "reminders", "shopping", "lifehub")
+        val APPS = listOf("mood", "games", "cook", "engineer", "russian", "weather", "water", "heaters", "hoover", "reminders", "shopping", "lifehub")
         // The tiles that belong to a Hub feature; the other eight (mood, games, cook, weather, water, reminders, shopping, lifehub) are core.
-        private val APP_FEATURE = mapOf("russian" to "language", "heaters" to "heaters", "hoover" to "hoover")
+        private val APP_FEATURE = mapOf("engineer" to "engineer", "russian" to "language", "heaters" to "heaters", "hoover" to "hoover")
         fun appsFor(on: Set<String>?): List<String> = if (on == null) APPS else APPS.filter { a -> APP_FEATURE[a]?.let { it in on } ?: true }
         val GAMES = listOf("rps", "focus", "edge", "dots", "countdown", "back")
         val MOODS = listOf("cheeky", "grumpy", "rude", "normal", "back")

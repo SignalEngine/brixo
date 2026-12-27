@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSy
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { LIMIT_MS, NO_LOCK, TOO_LONG, type Step, type Turn } from '../src/partRunner.js'
-import { CHOOSE_Q, DESIGN_Q, KEPT, codexOnlyDraw } from '../src/partJobs.js'
+import { CHOOSE_Q, DESIGN_Q, KEPT, NO_PICTURE_Q, VOICE_IDEA_Q, codexOnlyDraw } from '../src/partJobs.js'
 import { AT, ASK, GLB, SHAPE, setup, tmp } from './partFakes.js'
 
 const LATER = '2026-12-24T11:00:00.000Z' // the fake clock runs a few seconds past AT
@@ -81,7 +81,7 @@ describe('questions, picture and choice', () => {
     const asked: string[] = []
     const say = ['star', 'small', 'make it here']
     const out = await s.jobs.talk(await s.jobs.start(START, true), async (q) => { asked.push(q); return say.shift() ?? null })
-    expect(asked).toEqual(['What shape? Star, Ball or Snowflake.', 'How big? Small or Big.', `I've drawn an idea. ${CHOOSE_Q}`])
+    expect(asked).toEqual(['What shape? Star, Ball or Snowflake.', 'How big? Small or Big.', VOICE_IDEA_Q])
     expect(out).toBe("I'm on it. I'll tell you when there's something to look at.")
     expect(s.row(1).picture).toBe('idea.png')
     expect(s.row(1).status).toBe('working')
@@ -91,7 +91,7 @@ describe('questions, picture and choice', () => {
     const asked: string[] = []
     const say = ['star', 'small', 'stop']
     expect(await s.jobs.talk(await s.jobs.start(START, true), async (q) => { asked.push(q); return say.shift() ?? null })).toBe(KEPT)
-    expect(asked[2]).toBe(CHOOSE_Q)
+    expect(asked[2]).toBe(NO_PICTURE_Q)
     expect(s.draw).not.toHaveBeenCalled()
     expect(s.row(1).status).toBe('choose')
   })

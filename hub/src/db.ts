@@ -439,5 +439,7 @@ export function openDb(path: string): DatabaseSync {
   addColumn('part_jobs', 'talk', "TEXT NOT NULL DEFAULT '[]'") // the "Talk it through" messages, newest 40
   addColumn('part_jobs', 'agreed', 'TEXT') // what the talk settled, until "Use this"
   addColumn('part_jobs', 'saved_as', "TEXT NOT NULL DEFAULT '[]'") // the copies this job put in the designs folder
+  // He calls you back (src/partJobs.ts): the waiting call, its phone words, when the desk took it, his last answer, and a print file not saved yet.
+  for (const c of ['call_at', 'call_text', 'call_taken_at', 'answered_at', 'unsaved_since']) addColumn('part_jobs', c, 'TEXT')
   return db
 }

@@ -163,12 +163,13 @@ class AlertsActivity : ComponentActivity() {
     private fun claim() {
         if (!AlertService.notifyOn(this)) { problem.text = NOTIFY_FIRST; refresh(); return }
         switch.isEnabled = false
-        AlertService.call(this, "claim", JSONObject().put("name", Build.MODEL.take(40).ifBlank { "Phone" })) { ok ->
+        val hub = Server.alertHub // read once: a re-pairing during the claim must not mark the new Hub as on
+        AlertService.call(this, "claim", JSONObject().put("name", Build.MODEL.take(40).ifBlank { "Phone" }), pairing = hub) { ok ->
             switch.isEnabled = true
-            if (ok) {
-                AlertService.claimed(this)
+            if (claimHolds(ok, hub, Server.alertHub)) {
+                AlertService.claimed(this, hub!!)
                 if (!exempt()) askBattery()
-            } else problem.text = "It did not work. Check that Tailscale is on, then try again." // no answer, or refused
+            } else if (!ok) problem.text = "It did not work. Check that Tailscale is on, then try again." // no answer, or refused
             refresh()
         }
     }

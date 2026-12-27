@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 
-// The design, turned by hand. three.js is loaded only from here, so the first page load does not carry it. It draws on change only, never in a loop.
+// The design, turned by hand. three.js is loaded only from here, so the first page load does not carry it. It draws on change only, except where `spin` turns it (the desk card).
 export interface Controls { turn(dx: number, dy: number): void; zoom(k: number): void; reset(): void; dispose(): void }
 export const TURN = Math.PI / 12
 export const FAILED_3D = 'The 3D view did not load. This is a picture of it.'
@@ -9,7 +9,7 @@ export const sizeText = (s: { x: number; y: number; z: number }) => `${Math.roun
 
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-TURN, 0], ArrowRight: [TURN, 0], ArrowUp: [0, -TURN], ArrowDown: [0, TURN] }
 
-export function Viewer3D(p: { url: string; picture: string; label: string }) {
+export function Viewer3D(p: { url: string; picture: string; label: string; spin?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const controls = useRef<Controls | null>(null)
   const [size, setSize] = useState<string | null>(null)
@@ -20,7 +20,7 @@ export function Viewer3D(p: { url: string; picture: string; label: string }) {
     setSize(null); setFailed(false); setTold(false)
     if (!canvas.current) return
     const el = canvas.current
-    import('./viewerScene').then((m) => m.mount(el, p.url, () => off)).then((v) => {
+    import('./viewerScene').then((m) => m.mount(el, p.url, () => off, p.spin)).then((v) => {
       if (!v) return
       if (off) return v.controls.dispose()
       controls.current = v.controls

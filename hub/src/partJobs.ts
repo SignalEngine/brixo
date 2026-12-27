@@ -21,13 +21,14 @@ type Row = {
   questions: string; answers: string; change_text: string | null; picture: string | null; files: string; problem: string | null; next_step: NextStep | null
   waiting: string | null; repaired: number; pictures: number; session: string | null; dir: string; approved: number
   rev: number; status_at: string; talk: string; agreed: string | null; saved_as: string
+  call_at: string | null; call_text: string | null; call_taken_at: string | null; answered_at: string | null; unsaved_since: string | null
   asking: number; fails: string // asking = the place of the question he is on: the AI may ask the same words twice, so text is no identity
 }
 export type Job = {
   id: number; at: string; updatedAt: string; title: string; words: string; photo: string | null; status: Status; resumeStatus: Status | null; say: string
   questions: Question[]; answers: { ask: string; answer: string }[]; changeText: string | null; picture: string | null; files: string[]; problem: string | null
   waiting: string | null; pictures: number; session: string | null; approved: boolean; asking: number
-  rev: number; statusAt: string; nextStep: string | null; talk: Said[]; agreed: string | null; saved: boolean; savedAs: string[]; prev: boolean
+  rev: number; statusAt: string; nextStep: string | null; talk: Said[]; agreed: string | null; saved: boolean; savedAs: string[]; prev: boolean; answeredAt: string | null
 }
 export type Said = { who: 'you' | 'brixo'; text: string }
 export type Seen = { statusAt: string; asking: number; agreed?: string | null }
@@ -41,6 +42,8 @@ export type PartJobsDeps = {
   store: Store; run: Run; draw: Draw; startSession?: LaunchFn; notify: Notify; now: () => string
   finish?: Finish; root?: string; ready?: () => { ai: boolean; printEngineer: boolean }; canDraw?: () => boolean; waitMs?: number
   lookMs?: number; designsDir?: string; hasLaptopFolder?: () => boolean; slicer?: () => Promise<boolean | null>; lock?: () => Promise<boolean>
+  // He calls you back (src/partCall.ts). ping = the phone notice for a call nobody took.
+  canCall?: (job: Job) => boolean; callable?: () => boolean; ping?: (job: Job, text: string) => Promise<unknown>
 }
 export type PartJobs = ReturnType<typeof createPartJobs>
 
@@ -51,6 +54,12 @@ const OPEN: Status[] = ['question', 'choose', 'design', 'failed']
 export const CHOOSE_Q = 'Shall I make it here, or carry on at your laptop?'
 export const DESIGN_Q = 'Does it look right, or shall I change something?'
 export const KEPT = "No rush, I've kept it. Say carry on when you're ready."
+// Spoken only: the app keeps its own words. take() accepts each like the app's line.
+export const VOICE_IDEA_Q = "Here's my idea. Is this it? Say yes, tell me what to change, or say laptop."
+export const NO_PICTURE_Q = "I can't draw it this time. Shall I make it? Say yes, tell me what to change, or say laptop."
+export const VOICE_DESIGN_Q = 'Say yes to make the print file, or tell me what to change.'
+const ON_IT = "I'm on it. I'll tell you when there's something to look at."
+const PRINTING = "Thanks. I'm making the print file now."
 const REFUSED_LAPTOP = "I can't open a session on this computer. The brief is saved with the job."
 const PLAIN: Record<Status, string> = { thinking: 'thinking of questions', question: 'waiting for your answer', picturing: 'drawing the idea', choose: 'waiting for your choice', working: 'designing', design: 'waiting for your OK', finishing: 'making the print file', done: 'finished', failed: 'stuck', stopped: 'stopped', laptop: 'open on your laptop' }
 // These match his WHOLE answer. "Make it taller" and "a hook for my desk" are changes to the idea, not choices.
@@ -62,8 +71,13 @@ const STOP = /^(please\s+)?(stop|cancel|leave it|never ?mind)[ .!]*$/i
 const APPROVE = new RegExp(LEAD + String.raw`(?:(?:(?:it|that|this) )?looks? (?:really |very )?(?:right|good|great|perfect)(?: to me)?|make the (?:print )?file)(?:[ ,.!]+(?:and )?(?:make the (?:print )?file|go ahead))?` + TAIL, 'i')
 export const CARRY_ON = /^(please\s+)?(carry on|continue)[ .!]*$/i
 const MAX_PICTURES = 3
+const CALLED: Status[] = ['question', 'choose', 'design', 'done', 'failed']
+const UNTAKEN_MS = 2 * 60_000
+const UNHEARD_MS = 3 * 60_000
+const UNSAVED_MS = 6 * 60_000
 const TALKABLE: Status[] = ['question', 'choose', 'design', 'done']
 const AT_WORK: Status[] = ['thinking', 'picturing', 'working', 'finishing']
+const NO_CALL: Status[] = [...AT_WORK, 'stopped', 'laptop'] // he started, stopped or moved the job: an old call is void
 export const LOST = 'I lost my thread. Say that again?'
 const STALE_CHECK_MS = 60_000
 const SENT = 'sent' // the pictures that chat messages show
@@ -85,7 +99,7 @@ export function toJob(r: Row): Job {
     id: r.id, at: r.at, updatedAt: r.updated_at, title: r.title, words: r.words, photo: r.photo, status: r.status, resumeStatus: r.resume_status, say: r.say,
     questions: JSON.parse(r.questions), answers: JSON.parse(r.answers), changeText: r.change_text, picture: r.picture, files: JSON.parse(r.files), problem: r.problem,
     waiting: r.waiting, pictures: r.pictures, session: r.session, approved: !!r.approved, asking: r.asking,
-    rev: r.rev, statusAt: r.status_at, nextStep: r.next_step, talk: JSON.parse(r.talk), agreed: r.agreed, savedAs: JSON.parse(r.saved_as), saved: r.saved_as !== '[]', prev: existsSync(join(r.dir, 'prev', 'job.json')),
+    rev: r.rev, statusAt: r.status_at, nextStep: r.next_step, talk: JSON.parse(r.talk), agreed: r.agreed, savedAs: JSON.parse(r.saved_as), saved: r.saved_as !== '[]', prev: existsSync(join(r.dir, 'prev', 'job.json')), answeredAt: r.answered_at,
   }
 }
 
@@ -105,11 +119,23 @@ export function createPartJobs(d: PartJobsDeps) {
   const looks = new Map<number, { status: Status; at: number }>() // the last touched look at a job page
   const send = (text: string, file: string | undefined, id: number | undefined, o: { alert: string; quiet: boolean }) =>
     Promise.resolve(notify(text, file, id, o)).then(() => undefined, (e) => console.error('part job notice failed', e instanceof Error ? e.message : 'error'))
+  const talking = new Set<number>() // jobs a voice talk is driving: he hears it there, so no call
+  const openCalls = new Set<number>() // taken calls whose talk is open in this process
   // A step ended. Wait a moment: a page he is touching shows the new status by itself, so the phone stays quiet.
+  // Docked and free to hear him: the job gets a call instead of a phone notice.
   const tell = (id: number, text: string, shown?: string, alert = text): Promise<void> => {
-    const r = row(id), status = r?.status, since = Date.now()
+    const r = row(id), status = r?.status, since = Date.now(), driven = talking.has(id)
     const file = r && shown ? sentCopy(r, shown) : shown
-    const go = () => { const seen = looks.get(id); return send(text, file, id, { alert, quiet: !!seen && seen.status === status && seen.at >= since }) }
+    const go = () => {
+      const seen = looks.get(id), now = row(id)
+      let quiet = driven || talking.has(id) || (!!seen && seen.status === status && seen.at >= since)
+      if (!quiet && now && now.status === status && now.status_at === r!.status_at && CALLED.includes(now.status) && d.canCall?.(toJob(now))) {
+        db.prepare('UPDATE part_jobs SET call_at = ?, call_text = ?, call_taken_at = NULL WHERE id = ?').run(d.now(), alert, id)
+        openCalls.delete(id)
+        quiet = true
+      }
+      return send(text, file, id, { alert, quiet })
+    }
     if (!lookMs) return go()
     setTimeout(() => void go(), lookMs).unref()
     return Promise.resolve()
@@ -131,7 +157,8 @@ export function createPartJobs(d: PartJobsDeps) {
   // One UPDATE: the move only happens when the job is still in one of the `from` states, so two taps cannot run two turns.
   const write = (id: number, patch: Record<string, string | number | null>, from: Status[] = []): boolean => {
     const at = d.now()
-    const all: Record<string, string | number | null> = { ...patch, updated_at: at, ...(patch.status ? { status_at: at } : {}) }
+    const voids: Record<string, null> = NO_CALL.includes(patch.status as Status) ? { call_at: null, call_text: null, call_taken_at: null, unsaved_since: null } : {}
+    const all: Record<string, string | number | null> = { ...patch, ...voids, updated_at: at, ...(patch.status ? { status_at: at } : {}) }
     const cols = Object.keys(all)
     const sql = `UPDATE part_jobs SET ${cols.map((c) => `${c} = ?`).join(', ')}, rev = rev + 1 WHERE id = ?${from.length ? ` AND status IN (${from.map(() => '?').join(', ')})` : ''}`
     return db.prepare(sql).run(...cols.map((c) => all[c]!), id, ...from).changes === 1
@@ -301,7 +328,7 @@ export function createPartJobs(d: PartJobsDeps) {
   }
   const working = (id: number, from: Status[], step: Work, patch: Record<string, string | number | null> = {}): R => {
     if (!move(id, from, { status: 'working', next_step: step, problem: null, waiting: null, ...patch })) return refuse(id)
-    return { ok: true, reply: "I'm on it. I'll tell you when there's something to look at.", job: done(id), done: runWorking(id, step), notified: true }
+    return { ok: true, reply: ON_IT, job: done(id), done: runWorking(id, step), notified: true }
   }
 
   function makeHere(id: number): R {
@@ -415,7 +442,7 @@ export function createPartJobs(d: PartJobsDeps) {
   }
   const approve = (id: number): R => {
     if (!move(id, ['design'], { status: 'finishing', approved: 1, waiting: null, problem: null, next_step: null })) return refuse(id)
-    return { ok: true, reply: "Thanks. I'm making the print file now.", job: done(id), done: runFinish(id), notified: true }
+    return { ok: true, reply: PRINTING, job: done(id), done: runFinish(id), notified: true }
   }
 
   // ---- the laptop hand-off ----
@@ -583,6 +610,8 @@ export function createPartJobs(d: PartJobsDeps) {
     if (r.status === 'choose') return choice(id, t, v)
     if (r.status === 'design') return approval(id, t)
     if (uncheckedDesign(r)) return LAPTOP.test(t) ? toLaptop(id) : plainNo(t) || stopWords(t) ? keep(id) : plainYes(t) || APPROVE.test(t) || HERE.test(t) ? retry(id) : change(id, t)
+    if (r.status === 'failed' && (plainYes(t) || HERE.test(t))) return retry(id)
+    if (r.status === 'failed' && (plainNo(t) || stopWords(t))) return keep(id)
     if (r.status !== 'question') return wrong(r.status)
     if (stopWords(t)) return keep(id)
     const j = toJob(r)
@@ -653,53 +682,155 @@ export function createPartJobs(d: PartJobsDeps) {
     const r = db.prepare("SELECT * FROM part_jobs WHERE status IN ('question', 'choose', 'design', 'failed', 'stopped') AND updated_at >= ? ORDER BY updated_at DESC, id DESC LIMIT 1").get(since) as Row | undefined
     if (!r) return null
     const j = toJob(r)
-    if (carry) return carryOn(j)
+    if (carry) { answered(j.id); return carryOn(j) }
     // A question that came after he spoke is not what his yes answered.
-    if (j.status === 'failed' || j.status === 'stopped' || j.updatedAt > at || !j.waiting || !lastSaid.includes(j.waiting)) return null
-    return answer(j.id, t, v)
+    const spoken = j.status === 'choose' ? [VOICE_IDEA_Q, NO_PICTURE_Q] : j.status === 'design' ? [VOICE_DESIGN_Q] : []
+    if (j.status === 'failed' || j.status === 'stopped' || j.updatedAt > at || !j.waiting || ![j.waiting, ...spoken].some((q) => lastSaid.includes(q))) return null
+    const out = answer(j.id, t, v)
+    answered(j.id)
+    return out
   }
 
   // Rows that were mid-flight when the Hub stopped are marked failed; nothing restarts by itself.
   function recover(): number {
-    const rows = db.prepare("SELECT id, status, dir FROM part_jobs WHERE status IN ('thinking', 'picturing', 'working', 'finishing')").all() as { id: number; status: Status; dir: string }[]
+    const rows = db.prepare("SELECT * FROM part_jobs WHERE status IN ('thinking', 'picturing', 'working', 'finishing')").all() as Row[]
     for (const r of rows) if (r.dir) { killLeftovers(r.dir); try { plainOnly(r.dir) } catch { /* the folder is gone */ } }
     dropOldTmp()
-    for (const r of rows) fail(r.id, [r.status], r.status, 'Brixo restarted half way.')
+    for (const r of rows) if (fail(r.id, [r.status], r.status, 'Brixo restarted half way.')) void tell(r.id, stuck(r))
     return rows.length
   }
 
-  // Voice: the questions one after another by free-text ask, then the here-or-laptop question. null (silence, a tap) keeps the job.
-  async function talk(first: R, ask: (q: string) => Promise<string | null>): Promise<string> {
-    let r = first
-    for (let guard = 0; guard < 12 && r.job; guard++) {
-      const j = r.job
-      if (j.status === 'question') {
-        const a = await ask(r.reply)
-        if (a === null) return KEPT
-        r = answer(j.id, a, true)
-        if (r.kept) return KEPT
-      } else if (j.status === 'picturing' && r.done) {
-        const waited = await Promise.race([r.done.then(() => true), new Promise<boolean>((res) => setTimeout(() => res(false), d.waitMs ?? 25_000).unref())])
-        const got = job(j.id)
-        const text = got?.status === 'choose' && waited && got.picture ? `I've drawn an idea. ${CHOOSE_Q}` : CHOOSE_Q
-        if (got?.status === 'picturing') skipPicture(j.id)
-        const a = await ask(text)
-        if (a === null) return KEPT
-        r = answer(j.id, a, true)
-        return r.kept ? KEPT : r.reply
-      } else if (j.status === 'choose' || j.status === 'design') {
-        const a = await ask(r.reply)
-        if (a === null) return KEPT
-        r = answer(j.id, a, true)
-        return r.kept ? KEPT : r.reply
-      } else return r.reply
+  // ---- he calls you back. Every hand-over is one conditional UPDATE, so exactly one of a call and a phone notice reaches him. ----
+  const ago = (ms: number) => new Date(Date.parse(d.now()) - ms).toISOString()
+  const ping = async (id: number, text: string): Promise<void> => {
+    try { const j = job(id); if (j) await d.ping?.(j, text) } catch (e) { console.error('part job phone notice failed', e instanceof Error ? e.message : 'error') }
+  }
+  // The words the phone would have had for where the job stands now.
+  const noticeFor = (r: Row): string => {
+    if (r.status === 'question') { const q = (JSON.parse(r.questions) as Question[])[r.asking]; return q ? asked(q) : r.waiting ?? KEPT }
+    if (r.status === 'choose') return r.picture ? `Your ${title(r)} picture is ready. Is this the idea?` : CHOOSE_Q
+    if (r.status === 'design') return `Your ${title(r)} design is ready. Tap to turn it.`
+    return r.status === 'done' ? `Your ${title(r)} print file is ready.` : stuck(r)
+  }
+  const callDue = (): { id: number; at: string } | null =>
+    (db.prepare('SELECT id, call_at AS at FROM part_jobs WHERE call_at > ? ORDER BY call_at DESC, id DESC LIMIT 1').get(ago(UNTAKEN_MS)) as { id: number; at: string } | undefined) ?? null
+  function takeCall(): Job | null {
+    const due = callDue()
+    if (!due || db.prepare('UPDATE part_jobs SET call_at = NULL, call_taken_at = ? WHERE id = ? AND call_at = ?').run(d.now(), due.id, due.at).changes !== 1) return null
+    openCalls.add(due.id)
+    return done(due.id)
+  }
+  // heard = he answered or the line played to its end; stop = he said stop; missed = no answer, or the line was cut off.
+  async function endCall(id: number, how: 'heard' | 'stop' | 'missed'): Promise<void> {
+    openCalls.delete(id)
+    const r = row(id)
+    if (!r?.call_taken_at || db.prepare('UPDATE part_jobs SET call_taken_at = NULL, call_text = NULL WHERE id = ? AND call_taken_at = ?').run(id, r.call_taken_at).changes !== 1) return
+    if (how === 'missed') await ping(id, r.call_text ?? noticeFor(r))
+    else if (how === 'heard' && r.status === 'done') db.prepare('UPDATE part_jobs SET unsaved_since = ? WHERE id = ?').run(r.call_taken_at, id)
+  }
+  function answered(id: number): void {
+    openCalls.delete(id)
+    db.prepare('UPDATE part_jobs SET answered_at = ?, call_at = NULL, call_text = NULL, call_taken_at = NULL WHERE id = ?').run(d.now(), id)
+  }
+  // A talk ended because a question of his job got silence.
+  async function unanswered(id: number): Promise<void> {
+    db.prepare('UPDATE part_jobs SET call_at = NULL, call_text = NULL, call_taken_at = NULL WHERE id = ?').run(id)
+    const r = row(id)
+    if (r) await ping(id, noticeFor(r))
+  }
+  const saved = (id: number): void => void db.prepare('UPDATE part_jobs SET unsaved_since = NULL, call_at = NULL, call_text = NULL, call_taken_at = NULL WHERE id = ?').run(id)
+  // The done card closed and nobody tapped Save.
+  async function unsaved(id: number): Promise<void> {
+    if (db.prepare('UPDATE part_jobs SET unsaved_since = NULL WHERE id = ? AND unsaved_since IS NOT NULL').run(id).changes !== 1) return
+    const r = row(id)
+    if (r) await ping(id, noticeFor(r))
+  }
+  // The one-minute tick, and once at start.
+  async function sweepCalls(): Promise<void> {
+    for (const r of db.prepare('SELECT * FROM part_jobs WHERE call_at <= ?').all(ago(UNTAKEN_MS)) as Row[]) {
+      if (db.prepare('UPDATE part_jobs SET call_at = NULL, call_text = NULL WHERE id = ? AND call_at = ?').run(r.id, r.call_at).changes === 1) await ping(r.id, r.call_text ?? noticeFor(r))
     }
-    return r.reply
+    for (const r of db.prepare('SELECT * FROM part_jobs WHERE call_taken_at <= ?').all(ago(UNHEARD_MS)) as Row[]) if (!openCalls.has(r.id)) await endCall(r.id, 'missed')
+    for (const r of db.prepare('SELECT id FROM part_jobs WHERE unsaved_since <= ?').all(ago(UNSAVED_MS)) as { id: number }[]) await unsaved(r.id)
+  }
+  // The job the Engineer tile is about: the last moved one that waits for him, else one at work, else a file from today.
+  function forTile(): Job | null {
+    for (const s of [OPEN, AT_WORK, ['done']]) {
+      const r = db.prepare(`SELECT * FROM part_jobs WHERE status IN (${s.map(() => '?').join(', ')}) AND updated_at >= ? ORDER BY updated_at DESC, id DESC LIMIT 1`).get(...s, ago(DAY_MS)) as Row | undefined
+      if (r) return toJob(r)
+    }
+    return null
+  }
+  // What he says when he calls him back, from where the job stands now.
+  const callLine = (j: Job): string => {
+    if (j.status === 'design') return `Your design is ready. Take a look. ${VOICE_DESIGN_Q}`
+    if (j.status === 'done') return j.files.length === 1 ? 'Your print file is ready. Tap Save to keep it on this phone.' : 'Your print files are ready. Open the Engineer page on your phone to save them.' // as the card says
+    if (j.status === 'failed') return `${stuck(row(j.id)!)} Say carry on and I'll try again.`
+    const q = j.status === 'question' ? j.questions[j.asking] : undefined
+    return `I have a question about your design. ${q ? questionText(q) : j.picture ? VOICE_IDEA_Q : NO_PICTURE_Q}`
+  }
+  const busy = (): boolean => !!db.prepare(`SELECT 1 FROM part_jobs WHERE status IN (${AT_WORK.map(() => '?').join(', ')})`).get(...AT_WORK)
+  // For the desk face's one still line.
+  const deskDesign = (): 'making' | 'waiting' | null =>
+    busy() || callDue() ? 'making' : db.prepare(`SELECT 1 FROM part_jobs WHERE status IN (${OPEN.map(() => '?').join(', ')}) AND updated_at >= ?`).get(...OPEN, ago(DAY_MS / 12)) ? 'waiting' : null
+
+  // Voice: the questions one after another by free-text ask, then the here-or-laptop question. null (silence, a tap) keeps the job.
+  // show = the card goes up before each question; silent = a question got no answer, or it failed (the caller knows if he can still hear it).
+  async function talk(first: R, ask: (q: string) => Promise<string | null>, o: { show?: (id: number) => void; silent?: (id: number) => void } = {}): Promise<string> {
+    let r = first
+    const mine = new Set<number>()
+    const put = async (id: number, q: string): Promise<string | null> => {
+      o.show?.(id)
+      const a = await ask(q)
+      if (a === null) o.silent?.(id)
+      else answered(id)
+      return a
+    }
+    // At the desk the promise is a call; anywhere else the reply stays as it was.
+    const line = (x: R): string => {
+      if (x.kept) return KEPT
+      if (!d.callable?.()) return x.reply
+      if (x.done && x.job?.status === 'choose') return x.reply.replace(CHOOSE_Q, "I'll call you when it's ready.") // the talk ends here: no question left open
+      return x.reply === ON_IT ? "I'm on it. I'll call you when it's ready, in a minute or two." : x.reply === PRINTING ? `${PRINTING} I'll call you when it's ready, in a few minutes.` : x.reply
+    }
+    try {
+      for (let guard = 0; guard < 12 && r.job; guard++) {
+        const j = r.job
+        talking.add(j.id)
+        mine.add(j.id)
+        if (j.status === 'question') {
+          const a = await put(j.id, r.reply)
+          if (a === null) return KEPT
+          r = answer(j.id, a, true)
+          if (r.kept) return KEPT
+        } else if (j.status === 'picturing' && r.done) {
+          await Promise.race([r.done.then(() => true), new Promise<boolean>((res) => setTimeout(() => res(false), d.waitMs ?? 25_000).unref())])
+          const got = job(j.id)
+          const text = got?.status === 'choose' && got.picture ? VOICE_IDEA_Q : NO_PICTURE_Q
+          if (got?.status === 'picturing') skipPicture(j.id)
+          const a = await put(j.id, text)
+          if (a === null) return KEPT
+          r = answer(j.id, a, true)
+          if (!r.note) return line(r)
+        } else if (j.status === 'choose' || j.status === 'design') {
+          const a = await put(j.id, r.note ? r.reply : j.status === 'design' ? VOICE_DESIGN_Q : j.picture ? VOICE_IDEA_Q : NO_PICTURE_Q)
+          if (a === null) return KEPT
+          r = answer(j.id, a, true)
+          if (!r.note) return line(r) // a change with no new picture: the choice is still his, so it is asked again
+        } else {
+          if (j.status === 'failed') o.silent?.(j.id) // told aloud only if the talk is still open
+          return line(r)
+        }
+      }
+      return line(r)
+    } finally { for (const id of mine) talking.delete(id) }
   }
 
   return {
     create, think, thinkAndTell, start, answer, choice, approval, makeHere, toLaptop, approve, change, stop, retry, recover, current, fixedReply, waitingFor, talk, skipPicture, take, again,
     changeIdea, chat, use, stale, editAnswer, keepLast, briefText, readiness,
+    forTile, callLine, isStop: stopWords, isNo: plainNo, isYes: plainYes, callable: (): boolean => !!d.callable?.(),
+    callDue, takeCall, endCall, answered, unanswered, saved, unsaved, sweepCalls, busy, deskDesign,
     looked: (id: number, status: Status): void => void looks.set(id, { status, at: Date.now() }),
     counts: (): number => (db.prepare("SELECT COUNT(*) AS n FROM part_jobs WHERE status = 'done'").get() as { n: number }).n,
     list: (): Job[] => (db.prepare('SELECT * FROM part_jobs ORDER BY id DESC LIMIT 500').all() as Row[]).map(toJob),

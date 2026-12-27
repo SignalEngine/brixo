@@ -43,6 +43,8 @@ fun backRoute(docked: Boolean, canGoBack: Boolean) = if (docked) BackRoute.DESK_
 
 // One rule for every way a voice talk can open: docked, the mic test not holding the mic, the service not shutting down.
 fun talkAllowed(docked: Boolean, testing: Boolean, stopping: Boolean) = docked && !testing && !stopping
+// A call from Engineer opens a talk by itself: never over a talk, a ringing timer or a mute.
+fun callAllowed(talkOk: Boolean, idle: Boolean, muted: Boolean, ringing: Boolean) = talkOk && idle && !muted && !ringing
 
 object Mode {
     private const val PREFS = "mode"

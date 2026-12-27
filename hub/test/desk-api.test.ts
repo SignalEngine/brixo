@@ -26,6 +26,10 @@ const ev = (id: string, startIso: string, o: Partial<CalEvent> = {}): CalEvent =
 const inMin = (m: number) => new Date(Date.parse(NOW) + m * 60_000).toISOString()
 
 describe('GET /api/desk/status', () => {
+  it('says whether the engineer is making or waiting, and nothing else about the job', async () => {
+    expect((await mk({ design: () => 'making' }).get('/api/desk/status')).body.design).toBe('making')
+    expect((await mk().get('/api/desk/status')).body.design).toBeNull()
+  })
   it('403 when the caller is not allowed', async () => {
     const r = mk({ allowed: () => false })
     expect((await r.get('/api/desk/status')).status).toBe(403)
@@ -335,6 +339,10 @@ describe('POST /api/desk/game', () => {
     expect(screen.closed()).toBe(false)
     log.mockRestore()
   })
+  it('the Engineer tile is a name a phone may send (2026-12-27)', async () => {
+    expect((await post(mk().app, { game: 'menu', state: 'picked', cur: -1, fill: 0, tall: true, tiles: ['cook', 'engineer'], pick: 'engineer', via: 'tap', at: 9 })).status).toBe(204)
+  })
+
   it('takes the menu pictures that carry the Russian tile', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     try {

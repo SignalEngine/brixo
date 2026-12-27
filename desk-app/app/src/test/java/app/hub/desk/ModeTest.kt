@@ -11,6 +11,11 @@ class ModeTest {
         Mode.ensureFrom(true); assertFalse("a second ensure must not overwrite", Mode.docked)
         Mode.reset(); assertTrue(Mode.docked)
     }
+    @Test fun `a call back starts only when he is free`() {
+        assertTrue(callAllowed(true, true, false, false))
+        assertFalse(callAllowed(false, true, false, false)); assertFalse(callAllowed(true, false, false, false))
+        assertFalse(callAllowed(true, true, true, false)); assertFalse(callAllowed(true, true, false, true))
+    }
     @Test fun talkOnlyWhenDockedAndFree() {
         assertTrue(talkAllowed(true, false, false))
         assertFalse(talkAllowed(false, false, false)); assertFalse(talkAllowed(true, true, false)); assertFalse(talkAllowed(true, false, true))

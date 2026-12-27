@@ -237,6 +237,15 @@ class WakeService : Service(), DeskHost {
 
     // The game menu's Russian tile was picked (FaceWatch's worker thread -> main). Not while the mic test holds the microphone.
     fun menuRussian() { main.post { if (talkAllowed(Mode.docked, testing, stopping)) { wakeScore = -1f; session.onMenuRussian() } } }
+    // The Engineer tile.
+    fun menuEngineer() { main.post { if (talkAllowed(Mode.docked, testing, stopping)) { wakeScore = -1f; session.onMenuEngineer() } } }
+    private fun canTakeCall() = callAllowed(talkAllowed(Mode.docked, testing, stopping), session.idle, session.muted, alarmRinging)
+    // The page says Engineer has a call due (MainActivity's Bridge, on a WebView thread). The answer goes back at once; the talk is checked again on main.
+    fun engineerCall(): Boolean {
+        if (!canTakeCall()) return false
+        main.post { if (canTakeCall()) { wakeScore = -1f; session.onEngineerCall() } }
+        return true
+    }
     // An app tile (the name is one of GameMenu.APPS, never free text).
     fun menuApp(name: String) { main.post { if (talkAllowed(Mode.docked, testing, stopping)) { wakeScore = -1f; session.onMenuApp(name) } } }
     // A mood tile uses the same server voice-mood path as "Brixo, be grumpy".

@@ -9,7 +9,31 @@ export function ownFileOnly(url: string): THREE.LoadingManager {
   return new THREE.LoadingManager().setURLModifier((u) => u === url || /^(?:data|blob):/i.test(u) ? u : 'data:,')
 }
 
-export async function mount(canvas: HTMLCanvasElement, url: string, gone: () => boolean): Promise<{ controls: Controls; size: { x: number; y: number; z: number } } | null> {
+// The desk card's model turns by itself: one turn in 20 s, at most 30 draws a second, never with reduced motion.
+export const TURN_MS = 20_000
+export function spin(turn: (rad: number) => void): () => void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {}
+  let last: number | null = null, id = 0
+  const step = (t: number) => {
+    id = requestAnimationFrame(step)
+    if (document.hidden) { last = null; return }
+    if (last === null) { last = t; return }
+    if (t - last < 1000 / 30 - 0.5) return
+    turn(Math.min(t - last, 100) / TURN_MS * 2 * Math.PI) // capped: no jump after a pause
+    last = t
+  }
+  id = requestAnimationFrame(step)
+  return () => cancelAnimationFrame(id)
+}
+
+// How much closer the turning model may come: the drum it sweeps (radius r, height h) just fits, seen from distance d at the camera's start angle.
+export function spinZoom(size: { x: number; y: number; z: number }, d: number, sin: number, aspect: number, half: number): number {
+  const r = Math.hypot(size.x, size.z) / 2, h = size.y / 2, cos = Math.sqrt(1 - sin * sin)
+  const tall = (h * cos + r * sin) / (d - r * cos - h * sin), wide = r / Math.sqrt(d * d - r * r)
+  return Math.max(1, 0.92 * half / Math.max(tall, wide / aspect))
+}
+
+export async function mount(canvas: HTMLCanvasElement, url: string, gone: () => boolean, spinning = false): Promise<{ controls: Controls; size: { x: number; y: number; z: number } } | null> {
   const gltf = await new GLTFLoader(ownFileOnly(url)).loadAsync(url)
   if (gone()) return null
   const css = getComputedStyle(canvas)
@@ -45,6 +69,7 @@ export async function mount(canvas: HTMLCanvasElement, url: string, gone: () => 
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1
     renderer.setSize(w, h, false)
     camera.aspect = w / h
+    if (spinning) { const d = Math.sqrt(3.45) * far; camera.zoom = spinZoom(size, d, 0.7 / Math.sqrt(3.45), w / h, Math.tan((35 / 2) * Math.PI / 180)) }
     camera.updateProjectionMatrix()
     draw()
   }
@@ -64,13 +89,15 @@ export async function mount(canvas: HTMLCanvasElement, url: string, gone: () => 
   }
   orbit.minDistance = far * 0.6
   orbit.maxDistance = far * 6
+  const still = spinning ? spin((rad) => move(rad, 0, 1)) : () => {}
+  orbit.addEventListener('start', still) // a finger or the wheel: it stops for good
   return {
     size,
     controls: {
-      turn: (dx, dy) => move(dx, dy, 1),
-      zoom: (k) => move(0, 0, k),
-      reset: () => { orbit.reset(); draw() },
-      dispose: () => { watch.disconnect(); orbit.dispose(); for (const o of old) o.dispose(); renderer.dispose(); renderer.forceContextLoss() },
+      turn: (dx, dy) => { still(); move(dx, dy, 1) },
+      zoom: (k) => { still(); move(0, 0, k) },
+      reset: () => { still(); orbit.reset(); draw() },
+      dispose: () => { still(); watch.disconnect(); orbit.dispose(); for (const o of old) o.dispose(); renderer.dispose(); renderer.forceContextLoss() },
     },
   }
 }

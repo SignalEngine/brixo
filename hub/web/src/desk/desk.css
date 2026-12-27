@@ -541,7 +541,7 @@
 .desk-app[data-app='water'] .desk-app-fit .water-keys { pointer-events: auto; } /* the +Glass key */
 .desk-app[data-app='water'] .desk-app-fit .water-undo { pointer-events: auto; }
 .desk-app .water-big, .desk-app .recovery .big, .desk-app .digits { line-height: 1.2; } /* water, sleep, work: at 1 to 1.1 the digits are taller than their box */
-.desk-app:is([data-app='music'], [data-app='heaters'], [data-app='reminders'], [data-app='reading'], [data-app='health']) .desk-app-fit { pointer-events: auto; } /* their keys; a tap on anything else still closes */
+.desk-app:is([data-app='engineer'], [data-app='music'], [data-app='heaters'], [data-app='reminders'], [data-app='reading'], [data-app='health']) .desk-app-fit { pointer-events: auto; } /* their keys; a tap on anything else still closes */
 .desk-app[data-app='history'] .hweek-title { color: var(--lcd-fg); } /* the date sits on the black face, not on a card */
 /* tasks: Morning / Work tabs pinned at the top; the list scrolls under them (a drag on the card scrolls it, a tap closes it) */
 .desk-app:is([data-app='tasks'], [data-scroll]) { overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; padding-top: 0; } /* a tick must not move the list */
@@ -960,6 +960,12 @@ span.desk-cook-item { cursor: default; }
 }
 .desk-cook-kcal { flex: none; font: var(--cook-num); font-size: calc(9 * var(--cu)); color: var(--lcd-fg); line-height: 1; }
 .desk-cook-ask { text-transform: none; line-height: 1.15; font-size: calc(10 * var(--cu)); } /* the biggest text while a question is open (rail times are 9) */
+/* the Engineer card (its other rules are at the end): the size label comes with the model, so the space is kept until then and both fade in */
+.desk-app .desk-eng .eng-stage canvas { opacity: 0; transition: opacity 180ms ease-out; }
+.desk-app .desk-eng .eng-stage:has(.eng-chip) canvas { opacity: 1; }
+.desk-app .desk-eng .eng-chip { animation: eng-in 180ms ease-out; }
+@keyframes eng-in { from { opacity: 0; } }
+
 /* ---- Copy Me (.desk-copy, on the .desk-game panel): one thing to look at (the big line or the shape being shown), the row of dots, Stop top right.
    The dots are the row: lit as he copies, the ones left dim over the last 3 s (data-dim). In the show and the miss replay the dot of the shape
    on screen is bright (data-now). The shape he holds is shown small under the dots. ---- */
@@ -1143,3 +1149,25 @@ span.desk-cook-item { cursor: default; }
 /* Dock / Undock: "Undock" sits left of Close; the title row leaves room for both (copied from Brixo). */
 .desk-menu-dock[data-beside] { right: calc(6vmin + 34 * var(--gu)); }
 .desk-menu[data-mode] .desk-menu-top { padding-right: calc(72 * var(--gu)); }
+
+/* the Engineer card: the model, one or two lines, one button */
+.desk-app .desk-eng-say { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.desk-app .desk-eng-ask { font-weight: 800; }
+/* the whole card is in view with no scroll: fixed sizes (vh would grow with the zoom), and the turning model needs no hint or keys here */
+.desk-app[data-app='engineer'] .desk-app-fit { padding-bottom: 0; }
+.desk-app .desk-eng { padding-block: 14px; }
+.desk-app .desk-eng .eng-stage canvas { height: 190px; min-height: 0; }
+.desk-app .desk-eng .eng-stage { display: grid; min-height: calc(190px + var(--tap)); align-content: start; }
+.desk-app .desk-eng .eng-chip { position: static; justify-self: start; } /* under the model on a phone held up, beside it on a wide one; never over it */
+.desk-app .desk-eng .eng-art img { max-height: 190px; }
+.desk-app .desk-eng .eng-view:has(~ .key) { margin-bottom: 12px; } /* clear of the key's glow */
+.desk-app .desk-eng .eng-view:has(~ .key) canvas { height: 170px; }
+.desk-app .desk-eng .eng-view:has(~ .key) .eng-stage { min-height: calc(170px + var(--tap)); }
+.desk-app .desk-eng .eng-title::first-letter { text-transform: uppercase; } /* his own words until the job has a name */
+@media (min-width: 600px) { /* sideways and the open Fold: a short card, zoomed to its width */
+  .desk-app .desk-eng .eng-view .eng-stage, .desk-app .desk-eng .eng-view:has(~ .key) .eng-stage { min-height: 0; display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; }
+  .desk-app .desk-eng .eng-stage canvas { flex: 1; width: 0; min-width: 0; height: 108px; }
+  .desk-app .desk-eng .eng-view:has(~ .key) canvas { height: 92px; }
+  .desk-app .desk-eng-say { -webkit-line-clamp: 2; }
+}
+.desk-app .desk-eng .eng-view > .muted:first-child, .desk-app .desk-eng .eng-zoom { display: none; }

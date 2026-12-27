@@ -656,6 +656,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun toggleMute() = later { Desk.service?.toggleMute() }
         @JavascriptInterface fun faceStyle(): String = FaceStyle.read(FaceStyle.prefs(this@MainActivity))
         @JavascriptInterface fun talk() = later { Desk.service?.tapTalk() } // press and hold on the face
+        @JavascriptInterface fun engineerCall(): Boolean = !destroyed && !revoked && Desk.service?.engineerCall() == true // false: the page asks again later
         @JavascriptInterface fun stopTalk() = later { Desk.service?.stopTalk() } // the face's Stop key
         // The phone's own long-press time and touch slop (the owner's accessibility setting changes the time). Slop in page pixels.
         @JavascriptInterface fun holdMs(): Int = ViewConfiguration.getLongPressTimeout()

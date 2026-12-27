@@ -24,7 +24,7 @@ const ticked = (norm: string, dailies = DAILIES) => {
 
 describe('quick card phrase list', () => {
   it('the app list is the quick list plus hoover, health and the three self-fetching tiles', () => {
-    expect([...CARD_APPS].sort()).toEqual([...QUICK_APPS, 'hoover', 'health', 'music', 'heaters', 'history', 'reminders', 'reading', 'mail', 'work'].sort())
+    expect([...CARD_APPS].sort()).toEqual([...QUICK_APPS, 'hoover', 'health', 'music', 'heaters', 'history', 'reminders', 'reading', 'mail', 'work', 'engineer'].sort())
   })
 
   it.each(cases)('%s: "%s" said bare', (kind, core) => {

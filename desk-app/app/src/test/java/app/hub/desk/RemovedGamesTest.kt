@@ -16,7 +16,7 @@ class RemovedGamesTest {
     @Test fun noTileAndNoStartCallForTheRemovedGames() {
         assertTrue(files.size > 10)
         assertEquals(listOf("rps", "focus", "edge", "dots", "countdown", "back"), GameMenu.GAMES)
-        assertEquals(listOf("mood", "games", "cook", "russian", "weather", "water", "heaters", "hoover", "reminders", "shopping", "lifehub"), GameMenu.APPS)
+        assertEquals(listOf("mood", "games", "cook", "engineer", "russian", "weather", "water", "heaters", "hoover", "reminders", "shopping", "lifehub"), GameMenu.APPS)
         val calls = files.sumOf { f -> Regex("""\b(ttt|copy)\.start\(""").findAll(f.readText()).count() }
         assertEquals(0, calls)
         assertFalse(src("MainActivity.kt").contains("name == \"ttt\"")); assertFalse(src("MainActivity.kt").contains("name == \"copy\""))

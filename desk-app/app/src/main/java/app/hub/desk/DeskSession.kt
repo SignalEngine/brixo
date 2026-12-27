@@ -135,6 +135,9 @@ class DeskSession(private val io: SessionIo, muted: Boolean = false, quiet: Bool
     private var menuDue: String? = null
     private var cardOnly = false
     fun onMenuRussian() = onMenu(RUSSIAN)
+    fun onMenuEngineer() = onMenu(ENGINEER)
+    // Engineer calls back: only ever a talk of its own, never a message put on one of his.
+    fun onEngineerCall() { if (phase == Phase.IDLE) onMenu(ENGINEER_CALL) }
     fun onMenuApp(name: String) = onMenu("""{"type":"app","app":"$name"}""", listen = false)
     fun onMenuMood(name: String) = onMenu("""{"type":"mood","mood":"$name"}""")
     private fun onMenu(msg: String, listen: Boolean = true) {
@@ -343,6 +346,8 @@ class DeskSession(private val io: SessionIo, muted: Boolean = false, quiet: Bool
         private val GAME = Regex("[a-z]{1,12}")
         private const val HOLD = """{"type":"hold","auto":true}"""
         private const val RUSSIAN = """{"type":"russian"}"""
+        private const val ENGINEER = """{"type":"engineer"}"""
+        private const val ENGINEER_CALL = """{"type":"engineer","call":true}"""
         private const val OVER_HOLD = """{"type":"hold","auto":true,"over":true}"""
         private const val RING_HOLD = """{"type":"hold","auto":true,"ring":true}""" // Hub then takes "stop", "okay", "thanks" as stopping the alarm
         // why: Hub logs it, so an unexpected end can be traced (live 2026-11-16 two ends came with no reason).

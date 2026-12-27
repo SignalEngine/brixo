@@ -40,7 +40,7 @@ describe('asks', () => {
     expect(objectUnknown()).toBe("I can't name that one in Greek yet.")
   })
   it('the listening keyterm is the spoken name: Russian byte for byte, none with no language', () => {
-    const today = 'wss://api.deepgram.com/v2/listen?model=flux-general-en&encoding=linear16&sample_rate=16000&keyterm=Brixo&keyterm=Jarvis&keyterm=stop&keyterm=timer&keyterm=minute&keyterm=Russian&eot_threshold=0.8'
+    const today = 'wss://api.deepgram.com/v2/listen?model=flux-general-en&encoding=linear16&sample_rate=16000&keyterm=Brixo&keyterm=Jarvis&keyterm=stop&keyterm=timer&keyterm=minute&keyterm=Russian&eot_threshold=0.9'
     expect(fluxUrl('Russian')).toBe(today)
     expect(fluxUrl('Greek')).toBe(today.replace('Russian', 'Greek'))
     expect(fluxUrl(null)).toBe(today.replace('&keyterm=Russian', ''))

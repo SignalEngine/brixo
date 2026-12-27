@@ -19,6 +19,8 @@ import { SpotifyCard } from '../cards/SpotifyCard'
 import { TaskList } from '../cards/TaskList'
 import { WaterView } from '../cards/WaterCard'
 import { BooksCard } from '../cards/BooksCard'
+import { DeskEngineer } from '../cards/DeskEngineer'
+import type { Status } from '../engineerView'
 import { LaneBars } from '../cards/LaneBars'
 import { MailCard } from '../cards/MailCard'
 import { Upcoming } from '../cards/Upcoming'
@@ -30,7 +32,7 @@ import type { DailyToday, HooverState } from '../types'
 import type { Card } from './faceState'
 
 const noop = () => {}
-const TAPPABLE = new Set(['reading', 'health', 'water'])
+const TAPPABLE = new Set(['reading', 'health', 'water', 'engineer'])
 const NO_ITEMS: never[] = [] // one array: Upcoming reads the month again when it changes
 const W = 400 // the app components are laid out at this width, then scaled to the frame: no restyle, scale only
 const WIDE = 720 // the Health card's two columns on a wide screen
@@ -63,7 +65,7 @@ function HealthMore(p: { onTouch: () => void }) {
 }
 
 // An app card: the Hub app's own component for this card, drawn from the data Hub sent, or fetching for itself (Music, Heaters, History). Taps: the daily rows, the tasks tabs, water's +Glass, and the Music and Heaters controls.
-export function AppCard(p: { card: Card; leaving?: boolean; onClose: () => void; onTouch: () => void }) {
+export function AppCard(p: { card: Card; at?: number; leaving?: boolean; talking?: boolean; onClose: () => void; onTouch: () => void; onStatus?: (s: Status) => void }) {
   const { card } = p, data = card.data ?? {}
   const fit = useRef<HTMLDivElement>(null)
   const wide = card.app === 'health' && typeof window !== 'undefined' && (window.innerWidth > window.innerHeight ? window.innerWidth / 2 : window.innerWidth) > 1.6 * window.innerHeight // two columns only when the card's frame is wide: sideways it is the right half
@@ -71,7 +73,7 @@ export function AppCard(p: { card: Card; leaving?: boolean; onClose: () => void;
   const [transform, setTransform] = useState(() => `scale(${((typeof window === 'undefined' ? W : window.innerWidth || W) * 0.92) / w})`)
   const [cut, setCut] = useState(false) // too tall even at the smallest fit (a short sideways screen): it scrolls too, never cut off
   const controls = card.app === 'music' || card.app === 'heaters' || card.app === 'reminders'
-  const page = card.app === 'tasks' || controls || card.app === 'history' || card.app === 'reading' || card.app === 'health' || card.app === 'mail' || card.app === 'work' || (card.app === 'sleep' && !!data.today) // a Hub page: its height is not known when it opens
+  const page = card.app === 'tasks' || controls || card.app === 'history' || card.app === 'reading' || card.app === 'health' || card.app === 'mail' || card.app === 'work' || card.app === 'engineer' || (card.app === 'sleep' && !!data.today) // a Hub page: its height is not known when it opens
   const scrolls = page || cut // a page is fitted to the width and scrolls; zoom (not a transform) so the scroll height is the drawn height
   const [zoom, setZoom] = useState(((typeof window === 'undefined' ? W : window.innerWidth || W) * 0.92) / W)
   useEffect(() => {
@@ -79,7 +81,7 @@ export function AppCard(p: { card: Card; leaving?: boolean; onClose: () => void;
       const el = fit.current, frame = el?.parentElement
       if (!el || !frame) return
       const availW = frame.clientWidth * 0.92, availH = frame.clientHeight * 0.92, kw = availW / w
-      if (page) { setZoom(Math.min(kw, availH / 240)); return } // at least ~240 app px of height in view: the tabs and four rows on a short landscape frame
+      if (page) { setZoom(Math.min(kw, availH / (card.app === 'engineer' ? 345 : 240))); return } // at least ~240 app px of height in view (Engineer: its whole card, 345): the tabs and four rows on a short landscape frame
       const fits = availH / el.scrollHeight
       if (fits < 0.55 * kw) { setZoom(0.55 * kw); setCut(true); return } // shrink a tall card to fit, to 55% of the width fit at most; past that it scrolls at that size
       const k = Math.min(kw, fits)
@@ -189,6 +191,7 @@ export function AppCard(p: { card: Card; leaving?: boolean; onClose: () => void;
     case 'reminders': body = <Upcoming side="life" items={NO_ITEMS} onEdit={noop} onDrop={noop} desk />; break
     case 'reading': body = <BooksCard desk />; break
     case 'mail': body = <MailCard side="life" desk />; break
+    case 'engineer': body = <DeskEngineer job={Number(data.job)} at={p.at} talking={!!p.talking} onClose={p.onClose} onStatus={(s) => p.onStatus?.(s)} />; break
     case 'work': { // read only; no break state (only the phone app knows when one started), so ended stays null
       const running = focusBlock(data.today.running)
       const clock: any = { today: data.today, running, ended: null, focusMin: data.focusMin, pick: null, onPick: noop, desk: true }
@@ -228,7 +231,7 @@ export function AppCard(p: { card: Card; leaving?: boolean; onClose: () => void;
         const at = e.target as Element
         if (at.closest('.row.daily, .desk-tabs, .water-keys')) return
         if (controls && at.closest('button, input, label')) return p.onTouch() // a control keeps the card up and restarts its hold
-        if (TAPPABLE.has(card.app ?? '') && at.closest('button, input, label, select, textarea, a, [role=radio], [role=menuitem]')) return p.onTouch() // same for these cards; sheet taps are on the body (portal), the pointerdown listener restarts the hold
+        if (TAPPABLE.has(card.app ?? '') && at.closest('button, input, label, select, textarea, a, canvas, [role=radio], [role=menuitem]')) return p.onTouch() // same for these cards; sheet taps are on the body (portal), the pointerdown listener restarts the hold
         e.stopPropagation(); p.onClose()
       }}
       onTouchStart={scrolls ? p.onTouch : undefined}>

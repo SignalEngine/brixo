@@ -9,7 +9,7 @@ import { lessonName } from '../learnView'
 export const MENU_APPS = ['health', 'sleep', 'water', 'tasks', 'shopping', 'cook', 'weather', 'reminders', 'mail', 'work', 'heaters', 'hoover', 'reading', 'music', 'history', 'spa'] as const
 export type MenuApp = typeof MENU_APPS[number]
 export const isMenuApp = (v: unknown): v is MenuApp => (MENU_APPS as readonly unknown[]).includes(v)
-export type MenuGame = 'rps' | 'ttt' | 'focus' | 'copy' | 'edge' | 'dots' | 'countdown' | 'russian' | 'games' | 'back' | 'mood' | 'cheeky' | 'grumpy' | 'rude' | 'normal' | 'lifehub' | MenuApp
+export type MenuGame = 'rps' | 'ttt' | 'focus' | 'copy' | 'edge' | 'dots' | 'countdown' | 'russian' | 'engineer' | 'games' | 'back' | 'mood' | 'cheeky' | 'grumpy' | 'rude' | 'normal' | 'lifehub' | MenuApp
 export const MENU_VISIBLE = 8 // at most this many tiles show at once (desk-app GameMenu.VISIBLE)
 // hint: his fists were held too high for 1 s ("Lower your fists"). Not a menu picture: one line where the start dots go, 1.5 s.
 export type MenuState = 'open' | 'picked' | 'cancelled' | 'hint'
@@ -29,6 +29,7 @@ export const MENU_TILES: readonly { game: MenuGame; name: string; full: string; 
   { game: 'normal', name: 'Normal', full: 'Normal', path: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 10h.01M16 10h.01M8 15c2.5 2.5 5.5 2.5 8 0' }, // plain smile
   { game: 'weather', name: 'Weather', full: 'Weather', path: 'M8 5V3M3.8 6.8 2.4 5.4M3 11H1.5M12.2 6.8l1.4-1.4M5.3 12.6a3.6 3.6 0 0 1 5.5-4.4M9 20a4 4 0 0 1 0-8 5 5 0 0 1 9.6 1.3A3.4 3.4 0 0 1 18 20z' }, // a sun behind a cloud
   { game: 'cook', name: 'Cook', full: 'Cook', path: ICON.food },
+  { game: 'engineer', name: 'Engineer', full: 'Engineer', path: ICON.engineer }, // not an app card: the phone opens a talk
   { game: 'spa', name: 'Spa', full: 'Spa', path: ICON.spa },
   { game: 'health', name: 'Health', full: 'Health', path: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10zM7.5 12h2.5l1.5-2.5 2 4 1.5-1.5h1.5' }, // a heart with a pulse line (the moon read as sleep only)
   { game: 'hoover', name: 'Hoover', full: 'Hoover', path: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM6.5 9.5a7 7 0 0 1 11 0M12 15.5h.01' }, // a robot hoover from above: body, front bumper, sensor dot (plain rings read as a target)
@@ -55,7 +56,7 @@ export const MENU_TILES: readonly { game: MenuGame; name: string; full: string; 
   { game: 'russian', name: 'Russian', full: 'Russian practice', icon: 'russian' }, // not a camera game: the voice drill
 ]
 // The menu now (desk-app GameMenu.TILES): what a preview and the demo show.
-export const MENU_NOW: readonly MenuGame[] = ['mood', 'games', 'cook', 'russian', 'weather', 'water', 'heaters', 'hoover', 'reminders', 'shopping', 'lifehub']
+export const MENU_NOW: readonly MenuGame[] = ['mood', 'games', 'cook', 'engineer', 'russian', 'weather', 'water', 'heaters', 'hoover', 'reminders', 'shopping', 'lifehub']
 // The games grid behind the Games tile (desk-app GameMenu.GAMES).
 export const MENU_GAMES_NOW: readonly MenuGame[] = ['rps', 'focus', 'edge', 'dots', 'countdown', 'back']
 // The mood grid behind the Mood tile (desk-app GameMenu.MOODS).

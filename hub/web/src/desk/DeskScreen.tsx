@@ -5,6 +5,7 @@ import { isoDay, londonMinutes } from '../time'
 import { typingSwipe } from '../swipeUp'
 import { ChatScreen } from '../chat/ChatScreen'
 import { AppCard } from './AppCard'
+import type { Status } from '../engineerView'
 import { Card as CardView, clock } from './Card'
 import { previewCard } from './cardPreview'
 import { runDemo, runTalk, VISEMES_MS } from './demo'
@@ -44,7 +45,7 @@ import './desk.css'
 const STOPPABLE: readonly DeskState['app'][] = ['listening', 'thinking', 'speaking']
 const STOP_BACK_MS = 3000 // a tap that did nothing: the key comes back
 
-declare global { interface Window { HubDesk?: { ready(): void; toggleMute(): void; talk?(): void; holdMs?(): number; holdSlop?(): number; retryCamera?(): void; stopGame?(): void; toMenu?(): void; canMenu?(): boolean; gameTap?(cell: number): void; edgeRound?(ok: boolean): void; edgeOver?(g: number, ms: number, frameMs: number, rounds: number): void; dotsRound?(ok: boolean): void; dotsOver?(g: number, ms: number, errors: number, n: number): void; countdownRound?(ok: boolean): void; countdownOver?(g: number, off: number, steps: number, ms: number): void; countdownOverLate?(g: number, off: number, steps: number, ms: number): void; timer?(seconds: number): void; alarms?(json: string): void; stopTalk?(): void; faceStyle?(): string; docked?(): boolean; dock?(on: boolean): void; openTool?(name: string): void; hasAlerts?(): boolean; canSave?(): boolean } } }
+declare global { interface Window { HubDesk?: { ready(): void; toggleMute(): void; talk?(): void; holdMs?(): number; holdSlop?(): number; retryCamera?(): void; stopGame?(): void; toMenu?(): void; canMenu?(): boolean; gameTap?(cell: number): void; edgeRound?(ok: boolean): void; edgeOver?(g: number, ms: number, frameMs: number, rounds: number): void; dotsRound?(ok: boolean): void; dotsOver?(g: number, ms: number, errors: number, n: number): void; countdownRound?(ok: boolean): void; countdownOver?(g: number, off: number, steps: number, ms: number): void; countdownOverLate?(g: number, off: number, steps: number, ms: number): void; timer?(seconds: number): void; alarms?(json: string): void; stopTalk?(): void; faceStyle?(): string; docked?(): boolean; dock?(on: boolean): void; openTool?(name: string): void; hasAlerts?(): boolean; canSave?(): boolean; engineerCall?(): boolean } } }
 
 // The desk robot's face (/?desk=1), shown in the Hub Desk app's WebView. The app owns the microphone and the talk session;
 // this page only draws what the app tells it: 'desk' carries the state, 'desk-level' the sound level (0-1),
@@ -70,6 +71,7 @@ const styleOf = (v: unknown): 'full' | 'eyes' => (v === 'eyes' ? 'eyes' : 'full'
 const canOpenMenu = (): boolean => { const d = window.HubDesk; return d ? !!d.canMenu?.() : true }
 const SHIFT = [[1, 1], [-1, 1], [-1, -1], [1, -1]] // burn-in: the whole face moves 1vmin once a minute
 const between = (a: number, b: number) => a + Math.random() * (b - a)
+const CALL_MS = 5000 // the ask for Engineer's call, while a design is being made
 const POLL_MS = 60_000
 const UPDATE_MS = 5 * 60_000 // the app loads the face once and runs for days: look for a newer Hub build this often
 const mainScript = (html: string) => /src="(\/assets\/index-[^"]+\.js)"/.exec(html)?.[1]
@@ -190,6 +192,8 @@ export function DeskScreen() {
   const [cook, setCook] = useState<AnyCook | null>(() => (!hasApp ? previewCook(new URLSearchParams(search).get('cook')) : null))
   const bootCook = useRef(!!cook) // true while the cook the page opened with has stayed on screen
   const [cookBusy, setCookBusy] = useState<'log' | null>(null)
+  const [design, setDesign] = useState<'making' | 'waiting' | null>(null) // Engineer's work, for the line under the face
+  const engStatus = useRef<Status | null>(null) // the Engineer card's job, as the card last read it
   const [cookErr, setCookErr] = useState<string | null>(null)
   const [nudge, setNudge] = useState<number | null>(null) // the slide whose Start button pulses once
   const [picked, setPicked] = useState<{ name: string } | null>(null) // the timer chip he tapped: a new object for each tap, so the 8 s start again
@@ -250,7 +254,7 @@ export function DeskScreen() {
   const [, redraw] = useState(0) // a hold ran out: draw again
   const root = useRef<HTMLButtonElement>(null)
   const tapTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const live = useRef({ face: 'idle' as Face, calm: true, cardOpen: false, chatOpen: false, seen: false, away: false, dim: false, timer: false, game: false, cook: false, mooded: false, mood: null as Mood | null }) // what is on screen now, for the idle clock and the director
+  const live = useRef({ face: 'idle' as Face, calm: true, cardOpen: false, chatOpen: false, seen: false, away: false, dim: false, timer: false, game: false, cook: false, eng: false, mooded: false, mood: null as Mood | null }) // what is on screen now, for the idle clock and the director
   const timerDrawn = useRef({ timer: false, countdown: false }) // the timer classes now on the root
   const timerGaze = useRef<(on: boolean) => void>(() => {}) // set by the effect: the eyes go up to the timer, or back to him
   const flip = useRef({ shown: undefined as string | undefined, n: 0 })
@@ -390,7 +394,7 @@ export function DeskScreen() {
 
     let cardGen = 0 // bumped by each new card and each close: a "Time's up" waiting for the celebration shows only if nothing came after it
     // keepReply: the quiet-mode reply card stays (see onDesk). keepApp: an app card stays through the follow-up listen after his spoken line
-    const closeCard = (keepReply = false, keepAny = false, keepApp = false, keepMenu = false) => { cardGen++; setShownCard((c) => (c && !keepAny && !(keepReply && c.card.kind === 'reply') && !(keepApp && (c.card.kind === 'app' || c.card.keep)) && !(keepMenu && isMenuCard(c.card)) ? { ...c, dismissed: true } : c)) }
+    const closeCard = (keepReply = false, keepAny = false, keepApp = false, keepMenu = false, keepEng = false) => { cardGen++; setShownCard((c) => (c && !keepAny && !(keepReply && c.card.kind === 'reply') && !(keepApp && (c.card.kind === 'app' || c.card.keep)) && !(keepMenu && isMenuCard(c.card)) && !(keepEng && c.card.app === 'engineer') ? { ...c, dismissed: true } : c)) }
     // He picked an app tile: the phone asks Hub, and the face says so at once. Hub's card takes its place; none in 10 s, it says so.
     // refused: that pick is over on this face (it said it couldn't, he closed it, a new menu or a game took the face), so a menu card landing now is dropped.
     let waitingFor: Card | null = null, refused = false // waitingFor: the "Opening…" card still waiting for Hub's
@@ -525,6 +529,8 @@ export function DeskScreen() {
       const x = Number((e as CustomEvent<{ x?: unknown }>).detail?.x)
       const returned = wasAway || (!woke && lastSeen !== -Infinity && Date.now() - lastSeen > SEEN_MS) // nobody for SEEN_MS: the director's away
       woke = false
+      const face = (e as CustomEvent<{ who?: unknown }>).detail?.who
+      checking = face === null; if (face === false) notHimUntil = Date.now() + 120_000
       setSeenAt(Date.now()); lastSeen = Date.now(); setAway(false)
       if (live.current.face === 'sleepy') wakeStory.current() // here, not only on the draw: a greet below must wait for the story
       later(() => redraw((n) => n + 1), SEEN_MS + 1)
@@ -565,7 +571,8 @@ export function DeskScreen() {
       const d = (e as CustomEvent<{ name?: unknown; off?: unknown }>).detail
       if (greetWaits) { if (typeof d?.name === 'string') afterStory(() => greet(`Hi, ${d.name}`)); else if (d?.off) afterStory(() => greet(greetText(ownerRef.current))); else logPresence({ kind: 'greet', said: null, why: 'stranger' }) }
       if (d && d.name === null && !d.off) { strangerGen.current++; strangerUntil.current = Date.now() + 120_000; setBubble(null) } // face ID decided: a stranger (review r4)
-      greetWaits = false
+      greetWaits = false; checking = false
+      if (d && d.name === null && !d.off) notHimUntil = Date.now() + 120_000
       report('/api/desk/who')(e) // report is made further down: looked up when this runs
     }
     const atHim = () => (seenX === null ? 0 : Math.max(-1, Math.min(1, seenX)) * GAZE_SEEN_U)
@@ -579,7 +586,7 @@ export function DeskScreen() {
       }, between(18_000, 22_000))
     }
     lookBackLater()
-    const onAway = () => { wasAway = true; greetWaits = false; setAway(true); logPresence({ kind: 'away' }) }
+    const onAway = () => { wasAway = true; greetWaits = false; checking = false; setAway(true); logPresence({ kind: 'away' }) }
     const onDim = (e: Event) => setDim(!!(e as CustomEvent<{ on?: unknown }>).detail?.on)
     // A movement woke the dimmed phone: the wake-up story, then, if the camera saw him, he waves and is excited. This replaces the greet, so the next Seen does not greet again.
     const onWake = () => {
@@ -622,6 +629,8 @@ export function DeskScreen() {
       const step = () => { ticking = setTimeout(() => { ticking = undefined; redraw((n) => n + 1); if (Date.now() >= ends) { tickEnds = 0; if (!hasApp) timeUp() } else step()  /* the app celebrates on its card */ }, (ends - Date.now()) % 1000 || 1000) }
       step()
     }
+    let talkEnded = () => {} // set below, in the app only
+    let notHimUntil = 0, checking = false // for a call: a stranger in the last 2 minutes, or a face not yet known
     const onDesk = (e: Event) => {
       const d = (e as CustomEvent<DeskState>).detail
       setPreview(null); setPreviewed(null)
@@ -635,11 +644,13 @@ export function DeskScreen() {
       else if (app === 'speaking') { setEndedAt(Date.now()); later(() => redraw((n) => n + 1), MOOD_HOLD_MS); later(() => redraw((n) => n + 1), CARD_HOLD_MS); later(() => redraw((n) => n + 1), heldMs) } // the mood comes off 4 s later, a card 8 s later
       // a wake, mute, offline and an error each take the screen back. Quiet mode: thinking goes straight to listening (nothing was spoken, he listens for a follow-up), and the reply card stays to be read
       // a repeat "listening" (the phone's own drain, then Hub's) is no new event: it must not close the quiet-mode card
-      if ((d.app === 'listening' && app !== 'listening') || d.app === 'offline' || d.app === 'error' || d.muted) { const quietDone = d.app === 'listening' && app === 'thinking' && !d.muted; closeCard(quietDone, quietDone && !!d.quiet, d.app === 'listening' && app === 'speaking' && !d.muted, d.app === 'listening' && !d.muted) } // quiet mode keeps ANY result card (timer, picture, camera error) to be read (review r1 P1)
+      if ((d.app === 'listening' && app !== 'listening') || d.app === 'offline' || d.app === 'error' || d.muted) { const quietDone = d.app === 'listening' && app === 'thinking' && !d.muted; closeCard(quietDone, quietDone && !!d.quiet, d.app === 'listening' && app === 'speaking' && !d.muted, d.app === 'listening' && !d.muted, d.app === 'listening' && app !== 'waiting' && !d.muted) } // quiet mode keeps ANY result card (timer, picture, camera error) to be read (review r1 P1)
       tickUntil(d.timerEndsAt)
       if (d.app !== 'waiting' && app === 'waiting') { gaze(0, 0); seenX = null } // she looks straight at him for a turn
       const idleBefore = app === 'waiting' && !muted
+      const ended = d.app === 'waiting' && app !== 'waiting'
       app = d.app; muted = d.muted
+      if (ended) talkEnded()
       quietMode = !!d.quiet; if (app !== 'waiting' || muted || quietMode) voice.stop() // a talk, a mute or quiet mode cuts a line
       if (d.muted && isDots(gameNow)) showGame(null) // as Edge Spot: the phone's last event is dropped on mute
       if (d.muted && isCountdown(gameNow)) showGame(null) // as Join the Dots: the phone's last event is dropped on mute
@@ -852,7 +863,7 @@ export function DeskScreen() {
       }, 60_000)
     }
     // Day reactions: only in the app (a plain browser is refused by Hub). The first poll takes a cursor only, so old events never replay.
-    let poll: ReturnType<typeof setInterval> | undefined, playing = false
+    let poll: ReturnType<typeof setInterval> | undefined, callPoll: ReturnType<typeof setInterval> | undefined, playing = false
     const queue: Reaction[] = []
     const play = () => {
       if (playing) return
@@ -877,6 +888,29 @@ export function DeskScreen() {
     if (window.HubDesk) {
       let cursor: number | null = null
       const done = new Set<string>()
+      // Engineer's call back: Hub says when one is due; the app opens the talk when the face is free.
+      let making = false, asking = false, noCalls = false, notBefore = 0
+      let last: { busy?: boolean; call?: { id: number; at: string } | null } = {}
+      const used = new Set<string>()
+      const ring = (c: { id: number; at: string }) => {
+        const L = live.current, key = `${c.id}:${c.at}`, doneCard = L.eng && engStatus.current === 'done'
+        if (used.has(key) || app !== 'waiting' || muted || checking || Date.now() < notHimUntil || (L.cardOpen && !doneCard) || L.chatOpen || L.game || L.cook || L.timer) return
+        if (doneCard) setShownCard((s) => (s ? { ...s, dismissed: true } : s))
+        if (window.HubDesk?.engineerCall?.()) used.add(key) // false: the app is not ready, so the next ask tries again
+      }
+      const askCall = async () => {
+        if (!window.HubDesk?.engineerCall || noCalls || asking) return
+        asking = true
+        try {
+          const r = await fetch('/api/part-jobs/call?desk=1')
+          if (r.status === 403 || r.status === 404) noCalls = true // until the page loads again
+          else if (!r.ok) notBefore = Date.now() + 30_000
+          else { last = (await r.json()) as typeof last; if (last.call) ring(last.call) }
+        } catch { notBefore = Date.now() + 30_000 }
+        asking = false
+      }
+      talkEnded = () => void askCall()
+      callPoll = setInterval(() => { if ((making || last.busy || last.call) && Date.now() >= notBefore) void askCall() }, CALL_MS)
       let lookAt = Date.now() // main.tsx synced the look at start; the poll re-reads it at most once a minute
       const ask = async () => {
         const gen = strangerGen.current
@@ -884,9 +918,10 @@ export function DeskScreen() {
           const r = await fetch(cursor === null ? '/api/desk/status' : `/api/desk/status?since=${cursor}`)
           if (Date.now() - lookAt >= 60_000) { lookAt = Date.now(); void syncDeskLook() }
           if (!r.ok) return
-          const j = (await r.json()) as { owner?: unknown; cursor?: unknown; events?: { key?: unknown; mood?: unknown; text?: unknown }[]; water?: { ml?: unknown; goal?: unknown } | null; cook?: unknown; bubble?: unknown; memory?: { id?: unknown } | null; card?: unknown }
+          const j = (await r.json()) as { owner?: unknown; cursor?: unknown; events?: { key?: unknown; mood?: unknown; text?: unknown }[]; water?: { ml?: unknown; goal?: unknown } | null; cook?: unknown; bubble?: unknown; memory?: { id?: unknown } | null; design?: unknown; card?: unknown }
           if (typeof j.cursor === 'number') cursor = j.cursor
           if (typeof j.owner === 'string') ownerRef.current = j.owner
+          if ('design' in j) { making = j.design === 'making'; setDesign(j.design === 'making' || j.design === 'waiting' ? j.design : null) }
           if ('cook' in j) setCook(toLocal(j.cook)) // cooking mode: the saved recipe, so a reload (or a missed card) still shows it
           const mem = j.memory?.id // a fact Hub just saved: a small badge for 8 s the first time this id is seen (kept in storage, like the beep), no beep
           if (typeof mem === 'number') { if (live.current.chatOpen) heldMem = mem; else badge(mem) }
@@ -922,7 +957,7 @@ export function DeskScreen() {
       window.removeEventListener('desk-card', onCard); window.removeEventListener('keydown', onKey); window.removeEventListener('desk-back', onBack); window.removeEventListener('desk-react', onReact); window.removeEventListener('desk-chat-closed', onChatClosed)
       window.removeEventListener('desk-style', onStyle); window.removeEventListener('resize', onResize); clearTimeout(turning)
       stopLoop(); drive(false)
-      clearInterval(minute); clearInterval(c4Tick); clearInterval(poll); clearTimeout(ticking); clearInterval(demo); clearInterval(sipCheck); clearTimeout(idle); clearTimeout(lookBack); timers.forEach(clearTimeout); Object.values(bursts.current).forEach(clearTimeout)
+      clearInterval(minute); clearInterval(c4Tick); clearInterval(poll); clearInterval(callPoll); clearTimeout(ticking); clearInterval(demo); clearInterval(sipCheck); clearTimeout(idle); clearTimeout(lookBack); timers.forEach(clearTimeout); Object.values(bursts.current).forEach(clearTimeout)
     }
   }, [])
 
@@ -1053,7 +1088,7 @@ export function DeskScreen() {
   const said = face !== 'idle' || playingNow ? null : greeting ? greeting : reaction && idleMood === reaction.mood && reaction.text ? reaction.text : null
   // a day reaction or a preview has the idle face: the director stops for it (not for the away or dimmed 'sleepy', which is its own to play)
   const mooded = face === 'idle' && (previewed ?? idleMood) !== null
-  live.current = { face, calm: shown === undefined, cardOpen, chatOpen, seen, away, dim, timer: timerShow, game: !!gamePanel, cook: cookShown, mooded, mood }
+  live.current = { face, calm: shown === undefined, cardOpen, chatOpen, seen, away, dim, timer: timerShow, game: !!gamePanel, cook: cookShown, eng: cardOpen && shownCard?.card.app === 'engineer', mooded, mood }
   // By classList, not the class prop: a changed prop rewrites className and would wipe a move's class (a blink, a sip) mid-play.
   const drawn = timerDrawn.current
   if (root.current && (drawn.timer !== timerShow || drawn.countdown !== countdown)) {
@@ -1155,6 +1190,8 @@ export function DeskScreen() {
       {state.hint ? <span class="desk-hint" style={{ transform: `translate(${sx}vmin, ${sy}vmin)` }}>{state.hint}</span> : null}
       {/* quiet mode is on: the mode and the way out, small in the corner, moved with the burn-in shift. Not on the muted, night or offline face (those stay bare) */}
       {state.quiet && !state.hint && face !== 'muted' && face !== 'sleepy' && face !== 'offline' ? <span class="desk-quiet" style={{ transform: `translate(${sx}vmin, ${sy}vmin)` }}>quiet · say "talk mode"</span> : null}
+      {/* Engineer's work, in the quiet badge's place and style, on the normal waiting face only */}
+      {design && face === 'idle' && !state.quiet && !state.hint && !cardOpen && !gamePanel ? <span class="desk-quiet desk-eng-line" style={{ transform: `translate(${sx}vmin, ${sy}vmin)` }}>{design === 'making' ? 'making your design' : 'design waiting · Engineer'}</span> : null}
       {/* a yes/no question stays readable above a card; the face and its other captions are small then */}
       {cardOpen && state.ask ? <span class="desk-askline">{state.ask}</span> : null}
       <span class="desk-flashlayer" aria-hidden="true" />
@@ -1175,7 +1212,8 @@ export function DeskScreen() {
       </div>
     ) : null}
     {drawnCard?.card.kind === 'app' ? (
-      <AppCard key={drawnCard.at} card={drawnCard.card} leaving={!cardOpen}
+      <AppCard key={drawnCard.card.app === 'engineer' ? `engineer ${drawnCard.card.data?.job}` : drawnCard.at} at={drawnCard.at} card={drawnCard.card} leaving={!cardOpen}
+        talking={state.app !== 'waiting' && state.app !== 'offline' && state.app !== 'error'} onStatus={(s) => { engStatus.current = s }}
         onClose={closeShown}
         onTouch={() => { setShownCard((c) => (c ? { ...c, touchedAt: Date.now() } : c)); setTimeout(() => redraw((n) => n + 1), cardHold(drawnCard.card)) }} />
     ) : drawnCard ? (

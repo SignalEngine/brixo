@@ -127,7 +127,7 @@ class GameMenuTest {
         assertEquals(listOf("dots1", "dots2", "open"), r.events.map { it.state() })
         assertEquals("""{"game":"rps","state":"dots1","round":0,"james":0,"jarvis":0,"n":1,"at":0}""", r.events[0])
         assertEquals(500L, r.events[1].at())
-        assertEquals("""{"game":"menu","state":"open","cur":-1,"fill":0,"tall":true,"tiles":["mood","games","cook","russian","weather","water","heaters","hoover","reminders","shopping","lifehub"],"top":0,"by":"fists","fists":[1.00,0.00,0.80,0.45,1.00,1000],"at":1000}""", r.events[2])
+        assertEquals("""{"game":"menu","state":"open","cur":-1,"fill":0,"tall":true,"tiles":["mood","games","cook","engineer","russian","weather","water","heaters","hoover","reminders","shopping","lifehub"],"top":0,"by":"fists","fists":[1.00,0.00,0.80,0.45,1.00,1000],"at":1000}""", r.events[2])
         assertEquals(listOf(11 to "fists", 11 to "fists"), r.clips)
         assertTrue(r.g.on); assertEquals(r.events[2], r.g.currentPicture())
     }
@@ -162,7 +162,7 @@ class GameMenuTest {
         val r = MenuRig(); r.fists(3000, brow = null)
         assertEquals(emptyList<String>(), r.events); assertEquals(emptyList<String>(), r.notes); assertFalse(r.g.on)
     }
-    @Test fun aVoiceOpenHasNoPose() = assertEquals(listOf("""{"game":"menu","state":"open","cur":-1,"fill":0,"tall":true,"tiles":["mood","games","cook","russian","weather","water","heaters","hoover","reminders","shopping","lifehub"],"top":0,"by":"voice","at":0}"""), MenuRig().voice().events)
+    @Test fun aVoiceOpenHasNoPose() = assertEquals(listOf("""{"game":"menu","state":"open","cur":-1,"fill":0,"tall":true,"tiles":["mood","games","cook","engineer","russian","weather","water","heaters","hoover","reminders","shopping","lifehub"],"top":0,"by":"voice","at":0}"""), MenuRig().voice().events)
     @Test fun theGridHasSixTilesAndEveryOneCanBePickedByPointingInBothLayouts() {
         assertEquals(listOf("rps", "focus", "edge", "dots", "countdown", "back"), GameMenu.GAMES)
         for (tall in listOf(true, false)) for (tile in 0..4) {
@@ -172,7 +172,7 @@ class GameMenuTest {
         }
     }
     @Test fun nonGridAppTilesCanBePickedByPointingInBothLayoutsScrollingToTheLastRow() {
-        assertEquals(listOf("mood", "games", "cook", "russian", "weather", "water", "heaters", "hoover", "reminders", "shopping", "lifehub"), GameMenu.APPS)
+        assertEquals(listOf("mood", "games", "cook", "engineer", "russian", "weather", "water", "heaters", "hoover", "reminders", "shopping", "lifehub"), GameMenu.APPS)
         for (tall in listOf(true, false)) for (tile in GameMenu.APPS.indices.filter { GameMenu.APPS[it] != "games" && GameMenu.APPS[it] != "mood" }) { // games and mood swap grids
             val r = MenuRig(tall); val p = r.pickApp(tile)
             assertTrue("$tall $tile $p", p.has(""""pick":"${GameMenu.APPS[tile]}""""))
@@ -183,7 +183,8 @@ class GameMenuTest {
         assertEquals(GameMenu.APPS, GameMenu.appsFor(null)) // never fetched: all tiles
         assertEquals(core, GameMenu.appsFor(emptySet()))
         assertEquals(core.take(3) + "russian" + core.drop(3), GameMenu.appsFor(setOf("language")))
-        assertEquals(GameMenu.APPS, GameMenu.appsFor(setOf("language", "heaters", "hoover", "lights")))
+        assertEquals(core.take(3) + "engineer" + core.drop(3), GameMenu.appsFor(setOf("engineer")))
+        assertEquals(GameMenu.APPS, GameMenu.appsFor(setOf("engineer", "language", "heaters", "hoover", "lights")))
     }
     @Test fun theSmallestMenuIsEightTilesAndEveryTileCanBePickedUprightAndSideways() {
         val core = GameMenu.appsFor(emptySet())
@@ -266,6 +267,7 @@ class GameMenuTest {
         g.onFrame(emptyList(), 100L + GameMenu.PICK_MS, true, null, true)
         assertEquals(listOf("undock"), routes)
     }
+    @Test fun theEngineerTileRoutesToItsTalkNotToACard() = assertEquals("engineer", pickRoute("engineer"))
     @Test fun tappingRussianHandsItToThePick() {
         val got = mutableListOf<String>()
         val g = GameMenu(pick = { name, _ -> got += name }, emit = {})

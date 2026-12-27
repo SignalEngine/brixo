@@ -24,6 +24,7 @@ import type { Adapted } from './cookResearch.js'
 import { sameFood } from './foods.js'
 import { cookRinging, stopTimer } from './cookTimers.js'
 import { randomBytes } from 'node:crypto'
+import type { EngineerEnd, EngineerIo } from './partCall.js'
 import { ALARM_STOP, CAMERA_OFF, CAPTION_MS, TIMER_UNDO, CARD_BUDGET_MS, HOOVER_ERROR, HOOVER_LOADING, MENU_CARD_MS, TIMER_STOP, cardKindFor, isMenuApp, keyCard, parseTimer, replyCard, timerWords, type Card, type CardKind, type MenuApp } from './deskCards.js'
 import { createOnScreen, type ScreenHolder } from './onScreen.js'
 import { QUIET_LOOK_MS, QUIET_OFF_LINE, QUIET_ON_LINE, quietAsk } from './quiet.js'
@@ -36,7 +37,13 @@ const BARE_STOP = /^\W*(stop|wait|shut up|enough|quiet|hang on)\W*$/i
 const ACT_STOP = /^\W*(stop|shut up|enough|quiet)\W*$/i // silences a running action; "wait" / "hang on" are a pause, not this (review r2)
 const BARE_NAME = new RegExp(`^\\W*(?:(?:hey|ok|okay)[\\s,]+)?${NAME}\\W*$`, 'i')
 const LATE_STOP_MS = 6000
+// He stopped in the middle of a phrase ("can you remind me to"): wait for the rest before answering. Never "on", "like" or a bare "about": "turn the lamp on", "what's the weather like", "the recipe I was talking about".
+const UNFINISHED_MS = 2500
+const UNFINISHED = /(?:\b(?:to|and|but|or|because|if|the|an?|my|your|of|for|(?:tell me|something) about|u+[hm]+|e+r+m*|i want to know|i was (?:just )?(?:thinking|saying|wondering)(?: about)?)\W*|,\s*|--\s*|\.\.\.\s*)$/i
+const HALT = /^\W*(stop|shut up|enough|quiet|never ?mind)\W*$/i // while he thinks: drop the question too ("wait" and "hang on" keep it)
+const FILLER = new RegExp(`^(?:u+[hm]+|a+h+|e+r+m*|h+m+|m+h*m+|hey|yeah|ok|okay|${NAME})$`, 'i')
 // His voice from the speaker reaches the desk mic just after he stops (Logitech mic, 12-02: "Timer set for 2 minutes." came back "Set for two minutes." and set it again).
+const TAIL_MS = 700 // words begun this soon after a question that are its own last words are its echo; later they are his answer
 const ECHO_AFTER_MS = 6000 // live 12-02: the echo's EndOfTurn came 3.9 s after his reply finished
 
 const TIME_PREFIX = /^\[\d\d:\d\d\] /
@@ -78,6 +85,7 @@ const DRAIN_BACKSTOP_MS = 5000
 const HISTORY_LINES = 16 // about 8 exchanges: a longer history makes the persona drift
 const BYTES_PER_SEC = 48_000 // her audio: 24 kHz, 16-bit mono
 const CONFIRM_MS = 20_000
+const OWED_MS = 90_000 // his answer is still being worked on (a first design question takes 10 to 60 s): the mic wait does not end the talk under it
 // A yes that also says "allow this from now on" (plan 16): it must already be a yes, so "no, but allow it" stays a no.
 const YES_ALLOW = /^(yes|yeah|yep|yup|sure|ok|okay|go ahead|do it|do that|please do that|please do)\b[ ,.!]*(?:(?:please|go ahead|do it|do that|thanks)[ ,.!]*)*(?:and )?(?:(?:always )?allow (?:this|that|it)(?: from now on| every time| always)?|from now on|always|automate (?:this|that|it))(?:[ ,.!]+(?:please|thanks|thank you))*[.!]?$/i
 export const YES = /^(yes|yeah|yep|yup|sure|ok|okay|go ahead|do it|do that|please do that|please do)([ ,]+(please|go ahead|do it|do that|thanks))*[.!]?$/i // the whole answer: "okay, cancel that" is not a yes
@@ -208,6 +216,12 @@ export function dropQuestionEcho(text: string, q: string): string {
   return tokens.slice(i).join(' ')
 }
 
+// Is text just the end of her line, one letter off at most per word? Three words or more: one or two may be his quick answer ("… or something new?" "Something new").
+export function isTailOf(text: string, line: string): boolean {
+  const w = wordsOf(text), end = wordsOf(line).slice(-w.length)
+  return w.length > 2 && w.length === end.length && w.every((x, i) => x === end[i] || (x.length >= 3 && oneOff(x, end[i]!)))
+}
+
 export function dropHerLead(text: string, said: ReadonlySet<string>): string {
   const tokens = text.split(/\s+/).filter(Boolean)
   let i = 0
@@ -224,7 +238,7 @@ export function afterWake(text: string): string | null {
 }
 
 export type VisemeItem = { visemes: [number, Viseme][] }
-export type FluxMsg = { type?: string; event?: string; transcript?: string }
+export type FluxMsg = { type?: string; event?: string; transcript?: string; trigger?: string; end_of_turn_confidence?: number }
 export type ModelHandlers = { text(t: string): void; end(ok: boolean): void }
 export type TalkDeps = {
   timedProgress?: boolean
@@ -244,7 +258,7 @@ export type TalkDeps = {
   // prev: his utterance before this one in this call, if any (his own words); lilyLast: the last thing she said aloud in this call. Together they decide whether a short answer is joined to what it answers.
   // timer: this turn's timing; act marks its own stages on it (act_ingest, act_speak).
   // Resolves with her line, or with the line and the entry keys this action saved (the desk card is built from those keys). failed: a device said no, so the result gets a miss bridge. answered: the line holds more than what was saved (an answer), so it must be spoken.
-  act: (words: string, confirm: (question: string) => Promise<boolean | 'allow'>, prev?: string, lilyLast?: string, timer?: Timer, afterActionsOff?: boolean, askName?: (question: string) => Promise<string | null>) => Promise<string | { line: string; keys: string[]; failed?: true; answered?: true; plain?: true }>
+  act: (words: string, confirm: (question: string) => Promise<boolean | 'allow'>, prev?: string, lilyLast?: string, timer?: Timer, afterActionsOff?: boolean, askName?: (question: string) => Promise<string | null>, part?: Pick<EngineerIo, 'show' | 'why'>) => Promise<string | { line: string; keys: string[]; failed?: true; answered?: true; plain?: true }>
   timer?: () => Timer // a new turn's timing, started when he lets go of the key
   // The shared conversation (turns.ts): SAY turns record here. ACT turns are recorded by ingestText, so never here.
   name?: () => string // what he calls the assistant; read per call
@@ -290,6 +304,8 @@ export type TalkDeps = {
     missingAdapt?(c: Cook, ids: string[], answer: string): Promise<Adapted | null>
     kitchen?: { list(): string[]; remove(item: string): void; add(item: string): void }
   }
+  // The desk's Engineer tile and call-back (ingest.ts engineerTalk). Code only: no talk model.
+  engineer?: (io: EngineerIo) => Promise<EngineerEnd>
   // Desk Russian (src/russianDrill.ts): the drill and the object game. All of it is code; no model.
   russian?: {
     next(): { mode: 'intro' | 'test'; card: { id: number; en: string; ru: string; say: string; sounds?: string | null; pic?: string | null; kind?: string; known?: boolean } } | null // today's queue without letters; only cards whose Russian clip is saved
@@ -315,6 +331,8 @@ type Turn = {
   lane?: 'say' | 'act' | 'meant'; repaired?: boolean; laneBuf: string; acting: boolean; replyOnly: boolean; endAfter?: boolean; timer: Timer
   card?: CardKind // the card shown for this turn, if any
   quiet: boolean; shown: string // quiet: desk quiet mode, this turn is shown and never spoken; shown: the reply text on its card so far
+  closing?: (ok: boolean) => void // an Engineer line that ends the talk, not yet given to a turn
+  played?: (ok: boolean) => void // told when that line was heard to its end, or cut
   lookArm?: () => void // a look turn: starts the photo wait once her line has been sent
   after?: () => void // runs when this turn's audio has finished (the Russian drill's next step)
   afterActionsOff?: boolean // his "done" came straight after the switched-off line
@@ -327,6 +345,8 @@ type Turn = {
 }
 type MenuPick = { app: MenuApp; at: number; gen: number; kept: boolean; cancel: () => void } // at: when its message came in; gen: the face's generation it was made in; kept: a turn was running
 type State = 'listening' | 'thinking' | 'speaking'
+// An Engineer talk owns the mic while it runs (engHears). q: the question he had heard when he began this line; text/upd: his answer so far; stopping: a "stop" not yet ended by Flux; raw: this Flux turn so far; heard: his first words in a call, recorded once accepted.
+type EngTalk = { call: boolean; why: 'silence' | 'stop' | null; q: Confirming | null; began: number; text: string; upd: string; wait: (() => void) | null; stopping: boolean; accepted: boolean; heard: string; raw: string }
 type Confirming = { id: number; res(v: boolean | 'allow'): void; cancel?: () => void; turn?: Turn; heard: boolean; text?: (said: string) => void } // text: a question whose answer is his next words, never a yes
 type FluxTurn = { speaking: boolean; real: boolean; answering: Confirming | null; asking: boolean }
 
@@ -365,6 +385,9 @@ export class Conversation {
   private noSpeech: (() => void) | null = null // cancels the hands-free no-speech timer
   private overSpeech = false // an auto hold taken while she speaks: Flux hears her echo too, so only real words count, and they cut her off
   private running = new Set<Turn>() // actions still working (their turn may already be over: the opener played, she is listening)
+  private more: (() => void) | null = null // he stopped mid-phrase: waiting for the rest
+  private from = { follow: false, opened: null as number | null, dish: false } // how the running turn's line came in, for goesOn
+  private stopped = false // his last word was a bare "stop": he is quiet and still listens; a second one closes the talk
   private cutStop = false // he cut in over her voice with "stop": she just goes quiet, no new turn (Robin 12-01)
   private herLead: Set<string> | null = null // he cut in over her voice: her words at the start of this Flux turn are dropped
   private wakeLead = false // the wake word cut her off: in the Flux turn around it, his words start after his "Jarvis"
@@ -391,7 +414,13 @@ export class Conversation {
   private pending: Promise<void> | null = null
   private actChain: Promise<unknown> = Promise.resolve()
   private actN = 0
+  private workAt = -1e9 // when the work now running for him last had words from him
   private confirming: Confirming | null = null
+  private eng: EngTalk | null = null // an Engineer talk is running
+  private early = false // the Flux turn now open began inside the normal wait: it is answered even when that wait runs out before its first words
+  private owed = false // the mic is still open only because a slow action owes him a result: the room is not answered (see onFlux)
+  private leftIt = false // he ended the talk himself: stop, mute, or the menu
+  private timedOut = false // the last question to him got silence
   private askN = 0
   private waiting: Array<() => void> = []
   private lookWait: { turn: number; res(p: Photo): void } | null = null // the photo a look turn is waiting for
@@ -433,17 +462,18 @@ export class Conversation {
 
   onClient(m: { type?: string; turn?: number; seconds?: number; [k: string]: unknown }) {
     if (m.type === 'devices') { if (typeof m.wakeScore === 'number' && !this.turn) this.openScore = m.wakeScore; if (typeof m.wakeScore === 'number' && !this.wakeSeen) { this.wakeSeen = true; if (m.wakeScore >= 0 && this.d.wakeNamed) this.checkName(m.wakeScore) } return this.d.log(m) } // Bluetooth debugging: which mic and output Chrome offers
-    if (m.type === 'russian' || m.type === 'app' || m.type === 'mood') this.nameGate = null // he tapped a tile: the session is his, and room talk heard before the tap is not part of it
+    if (m.type === 'russian' || m.type === 'app' || m.type === 'mood' || m.type === 'engineer') this.nameGate = null // he tapped a tile: the session is his, and room talk heard before the tap is not part of it
     const cur = this.turn
     if (m.type === 'drained' && cur && cur.n === m.turn && cur.doneSent) return this.finish(cur)
     const t = this.turn
-    if (m.type === 'end') { if (typeof m.why === 'string' && !this.over) this.d.log({ endWhy: m.why.slice(0, 12) }); this.end('end') } // the phone says why (mute, card, error, audio)
+    if (m.type === 'end') { if (typeof m.why === 'string' && !this.over) this.d.log({ endWhy: m.why.slice(0, 12) }); if (m.why === 'menu' || m.why === 'button' || m.why === 'mute') this.leftIt = true; this.end('end') } // the phone says why (mute, card, error, audio)
     else if (m.type === 'answer') { if (this.confirming && this.confirming.id === m.id) { this.settle(m.yes === true); this.next() } } // a tap is tied to the exact question on screen
     else if (m.type === 'cutIn') { if (!this.over && this.state === 'speaking' && this.turn) this.interrupt(true) } // the same path a real interrupt takes
     else if (m.type === 'stop') this.clientStop(m) // the desk phone cut her voice itself while she was speaking: a wave, the wake word, or a clap
     else if (m.type === 'hold') { if (m.ring === true) { this.ringing = true; this.d.lastSaid?.said('(timer ringing)') } this.hold(m.auto === true, m.over === true) } // ring: the phone's alarm is going off
     else if (m.type === 'release') this.release()
     else if (m.type === 'russian') { if (!this.over && this.d.russian && this.d.russian.mic?.() !== false && !this.drill && !this.turn) if (this.d.russian.picked?.() === false) this.drillSay([PICK_LINE], null); else this.drillBegin('', 'menu') } // the desk's game menu: the Russian tile
+    else if (m.type === 'engineer') this.engineerTalk(m.call === true) // the desk's Engineer tile, or he calls back
     else if (m.type === 'app') this.menuPick(m.app) // the desk's game menu: an app tile
     else if (m.type === 'mood') this.menuMood(m.mood) // the desk's game menu: a voice mood tile
     else if (m.type === 'heard') { const w = this.heardWait; if (w && w.turn === m.turn) w.res(Number(m.seconds) || 0) }
@@ -468,11 +498,24 @@ export class Conversation {
     const wake = m.by === 'wake', clap = m.by === 'clap'
     this.d.log(wake || clap ? { stop: wake ? 'wake' : 'clap', turn: t.n, ms: num(m.ms, 60_000), score: num(m.score, wake ? 1 : 99) } : { stop: m.by === 'wave' ? 'wave' : 'client', turn: t.n, ms: num(m.ms, 60_000) })
     const hers = this.said()
+    const eng = this.eng, open = this.confirming?.turn === t ? this.confirming : null
+    if (eng && (wake || clap) && open) { // his name over an Engineer question: only the voice stops, the question stays open for his answer
+      open.turn = undefined; this.confirming = null
+      this.interrupt(true)
+      this.heardWait?.res(num(m.seconds, 3600) ?? 0)
+      this.confirming = open; open.heard = true
+      eng.q = open; eng.began = this.d.clock.now(); this.wakeLead = wake
+      if (eng.raw && afterWake(eng.raw) === null) this.consumed = eng.raw // words from before the cut are not his answer
+      this.holding = true; this.armConfirm(); this.armNoSpeech(); return this.touch()
+    }
+    if (eng && !wake && !clap) eng.why = 'stop'
+    if (eng && (wake || clap) && t.endAfter) { eng.why = 'stop'; this.eng = null } // his name over the last line of a call: he heard it, and now he wants to talk
     this.interrupt(true)
     this.heardWait?.res(num(m.seconds, 3600) ?? 0)
     if (!this.auto) return
     if (!wake && !clap) return this.end('stop') // hands-free: no re-hold, wait for the wake word, as a heard bare "stop"
     this.overSpeech = false; this.echoTail = false; this.herLead = hers; this.wakeLead = wake; this.followWait = false
+    this.stopped = true // the cut itself was his first "stop"
     this.holding = true; this.armNoSpeech(); this.touch() // 6 s for his words, then a quiet end
   }
 
@@ -510,11 +553,14 @@ export class Conversation {
     if (this.over) return
     if (this.drill) return void this.touch() // the drill listens by itself: the phone's holds change nothing
     this.touch()
+    if (this.eng) { this.auto = true; this.handsFree = true; this.holding = true; return this.armNoSpeech() } // the talk listens by itself: a hold never cuts its line or moves his words
+    this.more?.(); this.more = null // the wait for the rest is over: this hold gathers it
     this.echoTail = this.overSpeech && auto && !over
     this.overSpeech = auto && over && this.state === 'speaking' && !!this.turn
     if (this.overSpeech) { // listen over her voice: she keeps talking until he says something real
       this.auto = true; this.handsFree = true; this.holding = true
       this.releasing?.(); this.releasing = null
+      if (this.pttText) { this.held = `${this.held} ${this.pttText} ${this.lastUpdate}`.trim(); if (this.lastRaw) this.consumed = this.lastRaw } // a line of his own began in the wait: keep the half sentence for after it
       this.pttText = ''; this.lastUpdate = ''; this.lastRaw = ''; this.followWait = false
       return this.armNoSpeech()
     }
@@ -545,14 +591,22 @@ export class Conversation {
   private armNoSpeech() {
     this.noSpeech?.()
     const held = this.missingHeld || this.usedHeld || this.peopleAsk?.stage === 'kcal' // a held question lives HELD_ASK_MS: the session must outlast it
-    const asked = !!this.last && this.answered !== this.last && /\?\s*$/.test(this.lily(this.last).trim()) // her reply asked him something: he needs time to answer (Robin 12-02: the mic shut while he thought)
+    const asked = !!this.confirming?.text || (!!this.eng && !!this.confirming) || (!!this.last && this.answered !== this.last && /\?\s*$/.test(this.lily(this.last).trim())) // her reply asked him something: he needs time to answer (Robin 12-02: the mic shut while he thought)
     const ms = held ? HELD_ASK_MS + 5000 : ((this.last || this.ringing) && this.cookNow()) || this.peopleAsk ? COOK_HOLD_MS : asked ? ASKED_WAIT_MS : NO_SPEECH_MS // cooking: he may be stirring before he says "next"
     this.noSpeech = this.auto && this.holding ? this.d.clock.after(ms, () => {
       if (this.pick) { if (this.pickLive(this.pick)) return this.armNoSpeech(); return this.endPick(this.pick) } // a menu card is on its way: the session waits for it
       if (this.drill) return // the drill has its own 8 s answer wait
       if (this.state === 'speaking') return this.armNoSpeech() // she is still talking: the wait starts once she stops
+      if (this.eng) {
+        const { eng, confirming: c } = this
+        if (c && eng.q === c && (eng.text || eng.upd)) return this.engAnswer(eng) // no end came: answer with what there is
+        if (c ? !c.heard : this.waiting.length || (this.actN && this.d.clock.now() - this.workAt < OWED_MS)) return this.armNoSpeech()
+        return this.end('quiet')
+      }
+      if ((this.held || this.pttText) && !this.turn) { this.holding = false; return this.finalize() } // he went on, but no end came: answer what there is
       const ignored = this.nameGate?.nameless && this.nameGate.heard.map((m) => (m.transcript ?? '').trim()).filter(Boolean).at(-1)
       if (ignored) return this.notForHim(ignored) // still talking, no name yet
+      if (this.actN && !this.confirming && this.d.clock.now() - this.workAt < OWED_MS) { this.owed = true; return this.armNoSpeech() } // he is owed a result
       if (this.last) return this.end('quiet') // the follow-up wait after a reply: he had nothing more, a normal end and no 'nothing heard' face
       this.send({ type: 'nothing' }); this.end('nothing')
     }) : null
@@ -597,7 +651,17 @@ export class Conversation {
     }
     if (this.drill) { if (!this.turn && m.event === 'EndOfTurn' && DRILL_STOP.test((m.transcript ?? '').trim())) { this.drillDrop(); this.end('stop') } return } // Flux is English only: in a drill only a bare "stop" counts
     const raw = (m.transcript ?? '').trim()
+    const alarm = (this.ringing || this.cookRingingNow()) && ALARM_STOP.test(raw)
+    if (this.eng && !alarm) return this.engHears(this.eng, m.event, raw) // a ringing alarm owns "stop"
+    if (this.owed && !this.early && m.event !== 'StartOfTurn') { // past the normal wait only his name, a bare "stop" or an answer to a ringing alarm counts
+      if (this.actN && !this.confirming && !this.turn && !callsHim(raw) && !(m.event === 'EndOfTurn' && (alarm || ACT_STOP.test(raw)))) {
+        if (m.event === 'EndOfTurn') { if (raw) this.d.log({ overHeard: raw.slice(0, 120) }); this.consumed = raw }
+        return
+      }
+      this.owed = false
+    }
     if (m.event === 'StartOfTurn') {
+      this.early = !this.owed
       this.lvl = []
       this.consumed = ''
       this.echoTail = false
@@ -608,7 +672,7 @@ export class Conversation {
       if (this.holding || this.releasing) { this.startOfTurn(); if (this.cur) this.cur.speaking = false }
       return
     }
-    if (!this.holding && !this.releasing) return // the mic was silence: anything now is noise or a late tail
+    if (!this.holding && !this.releasing && !this.goesOn(m.event, raw)) return // the mic was silence: anything now is noise or a late tail
     // A Flux turn can span two presses: its transcript still starts with what the first press already sent.
     let text = afterWords(raw, this.consumed)
     let lone = text === raw // nothing cut off the front: a mishearing fix may only judge his whole line
@@ -630,14 +694,17 @@ export class Conversation {
     }
     if (m.event === 'Update') {
       this.lastUpdate = text; this.lastRaw = raw
-      if (text) { this.endedLast = false; this.rearm(); this.touch(); this.armNoSpeech() }
+      if (text && this.confirming?.text && this.confirming.heard) this.armConfirm() // he is answering: the limit counts from his last word
+      if (text) { this.more?.(); this.more = null; this.endedLast = false; this.rearm(); this.touch(); this.armNoSpeech() }
       this.send({ type: 'you', text: (this.pttText + ' ' + text).trim(), final: false })
     } else if (m.event === 'EndOfTurn') {
       // Just after his reply, in the wait for a follow-up: 2+ words (numbers aside: "Five hundred" answers him) that are all his own are his echo, not Robin.
       // Not after a question: the answer may pick his own words ("Tofu, or leave it out?" "leave it out").
       // Not after a quiet-mode reply (shown, never spoken: no echo; its card says "Say 'Brixo, talk mode'", review 12-02).
       // A command is not proof it was him: his spoken "Talk mode on." heard back would confirm itself again (review r2).
-      if (this.followWait && !this.pttText && this.d.clock.now() - this.doneAt < ECHO_AFTER_MS && !this.last?.quiet && !this.last?.clauses.at(-1)?.text.trim().endsWith('?') && wordsOf(text).filter((x) => !NUMBER.test(x)).length >= 2 && !dropHerLead(text, this.said())) {
+      // Not when his words are joining a line of his (held): that would leave him in silence.
+      // Not for a question that takes any words as its answer: it may name its options and end in a full stop ("Hinged, or you pick.").
+      if (this.followWait && !this.pttText && !this.held && !this.confirming?.text && this.d.clock.now() - this.doneAt < ECHO_AFTER_MS && !this.last?.quiet && !this.last?.clauses.at(-1)?.text.trim().endsWith('?') && wordsOf(text).filter((x) => !NUMBER.test(x)).length >= 2 && !dropHerLead(text, this.said())) {
         this.d.log({ echoAfter: text.slice(0, 120) }); this.consumed = raw; this.lastUpdate = ''; this.lastRaw = ''
         return
       }
@@ -651,7 +718,7 @@ export class Conversation {
         }
       }
       this.fixable = !this.pttText && lone // one whole Flux turn so far
-      if (text && this.lvl.length) this.d.log({ micLevel: levelOf(this.lvl), heard: text })
+      if (text && this.lvl.length) this.d.log({ micLevel: levelOf(this.lvl), heard: text, ...(m.trigger ? { endedBy: m.trigger, sure: m.end_of_turn_confidence } : {}) }) // endedBy timeout: a 5 s pause, not a finished sentence
       if (text) this.answered = this.last // he has answered her question: the long wait is used up
       this.lvl = []
       this.pttText = (this.pttText + ' ' + text).trim()
@@ -663,9 +730,71 @@ export class Conversation {
         const tt = this.turn ?? this.last, herAll = new Set([...(tt?.clauses.map((c) => c.text) ?? []), tt?.buf ?? ''].flatMap(wordsOf)) // all her reply, said or still queued ("Search Console")
         if (!/^(?:no|not|don'?t|never|didn'?t)$/.test(before.at(-1) ?? '') && wordsOf(parts.at(-1) ?? '').every((w) => isHers(w, herAll))) { this.d.log({ stopOnly: this.pttText.slice(0, 120) }); this.pttText = 'stop' }
       }
-      if (this.auto && this.holding && text) { this.holding = false; this.armNoSpeech(); this.pressTimer = this.d.timer?.() ?? null; this.pressTimer?.mark('eot'); this.finalize() } // hands-free: his turn ended, send now with no release wait
+      if (this.auto && this.holding && this.pttText) {
+        if (!text && this.more) return // a sound in the wait
+        this.more?.(); this.more = null
+        const send = () => { this.more = null; if (this.over || !this.holding) return; if (this.drill) { this.pttText = ''; return } this.holding = false; this.armNoSpeech(); this.pressTimer = this.d.timer?.() ?? null; this.pressTimer?.mark('eot'); this.finalize() }
+        if (text && UNFINISHED.test(this.pttText)) { this.d.log({ unfinished: this.pttText.slice(-60) }); this.more = this.d.clock.after(UNFINISHED_MS, send) }
+        else send() // hands-free: his turn ended, send now with no release wait
+      }
       else if (this.releasing) this.finalize()
     }
+  }
+
+  // The mic during an Engineer talk. Only words begun after he heard the whole open question answer it. A bare "stop" ends the talk and keeps the
+  // job. Everything else is the room or his own echo: it is dropped, so it can never run a command, cut a line or be answered later.
+  private engHears(eng: EngTalk, event: string | undefined, raw: string) {
+    const now = this.d.clock.now(), end = event === 'EndOfTurn'
+    if (event === 'StartOfTurn') {
+      this.consumed = ''; this.lvl = []; eng.raw = ''; eng.upd = ''; eng.stopping = false; eng.began = now
+      eng.q = this.state === 'listening' && this.confirming?.heard ? this.confirming : null
+      return
+    }
+    eng.raw = end ? '' : raw
+    let text = afterWords(raw, this.consumed)
+    if (this.wakeLead) { text = afterWake(text) ?? text; if (end) this.wakeLead = false }
+    if (end) this.consumed = raw
+    if (end && this.bye.test(text)) return this.end('bye')
+    const c = this.confirming, answering = !!c && eng.q === c && this.state === 'listening'
+    const his = text.replace(BUBBLE_LEAD, '')
+    eng.stopping = answering ? ACT_STOP.test(his) : HALT.test(his) || ACT_STOP.test(dropHerLead(text, this.said())) // only a "stop" alone, or after his own echo: "Kids, quiet!" is the room
+    if (eng.stopping && end) return this.end('stop') // never on an Update: the line may go on ("stop by the shop")
+    if (!answering) { if (end && text) this.d.log({ overHeard: text.slice(0, 120) }); return }
+    if (text) { eng.wait?.(); eng.wait = null; this.touch(); this.armConfirm(); this.armNoSpeech() }
+    if (!end) { eng.upd = text; if (text) this.send({ type: 'you', text: `${eng.text} ${text}`.trim(), final: false }); return }
+    eng.upd = ''
+    const line = this.last?.quiet ? '' : this.last?.clauses.at(-1)?.text.trim() ?? ''
+    if (!eng.text && line) {
+      if (eng.began - this.doneAt < TAIL_MS && isTailOf(text, line)) return this.d.log({ echoAfter: text.slice(0, 120) })
+      if (line.endsWith('?') && now - this.doneAt < ECHO_AFTER_MS) text = dropQuestionEcho(text, line)
+    }
+    if (!eng.text && BARE_STOP.test(text)) return // "wait", "hang on": he is thinking
+    if (!text && (!eng.text || eng.wait)) return // a sound
+    eng.text = `${eng.text} ${text}`.trim()
+    if (text && UNFINISHED.test(eng.text)) { this.d.log({ unfinished: eng.text.slice(-60) }); eng.wait = this.d.clock.after(UNFINISHED_MS, () => { eng.wait = null; if (this.eng === eng) this.engAnswer(eng) }) }
+    else this.engAnswer(eng)
+  }
+  private engAnswer(eng: EngTalk) {
+    const text = `${eng.text} ${eng.upd}`.trim(), c = this.confirming
+    eng.wait?.(); eng.wait = null; eng.text = ''; eng.upd = ''
+    if (this.over || !text || !c || eng.q !== c) return
+    eng.q = null
+    this.answered = this.last
+    this.send({ type: 'you', text, final: true })
+    if (c.text) this.settleText(text); else this.settle(YES.test(text) || YES_ALLOW.test(text))
+    this.holding = true; this.armNoSpeech(); this.next()
+  }
+
+  // Hands-free, while he thinks (Robin 27 Dec: "he stops listening halfway through my sentence or if I'm thinking"): a pause sent half a sentence.
+  // Real words stop that answer and join what he said, as a press does. An action is never cancelled: his words are only logged.
+  private goesOn(event: string | undefined, raw: string): boolean {
+    const t = this.turn, text = afterWords(raw, this.consumed)
+    if (!this.auto || this.state !== 'thinking' || !t || !wordsOf(text).some((x) => !FILLER.test(x))) return false
+    const joined = t.lane !== 'act' && !t.replyOnly && !t.doneSent && !(t.quiet && t.shown) // quiet mode: an answer on the screen stays
+    if (joined || event === 'EndOfTurn') this.d.log({ thinkHeard: text.slice(0, 120), joined })
+    // The joined line is judged as the first half was: a follow-up may be for someone else, a weak wake may be the room.
+    if (joined) { const f = this.from; this.hold(true); this.followWait = f.follow; this.openScore = f.opened; this.dishWait = f.dish }
+    return joined
   }
 
   private startOfTurn() {
@@ -740,7 +869,17 @@ export class Conversation {
       if (cur.asking && PLAIN_NO.test(text)) return this.reHold()
       // Robin 16 Nov: a bare "stop" as he cuts in, or just after the reply ended, means silence: no answer turn.
       if (BARE_STOP.test(text) && !this.held && this.stopAct(text)) return this.reHold() // the stop that silenced an action: no turn of its own
-      if (BARE_STOP.test(text) && !this.held && !this.ringing && !this.cookRingingNow() && this.d.clock.now() - this.lastEndedAt < LATE_STOP_MS) return this.auto ? this.end('stop') : undefined // hands-free: no turn means no re-hold, so end and wait for the wake word
+      if (BARE_STOP.test(text) && !this.held && !this.ringing && !this.cookRingingNow() && (this.stopped || this.d.clock.now() - this.lastEndedAt < LATE_STOP_MS)) {
+        if (!this.auto) return
+        if (this.stopped) return this.end('stop')
+        this.stopped = true // Robin 27 Dec: he says "stop" to put him right, so the mic stays open 6 s for the rest
+        this.followWait = true // or he said it to talk to someone else
+        return this.reHold()
+      }
+      if (this.auto && this.held && HALT.test(text)) { // he stopped the thinking
+        this.held = ''
+        if (!this.ringing && !this.cookRingingNow()) { this.stopAct(text); this.stopped = true; this.followWait = true; return this.reHold() } // a ringing alarm owns the word
+      }
       this.startTurn(this.held ? `${this.held} ${text}` : text)
     } else if (this.turn && (this.turn.lane === 'act' || this.turn.replyOnly)) { if (BARE_STOP.test(text) && this.stopAct(text)) return; this.held = this.held ? `${this.held} ${text}` : text }
   }
@@ -754,7 +893,7 @@ export class Conversation {
   }
 
   private mkTurn(user: string): Turn {
-    const repaired = this.repairNext; this.repairNext = false
+    const repaired = this.repairNext; this.repairNext = false; this.stopped = false
     return { repaired, n: ++this.count, user, t0: this.d.clock.now(), clauses: [], cur: 0, buf: '', nextVoice: 0, voicesOpen: 0, ctrl: new AbortController(), modelDone: false, dead: false, sentAny: false, doneSent: false, jamesPushed: false, contextChars: 0, t: {}, laneBuf: '', acting: false, replyOnly: false, timer: NO_TIMER, quiet: this.quietNow(), shown: '', progressCancels: [], progressReady: false }
   }
   private quietNow(): boolean { try { return this.handsFree && this.d.quiet?.get() === true } catch (e) { console.error('talk quiet not read', e instanceof Error ? e.message : 'error'); return false } }
@@ -804,6 +943,7 @@ export class Conversation {
   }
 
   private startTurn(user: string, fed = false) {
+    this.from = { follow: this.followWait, opened: this.openScore, dish: this.dishWait }
     this.settle(false) // anything else he asks for ends an open question
     this.held = ''
     const followUp = this.auto && this.followWait && !!this.last && !new RegExp(String.raw`^\W*(hey\W+)?${NAME}\b`, 'i').test(user) // "(Hey) Jarvis …" is always to him
@@ -1457,6 +1597,41 @@ export class Conversation {
     }, LOOK_LINE))
   }
 
+  // The Engineer tile, or he calls him back: one action turn of code that asks its questions aloud.
+  // The design card. It holds only the job number: the page reads the rest behind the owner gate.
+  private showJob(t: Turn, job: number) { this.send({ type: 'show', turn: t.n, card: { kind: 'app', app: 'engineer', state: 'ok', heading: 'Engineer', lines: [], sticky: true, data: { job } } satisfies Card, final: true }) }
+
+  // The talk ended before the question could be asked: he never heard it, so it counts as silence and he is told another way. Not when he left on purpose.
+  private unasked() { return this.over && !this.leftIt }
+  private engineerTalk(call: boolean) {
+    if (this.over || !this.d.engineer || this.eng || this.drill || this.turn || this.confirming) return
+    const eng: EngTalk = this.eng = { call, why: null, q: null, began: 0, text: '', upd: '', wait: null, stopping: false, accepted: !call, heard: '', raw: '' }
+    const t = this.mkTurn('')
+    if (this.pressTimer) { t.timer = this.pressTimer; this.pressTimer = null }
+    this.holding = false; this.noSpeech?.(); this.releasing?.(); this.releasing = null // the tile's hold is over: he speaks first
+    this.more?.(); this.more = null; if (this.lastRaw) this.consumed = this.lastRaw // half a line from before the tap is not part of it
+    this.pttText = ''; this.lastUpdate = ''; this.lastRaw = ''; this.held = ''; this.cur = null; this.overSpeech = false; this.echoTail = false; this.followWait = false
+    this.turn = t
+    this.setState('thinking')
+    const put = (who: 'james' | 'lily', text: string) => { try { this.d.record?.(who, text) } catch (e) { console.error('talk turn not recorded', e instanceof Error ? e.message : 'error') } }
+    const io: EngineerIo = {
+      call,
+      ask: async (q) => { if (this.over) { if (this.unasked()) eng.why = 'silence'; return null } eng.why = null; put('lily', q); const a = await this.askName(t, q); if (a !== null) { if (eng.accepted) put('james', a); else eng.heard = a } return a },
+      confirm: async (q) => { eng.why = null; const yes = (await this.ask(t, q)) !== false; if (yes) put('lily', q); return yes }, // a no: the room's words are not kept
+      show: (job) => this.showJob(t, job),
+      say: (line) => { put('lily', line); this.whenFree(t, () => { this.deliver(t, line) }) },
+      why: () => eng.why ?? (this.unasked() ? 'silence' : null),
+      accept: () => { eng.accepted = true; if (eng.heard) put('james', eng.heard) },
+    }
+    this.guarded(t, () => this.startAct(t, async () => {
+      const r = await this.d.engineer!(io).finally(() => { if (!call) this.whenFree(t, () => { eng.wait?.(); this.eng = null; this.holding = false; this.noSpeech?.() }) }) // a tile talk stays open: from its last line it is an ordinary one again
+      const line = typeof r === 'string' ? r : r.line
+      if (typeof r !== 'string') t.closing = r.played ?? (() => {})
+      if (!line) { t.closing?.(false); t.closing = undefined; this.end('quiet') } else put('lily', line)
+      return line
+    }, ''))
+  }
+
   private directActTurn(user: string, afterActionsOff = false) {
     const t = this.mkTurn(user)
     t.afterActionsOff = afterActionsOff // taken before the action opener replaces the last spoken line
@@ -1681,15 +1856,15 @@ export class Conversation {
     this.mood(t, t.moodTag ?? 'calm')
     if (!t.quiet && !this.capFits()) { t.timer.end(); return this.capSpent() } // openers are free clips: check there is voice left for the result line before anything runs
     const heard: Timer = { mark: () => t.timer.extra('act_opener', this.d.clock.now() - t.t0), extra() {}, end() {} } // drain marks it when the opener's first audio goes out; act_opener = ms from turn start (after release_wait) to that audio, an extra so act_ingest keeps its meaning
-    if (!t.quiet || work) this.addClause(t, clean(opener), heard) // quiet mode: no "On it." card, the thinking face shows he is working (a look turn's line is an instruction, so it is shown)
+    if (opener && (!t.quiet || work)) this.addClause(t, clean(opener), heard) // quiet mode: no "On it." card, the thinking face shows he is working (a look turn's line is an instruction, so it is shown)
     if (this.over) return void t.timer.end() // the voice cap ended the session: nothing should change that he can't hear about
-    this.actN++
+    this.actN++; this.workAt = this.d.clock.now()
     const prev = this.jamesSaid.at(-1) === t.user ? this.jamesSaid.at(-2) : this.jamesSaid.at(-1) // the live call only, never lines seeded from earlier
     let failed = false, missed = false // failed: the action threw; missed: it ran but a device said no (its line is still shown)
     // carded: a card stands in for the line only when it shows all that was saved: one entry of a card kind. A ding turn starts no card from his words (a late one would cover the caption).
     let ding: { carded: boolean } | null = null // the desk: it saved something, so the face shows it and a ding stands in for the line
     // The card is built from the keys this action itself returned: another session's action can finish in between.
-    const run = async () => { if (this.over) return ''; try { if (work) return await work(); const r = await this.d.act(t.user, (q) => this.ask(t, q), prev, this.lilySaid.at(-1), t.timer, !!t.afterActionsOff, (q) => this.askName(t, q)); const line = typeof r === 'string' ? r : r.line; if (typeof r !== 'string' && r.failed) missed = true; const keys = typeof r === 'string' ? [] : r.keys; const dings = this.handsFree && !t.quiet && !missed && this.dingsFor(r, clean(line).text); const shown = dings && keyCard(keys) === null ? Promise.resolve(false) : this.showCard(t, { words: t.user, keys }, dings); if (dings) ding = { carded: keys.length === 1 && keyCard(keys) !== null && (await new Promise<boolean>((res) => { const off = this.d.clock.after(DING_CARD_MS, () => res(false)); void shown.then((v) => { off(); res(v) }) })) }; return line } catch (e) { failed = true; console.error('talk act failed', e instanceof Error ? e.message : 'error'); return "That didn't work." } }
+    const run = async () => { if (this.over) return ''; this.timedOut = false; try { if (work) return await work(); const r = await this.d.act(t.user, (q) => this.ask(t, q), prev, this.lilySaid.at(-1), t.timer, !!t.afterActionsOff, (q) => { this.timedOut = this.unasked(); return this.askName(t, q) }, { show: (job) => this.showJob(t, job), why: () => (this.timedOut || this.unasked() ? 'silence' : null) }); const line = typeof r === 'string' ? r : r.line; if (typeof r !== 'string' && r.failed) missed = true; const keys = typeof r === 'string' ? [] : r.keys; const dings = this.handsFree && !t.quiet && !missed && this.dingsFor(r, clean(line).text); const shown = dings && keyCard(keys) === null ? Promise.resolve(false) : this.showCard(t, { words: t.user, keys }, dings); if (dings) ding = { carded: keys.length === 1 && keyCard(keys) !== null && (await new Promise<boolean>((res) => { const off = this.d.clock.after(DING_CARD_MS, () => res(false)); void shown.then((v) => { off(); res(v) }) })) }; return line } catch (e) { failed = true; console.error('talk act failed', e instanceof Error ? e.message : 'error'); return "That didn't work." } }
     const p = this.actChain.then(run) // one action at a time
     this.actChain = p
     void p.then((line) => {
@@ -1703,6 +1878,8 @@ export class Conversation {
       this.whenFree(t, () => {
         const said = done ? this.deliverChime(t, clean(line).text, done.carded, t.timer) : this.deliver(t, line, t.timer, 'owed', lead, failed || missed ? 'sorry' : undefined)
         if (!said || !clean(line).text) t.timer.end()
+        const closing = t.closing
+        if (closing) { t.closing = undefined; if (said) { said.endAfter = true; said.played = closing } else closing(false) }
       })
       if (!this.over) this.touch()
     })
@@ -1753,7 +1930,7 @@ export class Conversation {
 
   // She and he are both quiet: his held words go first, then any action line that waited. An open question holds both back.
   private next() {
-    while (!this.over && !this.turn && !this.cur && !this.holding && !this.releasing && !this.confirming) { // a press is still gathering his words
+    while (!this.over && !this.turn && !this.cur && (this.eng || (!this.holding && !this.releasing)) && !this.confirming) { // a press is still gathering his words
       if (this.held) return this.startTurn(this.held)
       const fn = this.waiting.shift()
       if (!fn) return
@@ -1796,11 +1973,13 @@ export class Conversation {
   }
   private settleText(said: string) {
     const c = this.confirming; if (!c?.text) return
+    this.workAt = this.d.clock.now()
     this.confirming = null; c.cancel?.(); this.send({ type: 'asked', id: c.id }); c.text(said)
   }
-  private armConfirm() { const c = this.confirming; if (!c) return; c.cancel?.(); c.cancel = this.d.clock.after(CONFIRM_MS, () => { this.settle(false); this.next() }) }
+  private armConfirm() { const c = this.confirming; if (!c) return; c.cancel?.(); c.cancel = this.d.clock.after(CONFIRM_MS, () => { this.timedOut = true; if (this.eng) this.eng.why = 'silence'; this.settle(false); this.next() }) }
   private settle(v: boolean | 'allow') {
     const c = this.confirming; if (!c) return
+    this.workAt = v ? this.d.clock.now() : -1e9 // a no: nothing more is owed
     this.confirming = null; c.cancel?.(); this.send({ type: 'asked', id: c.id }); c.res(v)
     const t = c.turn
     if (v && t?.lane === 'act' && t.acting && !t.dead) { t.progressReady = false; this.scheduleProgress(t, true) }
@@ -1990,6 +2169,7 @@ export class Conversation {
   private finish(t: Turn) {
     if (t.dead || this.over || this.turn !== t) return
     this.endTimer(t)
+    t.played?.(true); t.played = undefined
     if (t.progressOnly) {
       this.turn = null
       this.setState('listening')
@@ -2010,7 +2190,7 @@ export class Conversation {
     if (t.after) { const fn = t.after; t.after = undefined; fn(); return this.showKeptPick() } // the drill's next step
     if (this.confirming?.turn === t) {
       if (t.quiet || t.clauses.at(-1)?.bytes) { this.confirming.heard = true; this.armConfirm() } // the 20 s count from here
-      else this.settle(false) // the voice produced nothing for the question
+      else { this.unvoiced(); this.settle(false) } // the voice produced nothing for the question
     }
     this.next()
     this.showKeptPick() // last: whatever starts now (held words, a waiting line) goes first
@@ -2019,6 +2199,7 @@ export class Conversation {
   private kill(t: Turn) {
     if (this.confirming?.turn === t) this.settle(false) // the question died with its turn
     t.dead = true
+    t.played?.(false); t.played = undefined
     for (const cancel of t.progressCancels.splice(0)) cancel()
     if (this.lookWait?.turn === t.n) this.lookWait.res(null) // nobody will hear the line: do not wait for a photo
     t.model?.kill()
@@ -2032,9 +2213,12 @@ export class Conversation {
   private endTimer(t: Turn) { if (t.lane !== 'act') t.timer.end(); this.endClauseTimers(t) }
   private endClauseTimers(t: Turn) { for (const c of t.clauses) c.timer?.end() } // a result line that never played
 
+  // The voice failed on an open question: he never heard it, so he is told another way.
+  private unvoiced() { if (!this.confirming) return; this.timedOut = true; if (this.eng) this.eng.why = 'silence' }
   // He cut in (or the voice failed): stop everything, tell the browser, and keep only what he heard.
   private interrupt(cutIn: boolean) {
     this.drillDrop()
+    if (!cutIn) this.unvoiced()
     this.settle(false)
     const t = this.turn
     if (!t) return
@@ -2076,6 +2260,7 @@ export class Conversation {
     if (this.over) return
     if (notify) this.send({ type: 'ended', reason })
     this.over = true
+    this.leftIt ||= reason === 'stop' || reason === 'bye'
     const progressParent = this.turn?.progressParent
     if (progressParent) {
       progressParent.progressReady = true
@@ -2085,6 +2270,9 @@ export class Conversation {
     this.d.model.cool?.()
     this.silenceCancel?.(); this.duckCancel?.(); this.releasing?.(); this.releasing = null; this.noSpeech?.()
     this.pick?.cancel(); this.pick = null
+    if (this.eng?.stopping) this.leftIt = true // his "stop" had not been ended by Flux yet
+    if (!this.leftIt && this.confirming) this.timedOut = true // silence, a lost line, undocked: he is told another way
+    if (this.eng) { this.eng.wait?.(); if (this.leftIt) this.eng.why = 'stop'; else if (this.confirming) this.eng.why = 'silence' }
     this.settle(false)
     this.drillDrop()
     this.dropPeopleAsk() // a lost people question clears the waiting card at once
@@ -2101,7 +2289,7 @@ export class Conversation {
 
 // ---- Real adapters ----
 
-const FLUX_URL = 'wss://api.deepgram.com/v2/listen?model=flux-general-en&encoding=linear16&sample_rate=16000&keyterm=Brixo&keyterm=Jarvis&keyterm=stop&keyterm=timer&keyterm=minute&keyterm=Russian&eot_threshold=0.8' // 0.8 (default 0.7): 11-18..22 cut him off mid-sentence 8 times
+const FLUX_URL = 'wss://api.deepgram.com/v2/listen?model=flux-general-en&encoding=linear16&sample_rate=16000&keyterm=Brixo&keyterm=Jarvis&keyterm=stop&keyterm=timer&keyterm=minute&keyterm=Russian&eot_threshold=0.9' // 27 Dec, made-up sentences with a 2 s pause in the middle: 0.8 cut off 13 of 16, 0.9 7 of 16, for 0.24 s more wait after a finished one. Before: 0.8 (default 0.7): 11-18..22 cut him off mid-sentence 8 times
 /** The listening keyterm is the language's spoken name; with no language there is none. */
 export const fluxUrl = (name: string | null): string => FLUX_URL.replace('&keyterm=Russian', name ? `&keyterm=${name}` : '')
 const MODEL_TIMEOUT_MS = 30_000
@@ -2221,6 +2409,7 @@ export type TalkAttach = {
   lastSaid?: TalkDeps['lastSaid']
   wakeNamed?: (score: number, from: string) => Promise<boolean | null> // from: the phone's address
   act: TalkDeps['act']
+  engineer?: TalkDeps['engineer']
   timer?: TalkDeps['timer']
   name?: TalkDeps['name']
   record?: TalkDeps['record']
@@ -2271,7 +2460,7 @@ export function attachTalk(server: { on(ev: 'upgrade', fn: (req: IncomingMessage
           audio: (b) => { rec?.out(b); if (browser.readyState === WebSocket.OPEN) browser.send(b, { binary: true }) },
           close: () => browser.close(),
         },
-        model: a.model, voice: a.voice, cap: a.cap, context: a.context, laptopRecent: a.laptopRecent, laptopHalt: a.laptopHalt, lastSaid: a.lastSaid, wakeNamed: a.wakeNamed && ((score) => a.wakeNamed!(score, forwardedIp((h) => req.headers[h]?.toString()))), act: a.act, timer: a.timer, name: a.name, record: a.record, recent: a.recent, log: a.log, modelName: a.modelName, card: a.card, hooverCard: a.hooverCard, menuCard: a.menuCard, screen: a.screen, look: a.look, prepare: a.prepare, wake: a.wake, quiet: a.quiet, voiceMood: a.voiceMood, moodText: a.moodText, moodSaid: a.moodSaid, bubble: a.bubble, cook: a.cook, russian: a.russian, clock: a.clock ?? realClock,
+        model: a.model, voice: a.voice, cap: a.cap, context: a.context, laptopRecent: a.laptopRecent, laptopHalt: a.laptopHalt, lastSaid: a.lastSaid, wakeNamed: a.wakeNamed && ((score) => a.wakeNamed!(score, forwardedIp((h) => req.headers[h]?.toString()))), act: a.act, engineer: a.engineer, timer: a.timer, name: a.name, record: a.record, recent: a.recent, log: a.log, modelName: a.modelName, card: a.card, hooverCard: a.hooverCard, menuCard: a.menuCard, screen: a.screen, look: a.look, prepare: a.prepare, wake: a.wake, quiet: a.quiet, voiceMood: a.voiceMood, moodText: a.moodText, moodSaid: a.moodSaid, bubble: a.bubble, cook: a.cook, russian: a.russian, clock: a.clock ?? realClock,
       })
       a.session?.(true)
       let closed = false

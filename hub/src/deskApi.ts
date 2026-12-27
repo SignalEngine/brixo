@@ -25,6 +25,7 @@ import { ALERT_DEVICE, SPOKEN_TEST, type PhoneAlerts } from './phoneAlerts.js'
 // The desk robot's own routes. The face page polls status once a minute for things to react to; nothing here is spoken.
 export type DeskEvents = (fromIso: string, toIso: string) => Promise<CalEvent[] | null>
 export type DeskStatus = {
+  design: 'making' | 'waiting' | null // the engineer's job, for the face's one still line. No title, no words.
   cursor: number
   owner: string // the setting owner_name as saved, '' when unset: the greet says "Hi, <name>" or just "Hi"
   nextMeeting: { title: string; at: string } | null
@@ -57,7 +58,7 @@ const C4_STATES = ['ready', 'turn', 'think', 'result', 'over', 'cancelled', 'off
 const C4_WHYS = [...GAME_WHYS, 'time'] // time: the break's 5 minutes were up
 const MENU_STATES = ['open', 'picked', 'cancelled', 'off', 'hint', 'closed'] // hint: a fist pair was held too high for 1 s ("Lower your fists")
 const MENU_WHYS = [...GAME_WHYS, 'voice'] // voice: a game asked for by voice took the menu's place
-const MENU_GAMES = ['rps', 'ttt', 'focus', 'copy', 'edge', 'dots', 'countdown', 'russian', 'games', 'back', ...MENU_APPS, 'mood', ...VOICE_MOODS] // every tile name a phone's menu can send
+const MENU_GAMES = ['rps', 'ttt', 'focus', 'copy', 'edge', 'dots', 'countdown', 'russian', 'engineer', 'games', 'back', ...MENU_APPS, 'mood', ...VOICE_MOODS] // every tile name a phone's menu can send
 const COPY_STATES = ['ready', 'show', 'turn', 'won', 'miss', 'over', 'cancelled', 'off']
 const COPY_SHAPES = ['rock', 'paper', 'scissors']
 const EDGE_STATES = ['play', 'round', 'over', 'cancelled', 'off']
@@ -75,7 +76,7 @@ function memoryFlash(db: DatabaseSync, nowIso: string): { id: number; text: stri
   return r && age >= 0 && age <= MEMORY_FLASH_MS ? { id: r.id, text: r.text.split(/\s+/).slice(0, 6).join(' '), at: r.at } : null
 }
 
-export function createDeskApi(store: Store, deps: { allowed(c: Context): boolean; events?: DeskEvents; pictures?: PictureStore; now?: () => string; micTest?: MicTestDeps; wakeClips?: WakeClipsDeps; gameLine?: (id: string) => Buffer | null; cookDir?: string; cookAlert?: () => void; cookKitchen?: Kitchen; cookAdapt?: (c: Cook, ids: string[], said: string) => Promise<Adapted | null>; screen?: ScreenHolder; alerts?: Pick<PhoneAlerts, 'claim' | 'release' | 'status' | 'test' | 'push' | 'clips' | 'clip'>; testSay?: (text: string) => Promise<Buffer | null> }): Hono {
+export function createDeskApi(store: Store, deps: { allowed(c: Context): boolean; events?: DeskEvents; pictures?: PictureStore; now?: () => string; micTest?: MicTestDeps; wakeClips?: WakeClipsDeps; gameLine?: (id: string) => Buffer | null; cookDir?: string; cookAlert?: () => void; cookKitchen?: Kitchen; cookAdapt?: (c: Cook, ids: string[], said: string) => Promise<Adapted | null>; screen?: ScreenHolder; alerts?: Pick<PhoneAlerts, 'claim' | 'release' | 'status' | 'test' | 'push' | 'clips' | 'clip'>; testSay?: (text: string) => Promise<Buffer | null>; design?: () => 'making' | 'waiting' | null }): Hono {
   const app = new Hono()
   const db = store.db
   const now = deps.now ?? (() => new Date().toISOString())
@@ -184,6 +185,7 @@ export function createDeskApi(store: Store, deps: { allowed(c: Context): boolean
       memory: memoryFlash(db, nowIso),
       card: takePendingCard(store, nowIso),
       cook: withNow(loadCookState(db, nowIso)),
+      design: deps.design?.() ?? null,
     }
     return c.json(body)
   })

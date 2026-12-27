@@ -20,6 +20,7 @@ import java.util.concurrent.Executors
 internal fun pickRoute(name: String): String = when (name) {
     "focus", "edge", "dots", "countdown", "rps" -> "game"
     "russian" -> "russian"
+    "engineer" -> "engineer" // a talk, not a card
     "lifehub" -> "undock"
     in GameMenu.MOODS -> "mood"
     in GameMenu.APPS -> "app"
@@ -74,6 +75,7 @@ class FaceWatch(
                 "rps" -> game.start(by, now)
             }
             "russian" -> Desk.service?.menuRussian()
+            "engineer" -> Desk.service?.menuEngineer()
             "undock" -> Desk.undock?.invoke()
             "mood" -> Desk.service?.menuMood(name)
             "app" -> Desk.service?.menuApp(name)

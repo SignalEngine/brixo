@@ -209,6 +209,27 @@ class DeskSessionTest {
         assertEquals(listOf(hold, russian), f.take())
     }
 
+    @Test fun `the Engineer tile and its call-back each open a listening talk, hold then the message`() {
+        for ((pick, sent) in listOf<Pair<(DeskSession) -> Unit, String>>(
+            { s: DeskSession -> s.onMenuEngineer() } to """send {"type":"engineer"}""",
+            { s: DeskSession -> s.onEngineerCall() } to """send {"type":"engineer","call":true}""",
+        )) {
+            val f = rig(); pick(f.s)
+            assertEquals(listOf("detector false", "chime", "state listening", "open", "timer 3000"), f.take())
+            f.s.onSocketOpen()
+            assertEquals(listOf(hold, sent), f.take())
+        }
+    }
+
+    @Test fun `a call-back starts only from idle and never while muted`() {
+        val f = rig(); f.s.onWake(); f.take()
+        f.s.onEngineerCall(); assertEquals(emptyList<String>(), f.take()) // opening
+        f.s.onSocketOpen(); f.take()
+        f.s.onEngineerCall(); assertEquals(emptyList<String>(), f.take()) // live: no message on his talk
+        val m = Fake().also { it.s = DeskSession(it, muted = true) }
+        m.s.onEngineerCall(); assertEquals(emptyList<String>(), m.take())
+    }
+
     @Test fun `a press and hold on the face chimes and listens at once`() {
         val f = rig()
         f.s.onHold()

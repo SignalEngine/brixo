@@ -109,6 +109,7 @@ describe('the job view', () => {
   it('design: the 3D view, and the go back key only with a last design, under the box', () => {
     const { els, on } = view({ status: 'design', prev: true })
     expect(named(els, 'Viewer3D')[0].props.url).toContain('/api/part-jobs/7/file/model')
+    expect(named(els, 'Viewer3D')[0].props.spin).toBeUndefined() // only the desk card turns the model by itself
     const back = els.find((e) => e.props.class === 'textbtn')!
     back.props.onClick()
     expect(on.run).toHaveBeenCalledWith(7, 'keep')

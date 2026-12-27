@@ -423,7 +423,8 @@ describe('Conversation state machine', () => {
     r.fx('StartOfTurn'); r.fx('EndOfTurn', 'stop'); await tick()
     expect(r.models.length + r.acts.length).toBeGreaterThan(1)
   })
-  it('hands-free: a bare "stop" just after his reply ends the session silently (no model, no re-hold wait)', async () => {
+  // Robin 27 Dec: "Stop." closed the talk and the mic, twice, while he was still putting him right.
+  it('hands-free: a bare "stop" just after his reply is silence, then he listens 6 s and closes quietly', async () => {
     const r = rig()
     await firstTurn(r)
     r.last().h.end(true); await tick()
@@ -432,8 +433,28 @@ describe('Conversation state machine', () => {
     r.conv.onClient({ type: 'hold', auto: true }); r.advance(1500)
     r.fxRaw('StartOfTurn'); r.fxRaw('EndOfTurn', 'Stop.'); await tick()
     expect(r.models).toHaveLength(1)
-    expect(r.ofType('ended')).toEqual([{ type: 'ended', reason: 'stop' }])
-    expect(r.log.at(-1)).toEqual({ ended: 'stop', handsFree: true })
+    r.advance(5900); expect(r.ofType('ended')).toEqual([])
+    r.advance(200); expect(r.ofType('ended')).toEqual([{ type: 'ended', reason: 'quiet' }])
+    expect(r.ofType('nothing')).toHaveLength(0)
+  })
+  it('hands-free: what he says after "stop" is answered; a second "stop" closes the talk', async () => {
+    const talk = async () => {
+      const r = rig()
+      await firstTurn(r)
+      r.last().h.end(true); await tick()
+      r.voices.get('Hello Robin.')!.end(); r.voices.get('How are you')!.end(); await tick()
+      r.conv.onClient({ type: 'drained', turn: 1 }); r.conv.onClient({ type: 'hold', auto: true })
+      r.fxRaw('StartOfTurn'); r.fxRaw('EndOfTurn', 'Stop.'); await tick(); r.advance(2000)
+      return r
+    }
+    const a = await talk()
+    a.fxRaw('StartOfTurn'); a.fxRaw('EndOfTurn', 'I said the weather.'); await tick()
+    expect(a.models).toHaveLength(2)
+    expect(a.last().input.endsWith('{owner}: I said the weather.')).toBe(true)
+    const b = await talk()
+    b.fxRaw('StartOfTurn'); b.fxRaw('EndOfTurn', 'stop'); await tick()
+    expect(b.models).toHaveLength(1)
+    expect(b.ofType('ended')).toEqual([{ type: 'ended', reason: 'stop' }])
   })
   it('hands-free: an empty EndOfTurn after his reply listens again and ends quiet in 6 s', async () => {
     const r = rig()
@@ -943,6 +964,86 @@ describe('hands-free (auto hold)', () => {
     expect(r.models).toHaveLength(1)
     expect(r.ofType('nothing')).toHaveLength(0)
   })
+  // Robin 27 Dec: "he stops listening halfway through my sentence or if I'm thinking". The end of a pause sent his half sentence, and all he said until the answer began was thrown away.
+  describe('he goes on while Brixo thinks', () => {
+    const half = (o?: Parameters<typeof rig>[0]) => { const r = rig(o); auto(r); r.fxRaw('StartOfTurn'); r.fxRaw('Update', 'I need to pay a bill'); r.fxRaw('EndOfTurn', 'I need to pay a bill'); return r }
+    it('the rest of his sentence joins the first half: one answer to all of it', async () => {
+      const r = half(); expect(r.models).toHaveLength(1)
+      r.advance(1500)
+      r.fxRaw('StartOfTurn'); expect(r.models[0].killed).toBe(false) // a sound alone stops nothing
+      r.fxRaw('Update', 'call the'); expect(r.models[0].killed).toBe(true)
+      expect(r.ofType('state').at(-1)!.state).toBe('listening')
+      r.fxRaw('EndOfTurn', 'call the bank'); await tick()
+      expect(r.models).toHaveLength(2)
+      expect(r.last().input).toBe('{owner}: I need to pay a bill call the bank')
+      expect(r.log).toContainEqual({ thinkHeard: 'call the', joined: true })
+    })
+    it('a third part joins too', async () => {
+      const r = half()
+      r.fxRaw('StartOfTurn'); r.fxRaw('EndOfTurn', 'call the bank'); r.fxRaw('StartOfTurn'); r.fxRaw('EndOfTurn', 'on Monday'); await tick()
+      expect(r.last().input).toBe('{owner}: I need to pay a bill call the bank on Monday')
+      expect(r.models.filter((m) => !m.killed)).toHaveLength(1)
+    })
+    it.each(['', 'um', 'Mhmm.', 'uh, um', 'Brixo.'])('a noise or a filler (%j) leaves his answer alone', async (heard) => {
+      const r = half()
+      r.fxRaw('StartOfTurn'); r.fxRaw('Update', heard); r.fxRaw('EndOfTurn', heard); await tick()
+      expect(r.models).toHaveLength(1); expect(r.models[0].killed).toBe(false)
+    })
+    it('words that never get an end still get the answer, never a silent close', async () => {
+      const r = half()
+      r.fxRaw('StartOfTurn'); r.fxRaw('Update', 'call the bank'); r.advance(6100); await tick()
+      expect(r.ofType('ended')).toEqual([])
+      expect(r.last().input).toBe('{owner}: I need to pay a bill call the bank')
+      const e = half()
+      e.fxRaw('StartOfTurn'); e.fxRaw('Update', 'call'); e.fxRaw('EndOfTurn', ''); e.advance(6100); await tick()
+      expect(e.ofType('ended')).toEqual([]); expect(e.models).toHaveLength(2)
+    })
+    it('"stop" while he thinks drops the answer and he listens', async () => {
+      const r = half()
+      r.fxRaw('StartOfTurn'); r.fxRaw('Update', 'stop'); r.fxRaw('EndOfTurn', 'Stop.'); await tick()
+      expect(r.models).toHaveLength(1); expect(r.models[0].killed).toBe(true); expect(r.ofType('ended')).toEqual([])
+      r.fxRaw('StartOfTurn'); r.fxRaw('EndOfTurn', 'what time is it'); await tick()
+      expect(r.last().input.endsWith('{owner}: what time is it')).toBe(true); expect(r.last().input).not.toContain('pay a bill')
+    })
+    it('an action that has started is never cancelled; the words are logged', async () => {
+      const r = half()
+      r.last().h.text('ACT\n'); await tick(); expect(r.acts).toHaveLength(1)
+      const was = r.models.length
+      if (r.ofType('state').at(-1)!.state !== 'thinking') throw new Error('the test needs the thinking state')
+      r.fxRaw('StartOfTurn'); r.fxRaw('Update', 'call the bank'); r.fxRaw('EndOfTurn', 'call the bank'); await tick()
+      expect(r.acts).toHaveLength(1); expect(r.models).toHaveLength(was)
+      expect(r.log).toContainEqual({ thinkHeard: 'call the bank', joined: false })
+    })
+    it('push to talk is unchanged: words after he lets go are still ignored', async () => {
+      const r = rig()
+      r.fx('StartOfTurn'); r.fx('EndOfTurn', 'I need to pay a bill'); await tick()
+      r.fxRaw('StartOfTurn'); r.fxRaw('Update', 'call the bank'); r.fxRaw('EndOfTurn', 'call the bank'); await tick()
+      expect(r.models).toHaveLength(1); expect(r.models[0].killed).toBe(false)
+    })
+  })
+  describe('he stops in the middle of a phrase', () => {
+    const say = (r: Rig, t: string) => { r.fxRaw('StartOfTurn'); r.fxRaw('Update', t); r.fxRaw('EndOfTurn', t) }
+    it('waits 2.5 s for the rest and sends one sentence', async () => {
+      const r = rig(); auto(r); say(r, 'Can you remind me to?'); expect(r.models).toHaveLength(0)
+      r.advance(2400); say(r, 'call the bank'); await tick()
+      expect(r.models).toHaveLength(1); expect(r.last().input).toBe('{owner}: Can you remind me to? call the bank')
+      r.advance(3000); expect(r.models).toHaveLength(1)
+    })
+    it('nothing more comes: it is answered as it is, after 2.5 s', () => {
+      const r = rig(); auto(r); say(r, 'Set a timer for'); r.fxRaw('StartOfTurn'); r.fxRaw('EndOfTurn', '')
+      r.advance(2499); expect(r.models).toHaveLength(0)
+      r.advance(1); expect(r.models).toHaveLength(1)
+    })
+    it('the rest begins but never ends: all of it is still answered', async () => {
+      const r = rig(); auto(r); say(r, 'I was thinking about'); r.fxRaw('StartOfTurn'); r.fxRaw('Update', 'the garden')
+      r.advance(3000); expect(r.models).toHaveLength(0) // he is talking: the short wait is off
+      r.advance(3100); await tick()
+      expect(r.last().input).toBe('{owner}: I was thinking about the garden'); expect(r.ofType('ended')).toEqual([])
+    })
+    it.each(["What's the weather like?", 'Turn the lamp on.', 'Tell me a joke.', 'Yes.', 'What are we up to today?', 'Bring up the recipe I was just talking about.'])('a finished line is sent at once: %s', (line) => {
+      const r = rig(); auto(r); say(r, line); expect(r.models.length + r.acts.length).toBe(1)
+    })
+  })
   it('6000 ms with nothing said sends nothing and ends the session with reason nothing', () => {
     const r = rig()
     auto(r); r.fxRaw('StartOfTurn'); r.fxRaw('Update', ''); r.advance(5999)
@@ -1086,6 +1187,77 @@ describe('hands-free (auto hold)', () => {
       expect(seen).toEqual([false, true, true])
       expect(r.models).toHaveLength(2)
       expect(r.last().input).toBe('{owner}: hi there\nBrixo: Hello Robin.\n{owner}: turn the lamp off')
+    })
+    // Review 27 Dec: the listening fix must not turn room talk into a request, nor lose his words.
+    const line = (r: Rig, t: string) => { r.fxRaw('StartOfTurn'); r.fxRaw('Update', t); r.fxRaw('EndOfTurn', t) }
+    it('room talk that goes on while the check runs is still an aside', async () => {
+      const seen: boolean[] = [], open: (() => void)[] = []
+      const r = rig({ prepare: async (w, _t, _m, f) => { seen.push(!!f); if (f) await new Promise<void>((go) => open.push(go)); return f && /cat/.test(w) ? { opener: '', instant: null, aside: true } : { opener: '', instant: null } } })
+      await replied(r)
+      line(r, 'did you feed the cat'); await tick(); line(r, 'she looks hungry'); await tick(); open.forEach((f) => f()); await tick(); await tick()
+      expect(seen).toEqual([false, true, true]); expect(r.models).toHaveLength(1)
+    })
+    it('a long background line after a weak wake is still dropped when it goes on', async () => {
+      const open: (() => void)[] = []
+      const r = rig({ prepare: async () => { await new Promise<void>((go) => open.push(go)); return { opener: '', instant: null } } })
+      r.conv.onClient({ type: 'devices', wakeScore: 0.55 }); auto(r)
+      line(r, 'the prime minister spoke today'); await tick(); line(r, 'about the brand new tax plan for next year'); await tick(); open.forEach((f) => f()); await tick(); await tick()
+      expect(r.models).toHaveLength(0); expect(r.log.some((l: any) => l.bgDropped)).toBe(true)
+    })
+    it('after "stop" over his voice, a line to someone else is checked as an aside', async () => {
+      const seen: boolean[] = [], r = prepRig(seen, (w) => /cat/.test(w))
+      auto(r); line(r, 'hi there'); await tick(); await tick()
+      r.last().h.text('Hello Robin. More soon'); await tick(); r.voices.get('Hello Robin.')!.push(48000); await tick()
+      r.conv.onClient({ type: 'hold', auto: true, over: true }); line(r, 'stop'); await tick()
+      line(r, 'did you feed the cat'); await tick(); await tick()
+      expect(seen).toEqual([false, true]); expect(r.models).toHaveLength(1)
+    })
+    it('a second "stop" closes the talk, even more than 6 s after the reply', async () => {
+      const r = prepRig([], () => false); await replied(r)
+      r.advance(5000); line(r, 'stop'); await tick(); r.advance(2000); line(r, 'Stop.'); await tick(); await tick()
+      expect(r.models).toHaveLength(1); expect(r.ofType('ended')).toEqual([{ type: 'ended', reason: 'stop' }])
+    })
+    it('"stop" while he thinks also halts the laptop, and a second one closes the talk', async () => {
+      let halted = 0; const r = rig({ laptopHalt: () => { halted++ } })
+      auto(r); line(r, 'I need to pay a bill'); line(r, 'stop'); await tick()
+      expect(halted).toBe(1); expect(r.ofType('ended')).toEqual([])
+      line(r, 'stop'); await tick(); expect(r.models).toHaveLength(1); expect(r.ofType('ended')).toEqual([{ type: 'ended', reason: 'stop' }])
+    })
+    it('a ringing alarm takes the "stop" said while he thinks', async () => {
+      const r = rig(); auto(r); line(r, 'I need to pay a bill'); r.conv.onClient({ type: 'hold', auto: true, ring: true }); line(r, 'stop'); await tick()
+      expect(r.models).toHaveLength(1); expect(r.requested.join(' ')).toMatch(/stopped/i)
+    })
+    it('quiet mode: an answer already on the screen is not cancelled by more words', async () => {
+      const r = rig({ quiet: true }); auto(r); line(r, 'what is the capital of France'); r.last().h.text('SAY\nParis.'); r.last().h.end(true); await tick()
+      line(r, 'and of Spain'); await tick(); expect(r.models).toHaveLength(1); expect(r.models[0].killed).toBe(false)
+    })
+    it('a result spoken in the 2.5 s wait does not lose his half sentence', async () => {
+      const r = rig(); auto(r); line(r, 'Add milk'); r.last().h.text('ACT\n'); await tick(); await finishVoices(r, 'On it.')
+      r.conv.onClient({ type: 'drained', turn: 1 }); auto(r)
+      line(r, 'can you remind me to'); const n = r.models.length
+      r.acts[0].done('Milk is on the list.'); await tick()
+      r.voices.get(r.requested[1])!.push(24000); await tick(); expect(r.ofType('state').at(-1)!.state).toBe('speaking')
+      r.conv.onClient({ type: 'hold', auto: true, over: true }); r.advance(2600); await tick()
+      for (const [k, c] of r.voices) if (k !== 'On it.') c.end()
+      await tick(); r.conv.onClient({ type: 'drained', turn: r.ofType('clause').at(-1)!.turn }); auto(r); r.advance(6100); await tick()
+      expect(r.models.length).toBe(n + 1); expect(r.last().input).toContain('can you remind me to')
+    })
+    it('a result spoken in the 2.5 s wait keeps the start of the rest too', async () => {
+      const r = rig(); auto(r); line(r, 'Add milk'); r.last().h.text('ACT\n'); await tick(); await finishVoices(r, 'On it.')
+      r.conv.onClient({ type: 'drained', turn: 1 }); auto(r)
+      line(r, 'can you remind me to'); r.fxRaw('StartOfTurn'); r.fxRaw('Update', 'call the'); const n = r.models.length
+      r.acts[0].done('Milk is on the list.'); await tick()
+      r.voices.get(r.requested[1])!.push(24000); await tick(); expect(r.ofType('state').at(-1)!.state).toBe('speaking')
+      r.conv.onClient({ type: 'hold', auto: true, over: true }); r.advance(2600); await tick()
+      for (const [k, c] of r.voices) if (k !== 'On it.') c.end()
+      await tick(); r.conv.onClient({ type: 'drained', turn: r.ofType('clause').at(-1)!.turn }); auto(r); r.advance(6100); await tick()
+      expect(r.models.length).toBe(n + 1); expect(r.last().input).toContain('can you remind me to call the')
+    })
+    it('words he adds that were also in the last reply still join (not taken for echo)', async () => {
+      const r = rig(); auto(r); line(r, 'how is the weather'); r.last().h.text('SAY\nIt is sunny in London.'); r.last().h.end(true); await tick()
+      await finishVoices(r, 'It is sunny in London.'); r.conv.onClient({ type: 'drained', turn: 1 }); auto(r); r.advance(500)
+      line(r, 'what is tomorrow like'); line(r, 'in London'); await tick()
+      expect(r.last().input.endsWith('{owner}: what is tomorrow like in London')).toBe(true)
     })
     it('an aside with no more words ends quietly 6 s later', async () => {
       const r = prepRig([], () => true)
@@ -1362,7 +1534,7 @@ describe('hands-free (auto hold)', () => {
     describe("wave stop (the phone's stop control)", () => {
       const shape = (r: Rig) => r.msgs.filter((m) => ['timing', 'flush', 'state', 'ended'].includes(m.type)) // 'you' is his spoken word: a wave has none
       const rows = (r: Rig) => r.log.filter((x) => 'lily' in x || 'ended' in x).map((x) => JSON.stringify(x)).sort()
-      it('mid-reply it ends the turn exactly like a heard "stop"', async () => {
+      it('mid-reply it ends the turn like a heard "stop", and closes the talk; a heard "stop" keeps listening', async () => {
         const heard = rig(); await speaking(heard)
         heard.fxRaw('StartOfTurn'); heard.fxRaw('Update', 'stop')
         heard.conv.onClient({ type: 'heard', turn: 1, seconds: 1 }); await tick()
@@ -1371,8 +1543,9 @@ describe('hands-free (auto hold)', () => {
         waved.conv.onClient({ type: 'stop', by: 'wave', turn: 1, seconds: 1, ms: 140 }); await tick()
         expect(waved.ofType('flush')).toEqual([{ type: 'flush', turn: 1 }])
         expect(waved.ofType('ended')).toEqual([{ type: 'ended', reason: 'stop' }])
-        expect(shape(waved)).toEqual(shape(heard))
-        expect(rows(waved)).toEqual(rows(heard))
+        expect(heard.ofType('ended')).toEqual([]) // Robin 27 Dec
+        const talk = (r: Rig) => r.msgs.filter((m) => ['timing', 'flush'].includes(m.type))
+        expect(talk(waved)).toEqual(talk(heard))
         expect(waved.log).toContainEqual({ stop: 'wave', turn: 1, ms: 140 })
         expect(waved.models[0].killed).toBe(true)
         expect(waved.state.clientClosed).toBe(true)

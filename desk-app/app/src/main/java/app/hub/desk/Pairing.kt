@@ -59,6 +59,9 @@ fun sendTo(current: Pairing?, snapshot: Pairing) = current == snapshot
 // The pairing was not changed by someone else since `before` was read.
 fun sameTrust(a: Pairing?, b: Pairing?) = a?.origin == b?.origin && a?.token == b?.token
 
+// "Turn on alerts" asked `asked`; its yes counts only while the phone is still paired with that Hub.
+fun claimHolds(ok: Boolean, asked: Pairing?, now: Pairing?) = ok && asked != null && sameTrust(asked, now)
+
 // A 200 only counts when the body looks like the Hub's JSON (a "cook" key); an HTML 200 is some other server.
 // Regex, not JSONObject: org.json is stubbed in unit tests.
 fun probeResult(code: Int?, body: String?): PairResult {

@@ -25,16 +25,70 @@ const toDesign = async (r: ReturnType<typeof rig>) => {
   await r.jobs.makeHere(1).done
 }
 
+describe('the desk asks for a call', () => {
+  const desk = () => {
+    const s = setup({ canCall: () => true, ping: async (job, text) => void pings.push({ job: job.id, text }) })
+    const pings: { job: number; text: string }[] = []
+    const asked = vi.fn()
+    const app = createApi(s.store.db, { ai: fakeAi(), partJobs: s.jobs, deskAsked: asked, rootPeer: () => true, stackCallers: { login: 'me@github', ips: ['100.1.1.1'] } })
+    const call = (method: string, path: string, body?: unknown) => app.request(path, { method, headers: { ...OWNER(true), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) })
+    const get = async (path: string) => (await call('GET', path)).json()
+    return { ...s, pings, asked, call, get }
+  }
+  const due = async (r: ReturnType<typeof desk>) => {
+    await r.jobs.start({ words: WORDS, at: AT })
+    r.jobs.answer(1, 'star'); await r.jobs.answer(1, 'small').done
+    await r.jobs.makeHere(1).done
+    await vi.waitFor(() => expect(r.row(1).call_at).toBeTruthy())
+  }
+  it('says whether a job is at work and which call is due; only desk=1 counts as the page asking', async () => {
+    const r = desk()
+    expect(await r.get('/api/part-jobs/call')).toEqual({ busy: false, call: null })
+    expect(r.asked).not.toHaveBeenCalled()
+    await due(r)
+    expect(await r.get('/api/part-jobs/call?desk=1')).toEqual({ busy: false, call: { id: 1, at: r.row(1).call_at } })
+    expect(r.asked).toHaveBeenCalledTimes(1)
+  })
+  it('the feature off closes it', async () => {
+    vi.stubEnv('HUB_FEATURES', 'work')
+    expect((await desk().call('GET', '/api/part-jobs/call?desk=1')).status).toBe(404)
+  })
+  it('an answer in the app is recorded and drops the call; a refused one is not', async () => {
+    const r = desk()
+    await due(r)
+    const answered = vi.spyOn(r.jobs, 'answered')
+    expect((await r.call('POST', '/api/part-jobs/1/use', {})).status).toBe(409)
+    expect(answered).not.toHaveBeenCalled()
+    expect((await r.call('POST', '/api/part-jobs/1/approve', {})).status).toBe(200)
+    expect(answered).toHaveBeenCalledWith(1)
+  })
+  it('a done card closed unsaved sends the notice once; after Save it sends none', async () => {
+    const r = desk()
+    await due(r)
+    r.store.db.prepare("UPDATE part_jobs SET status = 'done', unsaved_since = ? WHERE id = 1").run(AT)
+    expect((await r.call('POST', '/api/part-jobs/1/unsaved', {})).status).toBe(204)
+    expect((await r.call('POST', '/api/part-jobs/1/unsaved', {})).status).toBe(204)
+    expect(r.pings).toHaveLength(1)
+    r.store.db.prepare('UPDATE part_jobs SET unsaved_since = ? WHERE id = 1').run(AT)
+    await r.call('POST', '/api/part-jobs/1/saved', {})
+    await r.call('POST', '/api/part-jobs/1/unsaved', {})
+    expect(r.pings).toHaveLength(1)
+  })
+})
+
 describe('part-jobs routes', () => {
   it('a caller who is not the owner gets 403 on every route and nothing runs', async () => {
     const r = rig(false)
-    for (const [m, p, b] of [['GET', '/api/part-jobs'], ['GET', '/api/part-jobs/ready'], ['POST', '/api/part-jobs', { text: WORDS }], ['GET', '/api/part-jobs/1'], ['POST', '/api/part-jobs/1/answer', { text: 'x' }], ['POST', '/api/part-jobs/1/approve'], ['GET', '/api/part-jobs/1/file/look'], ['POST', '/api/part-jobs/1/talk', { text: 'x' }], ['POST', '/api/part-jobs/1/use'], ['POST', '/api/part-jobs/1/idea', { text: 'x' }], ['POST', '/api/part-jobs/1/answers/0', { text: 'x' }], ['POST', '/api/part-jobs/1/keep'], ['GET', '/api/part-jobs/1/file/brief']] as const)
+    for (const [m, p, b] of [['GET', '/api/part-jobs'], ['GET', '/api/part-jobs/ready'], ['POST', '/api/part-jobs', { text: WORDS }], ['GET', '/api/part-jobs/1'], ['POST', '/api/part-jobs/1/answer', { text: 'x' }], ['POST', '/api/part-jobs/1/approve'], ['GET', '/api/part-jobs/1/file/look'], ['POST', '/api/part-jobs/1/talk', { text: 'x' }], ['POST', '/api/part-jobs/1/use'], ['POST', '/api/part-jobs/1/idea', { text: 'x' }], ['POST', '/api/part-jobs/1/answers/0', { text: 'x' }], ['POST', '/api/part-jobs/1/keep'], ['GET', '/api/part-jobs/1/file/brief'], ['GET', '/api/part-jobs/call?desk=1'], ['POST', '/api/part-jobs/1/saved'], ['POST', '/api/part-jobs/1/unsaved']] as const)
       expect((await r.call(m, p, b)).status, `${m} ${p}`).toBe(403)
     expect(r.run).not.toHaveBeenCalled()
   })
   it('no job engine = 503', async () => {
     const app = createApi(openDb(':memory:'), { ai: fakeAi(), rootPeer: () => true, stackCallers: { login: 'me@github', ips: ['100.1.1.1'] } })
     expect((await app.request('/api/part-jobs', { headers: OWNER(true) })).status).toBe(503)
+    // The call routes have their own gate line: without it they would fail with a 500.
+    for (const [method, p] of [['GET', '/api/part-jobs/call?desk=1'], ['POST', '/api/part-jobs/1/saved'], ['POST', '/api/part-jobs/1/unsaved']] as const)
+      expect((await app.request(p, { method, headers: { ...OWNER(true), 'content-type': 'application/json' }, ...(method === 'POST' ? { body: '{}' } : {}) })).status, p).toBe(503)
   })
   it('the engineer extra off = the route is closed', async () => {
     vi.stubEnv('HUB_FEATURES', 'work')

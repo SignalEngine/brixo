@@ -17,7 +17,7 @@ import { createApi, type SayExtra } from './api.js'
 import { addTurn, assistantName, recentTurns } from './turns.js'
 import { randomUUID } from 'node:crypto'
 import { startTimer } from './timing.js'
-import { ingestPhoto, ingestText, talkLine, londonNow, resolveEntries, runDeviceAction, type IngestDeps } from './ingest.js'
+import { ingestPhoto, ingestText, talkLine, londonNow, resolveEntries, runDeviceAction, type IngestDeps, engineerTalk } from './ingest.js'
 import { speakDeskLook } from './deskLook.js'
 import { clipCap, clipVoice, createClipStore, deviceLines, SAVED_LINES } from './clips.js'
 import { GAME_LINE_TEXTS, gameLineText, voiceWav } from './deskGameLines.js'
@@ -105,6 +105,7 @@ import { DRILL_KNOWN_GOOD, ruEar } from './russianDrill.js'
 import { appendTalkLog, attachTalk, claudeModel, elevenVoice, joinShortReply, talkContext, TALK_MODEL } from './conversation.js'
 import { moodInput, moodPrompt, VOICE_MOODS, type VoiceMood } from './voiceMood.js'
 import { digestTick } from './digest.js'
+import { createCallGate } from './partCall.js'
 import { featureGate, signInCallback, stackAllowedBy, stackCallerAllowed, type StackCallers } from './api.js'
 import { checkFeatures, featureOn } from './features.js'
 
@@ -183,10 +184,13 @@ const notifyPicture = async (text: string, file?: string, o: { alert?: string; t
 } // bot and chatAlert are defined below; this only runs once a job finishes
 const art = createArt({ db, ai, engines, artDir: join(HUB_ROOT, 'data/art'), notify: notifyPicture, canDraw: () => haveCommand('codex') })
 console.log(`art: ${art.failStale()} stale job(s) marked failed`)
+const callGate = createCallGate({ store, now: () => new Date().toISOString(), cooking: () => !!loadCook(db, new Date().toISOString()) })
 // The engineer's design jobs: idea pictures on Codex only (the paid OpenAI engine is never passed), laptop hand-off through the normal session start.
 const partJobs = createPartJobs({
   store, run: runTurn, draw: codexOnlyDraw(db, engines.codex), notify: (text, file, job, o) => notifyPicture(text, file, { ...o, to: `?tile=engineer${job ? `&job=${job}` : ''}` }), now: () => new Date().toISOString(), canDraw: () => haveCommand('codex'),
   startSession: (o) => startSession({ store, ...sessionStack, send: (t) => bot.push(t), announce }, o),
+  // He calls you back: the rules (partCall.ts), and the phone notice for a call nobody took (ringAlert is made below; this only runs later).
+  canCall: (job) => callGate.canCall(job), callable: () => callGate.callable(), ping: (job, text) => ringAlert(text, `?tile=engineer&job=${job.id}`),
 })
 console.log(`engineer: ${partJobs.recover()} job(s) were half way when the Hub stopped`)
 // Russian memory stories (src/russianStories.ts): claude writes them on the subscription only; pictures go through the shared daily cap.
@@ -223,7 +227,7 @@ if (sweepWanted()) void heaterSweep() // and once at startup, so a heater alread
 const talkModel = claudeModel(TALK_MODEL()) // built here: a settings save must reach it as soon as the server listens
 // Pairing code for the desk routes (the rest of the access setup is below, where the token is loaded).
 let pairedAccess: (c: any) => boolean = () => false
-const app = createApi(db, { learn: { maker: () => learnMaker, voiceTest: () => learnVoiceTest(), hello: (say) => void recordHello(say), clip: (say) => ruAudio.wav(say), alerts: () => phone.ready() }, partJobs, onOwnerChange: () => talkModel.drop?.(), russian: { has: (s) => ruAudio.has(s), wav: (s) => ruAudio.wav(s), topUp: () => { void ruAudio.topUp(); void ruStories.topUp() }, listen: process.env.DEEPGRAM_API_KEY ? (audio, mime, hint) => deepgramWords(audio, mime, process.env.DEEPGRAM_API_KEY!, fetch, hint, lang().stt) : undefined, score: process.env.AZURE_SPEECH_KEY ? (audio, ref) => azureScore(audio, ref, process.env.AZURE_SPEECH_KEY!, process.env.AZURE_SPEECH_REGION || 'uksouth', fetch, undefined, lang().azure ?? undefined) : undefined, stories: { picFile: (n) => ruStories.picFile(n), busy: (id) => ruStories.busy(id), renew: (id) => ruStories.renew(id), repicture: (id) => ruStories.repicture(id), capped: () => picturesLeft(db, new Date().toISOString()) <= 0 } } /* ruAudio is made below; this only runs on a request */, heater, spotify, govee, uber, ai, art, engines, bookAdded: covers.kick, refreshHealth: healthPull, refreshGym: gymPull, announce, say, voiceSample: (id: string) => tts.say(VOICE_SAMPLE, new Date().toISOString(), id), push: (t: string) => bot.push(t), voices: { list: () => voices.list(), current: voiceId }, stack: sessionStack, rootPeer: (c: any) => peerUid(c.env?.incoming?.socket?.remotePort, Number(process.env.HUB_PORT ?? 8790)) === 0, paired: (c: any) => pairedAccess(c), stackCallers, tell, appAlert: chatAlert, appAlertReady: () => phone.ready(), telegramOut, chatKey: (d) => bot.chatKey(d), pcKey: process.env.PC_KEY, laptopKey: process.env.LAPTOP_KEY, laptopOnline: () => laptop.online(), laptopCode: () => laptop.newSetupCode(), telegramSet: !!telegramConfig, transcribe, mail: mail ?? undefined, slop: slop ?? undefined })
+const app = createApi(db, { learn: { maker: () => learnMaker, voiceTest: () => learnVoiceTest(), hello: (say) => void recordHello(say), clip: (say) => ruAudio.wav(say), alerts: () => phone.ready() }, partJobs, deskAsked: callGate.asked, onOwnerChange: () => talkModel.drop?.(), russian: { has: (s) => ruAudio.has(s), wav: (s) => ruAudio.wav(s), topUp: () => { void ruAudio.topUp(); void ruStories.topUp() }, listen: process.env.DEEPGRAM_API_KEY ? (audio, mime, hint) => deepgramWords(audio, mime, process.env.DEEPGRAM_API_KEY!, fetch, hint, lang().stt) : undefined, score: process.env.AZURE_SPEECH_KEY ? (audio, ref) => azureScore(audio, ref, process.env.AZURE_SPEECH_KEY!, process.env.AZURE_SPEECH_REGION || 'uksouth', fetch, undefined, lang().azure ?? undefined) : undefined, stories: { picFile: (n) => ruStories.picFile(n), busy: (id) => ruStories.busy(id), renew: (id) => ruStories.renew(id), repicture: (id) => ruStories.repicture(id), capped: () => picturesLeft(db, new Date().toISOString()) <= 0 } } /* ruAudio is made below; this only runs on a request */, heater, spotify, govee, uber, ai, art, engines, bookAdded: covers.kick, refreshHealth: healthPull, refreshGym: gymPull, announce, say, voiceSample: (id: string) => tts.say(VOICE_SAMPLE, new Date().toISOString(), id), push: (t: string) => bot.push(t), voices: { list: () => voices.list(), current: voiceId }, stack: sessionStack, rootPeer: (c: any) => peerUid(c.env?.incoming?.socket?.remotePort, Number(process.env.HUB_PORT ?? 8790)) === 0, paired: (c: any) => pairedAccess(c), stackCallers, tell, appAlert: chatAlert, appAlertReady: () => phone.ready(), telegramOut, chatKey: (d) => bot.chatKey(d), pcKey: process.env.PC_KEY, laptopKey: process.env.LAPTOP_KEY, laptopOnline: () => laptop.online(), laptopCode: () => laptop.newSetupCode(), telegramSet: !!telegramConfig, transcribe, mail: mail ?? undefined, slop: slop ?? undefined })
 // Gmail sign-in: his own devices only, like every /api route (start would otherwise reset a sign-in in progress).
 // The sign-in redirect back from Google carries no code: with no HUB_OWNER_LOGIN only that GET passes, and it checks its own one-use state.
 app.use('/oauth/*', async (c: any, next) => signInCallback(c.req.method, c.req.path, stackCallers) || stackAllowedBy((n) => c.req.header(n), peerUid(c.env?.incoming?.socket?.remotePort, hubPort) === 0, stackCallers, pairedAccess(c)) ? next() : c.text('Hub only works from your own phone or PC.', 403))
@@ -259,7 +263,7 @@ const missingAdapt = createMissingAdapt()
 const wakeKey = process.env.DEEPGRAM_API_KEY
 const wakeCheck = wakeKey ? createWakeCheck({ hear: async (wav) => (await deepgramWords(wav, 'audio/wav', wakeKey, fetch, ['Brixo'], 'en')).transcript }) : null
 app.route('/', createDeskApi(store, { screen: deskScreen, cookKitchen, cookAdapt: missingAdapt, allowed: deskAllowed, gameLine: (id) => { const text = gameLineText(id); if (text) lastSaid.said(text); const pcm = text ? clips.pcm(text) : null; return pcm ? voiceWav(pcm) : null }, // clips is made below; this only runs on a request
-   events: deskEvents, pictures: deskPictures, cookAlert, alerts: phone, testSay: (t) => tts.say(t, new Date().toISOString()), micTest: { dir: 'data/mictest', flux: process.env.DEEPGRAM_API_KEY ? (pcm) => fluxFile(pcm, { key: process.env.DEEPGRAM_API_KEY! }) : undefined }, wakeClips: { dir: 'data/wakeclips', audioDir: 'data/wakeaudio', onWake: wakeCheck?.clip } }))
+   events: deskEvents, pictures: deskPictures, cookAlert, design: on('engineer') ? () => partJobs.deskDesign() : undefined, alerts: phone, testSay: (t) => tts.say(t, new Date().toISOString()), micTest: { dir: 'data/mictest', flux: process.env.DEEPGRAM_API_KEY ? (pcm) => fluxFile(pcm, { key: process.env.DEEPGRAM_API_KEY! }) : undefined }, wakeClips: { dir: 'data/wakeclips', audioDir: 'data/wakeaudio', onWake: wakeCheck?.clip } }))
 app.route('/', laptop.app)
 app.use('/*', serveStatic({ root: 'web/dist' }))
 
@@ -441,11 +445,11 @@ attachTalk(server, {
   lastSaid,
   // The socket gate is the stack-control caller rule, so allowStack is right here. Only his words reach ingestText, never the model's text.
   timer: () => startTimer(db, randomUUID(), 'talk'),
-  act: async (words, confirm, prev, lilyLast, timer, afterActionsOff, askName) => {
+  act: async (words, confirm, prev, lilyLast, timer, afterActionsOff, askName, part) => {
     const at = new Date().toISOString()
     const said = joinShortReply(prev, words, lilyLast)
     // shortcut: only what the last spoken action made can be undone or stopped, as a Telegram reply would give it. "Stop that session" for an older one finds nothing; list sessions here if he trips on it.
-    const r = await ingestText(store, ai, said, at, resolveEntries(store, lastActKeys), { ...ingestDeps, allowStack: true, confirmStack: confirm, nameStack: askName, afterActionsOff, originalSpokenText: words, source: 'talk' })
+    const r = await ingestText(store, ai, said, at, resolveEntries(store, lastActKeys), { ...ingestDeps, allowStack: true, confirmStack: confirm, nameStack: askName, part, afterActionsOff, originalSpokenText: words, source: 'talk' })
     // One device action that the device answered ok: after the second time the phrase runs from the table. Joined replies are not his phrase, so they are not learned.
     if (r.deviceRan && !prev) phrases.learn(normalise(words), r.deviceRan, true)
     lastActKeys = r.entryKeys // for the next action's undo or stop only; the desk card gets this action's own keys below
@@ -454,6 +458,8 @@ attachTalk(server, {
     timer?.mark('act_speak') // kept so old dashboards still read the stage; now about 0 ms
     return { line, keys: r.entryKeys, ...(r.deviceFailed ? { failed: true as const } : {}), ...(r.untrusted ? { answered: true as const } : {}), ...(r.saveOnly ? { plain: true as const } : {}) } // untrusted: the reply holds an answer (or other text beyond what was saved)
   },
+  // The Engineer tile and call-back: code only, the same owner-gated socket.
+  engineer: (io) => engineerTalk(store, { ...ingestDeps, allowStack: true }, io),
   // Lily's lines are untrusted: they can repeat what a page or image said.
   record: (who, text) => addTurn(db, { at: new Date().toISOString(), source: 'talk', who, text, untrusted: who === 'lily' }),
   recent: () => recentTurns(db, new Date().toISOString()),
@@ -509,11 +515,15 @@ function meetingTick(now: string): void {
     .catch((e) => console.error('meeting spans error', e instanceof Error ? e.message : 'error'))
 }
 
+// A call nobody took, and a done file nobody saved, reach the phone once (partJobs.ts).
+const sweepCalls = () => void partJobs.sweepCalls().catch((e) => console.error('part call tick failed', e instanceof Error ? e.message : 'error'))
+sweepCalls()
 // One tick at a time: a slow Telegram send must not let the next tick resend the same break.
 let ticking = false
 setInterval(() => {
   deskFirstTick(store, new Date().toISOString(), phone).catch((e) => console.error('desk note tick failed', e instanceof Error ? e.message : 'error')) // own guard: a slow chain never delays a note
   phone.tick(new Date().toISOString()).catch((e) => console.error('phone alert tick failed', e instanceof Error ? e.message : 'error')) // own guard: the ntfy fallback never waits for the chain below
+  sweepCalls()
   if (ticking) return
   ticking = true
   const now = new Date().toISOString()

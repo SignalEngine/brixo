@@ -45,7 +45,7 @@ export const CORE_ACTIONS = [
 ] as const
 
 // Card / menu-tile app -> the feature it belongs to. An app not listed is core (tasks, shopping, water, sleep, habits, reminders, history, weather).
-export const APP_FEATURE: Record<string, Feature> = { spa: 'spa', kcal: 'health', health: 'health', hoover: 'hoover', heaters: 'heaters', music: 'music', mail: 'mail', work: 'work', reading: 'reading' }
+export const APP_FEATURE: Record<string, Feature> = { spa: 'spa', kcal: 'health', health: 'health', hoover: 'hoover', heaters: 'heaters', music: 'music', mail: 'mail', work: 'work', reading: 'reading', engineer: 'engineer' }
 /** False when the app's extra is off or not shipped: its phrase, card and menu tile then fall to the normal answer. */
 export const appOn = (app: string, env: NodeJS.ProcessEnv = process.env, notShipped: readonly Feature[] = NOT_SHIPPED): boolean => { const f = APP_FEATURE[app]; return !f || featureOn(f, env, notShipped) }
 

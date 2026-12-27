@@ -51,8 +51,8 @@ android {
         applicationId = appId
         minSdk = 31
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
         ndk { abiFilters += (previewTestAbi ?: "arm64-v8a") } // the Fold 5, or x86_64 only for disposable preview-emulator tests
         buildConfigField("String", "STAMP", "\"$stamp\"")
         buildConfigField("boolean", "BRIXO_PAIRING_PREVIEW", pairingPreview.toString())

@@ -25,6 +25,11 @@ const healthCard = (kcal: number, t: KcalTarget | null, rows: HealthRow[], state
 const row = (label: string, value: string, more: Partial<HealthRow> = {}): HealthRow => ({ label, value, ...more })
 
 export const APP_FIXTURES: Record<CardApp, { ok: Card; empty: Card; long: Card }> = {
+  engineer: { // only the job's number travels: the card reads the job itself
+    ok: card('engineer', 'ok', 'Engineer', '', { job: 1 }, { sticky: true }),
+    empty: card('engineer', 'empty', 'Engineer', '', { job: 0 }, { sticky: true }),
+    long: card('engineer', 'ok', 'Engineer', '', { job: 2 }, { sticky: true }),
+  },
   health: {
     ok: healthCard(1180, target, [row('Protein', '80 of 144 g · 64 g to go', { frac: 80 / 144 }), row('Steps', '5,210'), row('Burnt', 'about 1,400 kcal so far'), row('Sleep', '7 h 10 min')]),
     empty: healthCard(0, null, [row('Sleep', 'No night in yet.')], 'empty'),

@@ -82,7 +82,8 @@ export function cardKindFor(q: { words: string; keys: string[] }): { kind: CardK
 }
 
 // ---- timers: worked out by code, never the model ----
-const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, 'forty-five': 45, 'forty five': 45, fifty: 50, sixty: 60, ninety: 90 }
+const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 }
+const TENS = /\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[\s-]+(one|two|three|four|five|six|seven|eight|nine)\b/gi // "twenty five minutes" set 5 minutes (27 Dec)
 const UNIT: Record<string, number> = { s: 1, m: 60, h: 3600 }
 const LENGTH = new RegExp(`\\b(\\d+(?:\\.\\d+)?|${Object.keys(NUM).sort((a, b) => b.length - a.length).join('|')})[\\s-]*(seconds?|secs?|minutes?|mins?|hours?|hrs?)\\b`, 'gi')
 export const TIMER_MIN_S = 5, TIMER_MAX_S = 14_400
@@ -98,7 +99,7 @@ export function parseTimer(words: string, asked = false): number | null {
   const n = words.trim().split(/\s+/).length
   // Halves (11-29: "is six and a half minute time" set nothing): "six and a half minutes", "a minute and a half", "half an hour", "six point five".
   const num = (w: string) => NUM[w.toLowerCase()] ?? Number(w)
-  words = words.replace(/\bhalf an? (hour|minute)\b/gi, '0.5 $1')
+  words = words.replace(TENS, (_, t, u) => String(num(t) + num(u))).replace(/\bhalf an? (hour|minute)\b/gi, '0.5 $1')
     .replace(/\b(\w+) point five\b/gi, (x, w) => Number.isFinite(num(w)) ? `${num(w)}.5` : x)
     .replace(/\b(\w+)[\s-]+and[\s-]+a[\s-]+half[\s-]+(seconds?|minutes?|mins?|hours?|hrs?)\b/gi, (x, w, u) => Number.isFinite(num(w)) ? `${num(w) + 0.5} ${u}` : x)
     .replace(/\b(an?|one|\d+(?:\.\d+)?|\w+) (seconds?|minutes?|hours?) and a half\b/gi, (x, w, u) => Number.isFinite(num(w)) ? `${num(w) + 0.5} ${u}` : x)

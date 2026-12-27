@@ -3,7 +3,7 @@ import { appOn } from './features.js'
 
 // Quick cards: a short whole-line ask shows a Hub app card with no model call. Plain code only: any other content word = no match.
 
-export const CARD_APPS = ['spa', 'kcal', 'tasks', 'hoover', 'sleep', 'shopping', 'water', 'habits', 'health', 'music', 'heaters', 'history', 'reminders', 'reading', 'mail', 'work'] as const
+export const CARD_APPS = ['spa', 'kcal', 'tasks', 'hoover', 'sleep', 'shopping', 'water', 'habits', 'health', 'music', 'heaters', 'history', 'reminders', 'reading', 'mail', 'work', 'engineer'] as const
 export type CardApp = typeof CARD_APPS[number]
 export const QUICK_APPS = ['spa', 'kcal', 'tasks', 'sleep', 'shopping', 'water', 'habits'] as const // the list and Jev kinds; hoover comes only from a hoover action
 export type QuickApp = typeof QUICK_APPS[number]

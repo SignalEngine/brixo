@@ -86,6 +86,11 @@ class PairingTest {
         assertEquals("https://pc.example.invalid/", home.page(cookie = true, docked = false))
     }
 
+    @Test fun `a claim answered after a re-pairing marks nothing`() {
+        val other = home.copy(token = home.token + "x")
+        assertTrue(claimHolds(true, home, home))
+        assertFalse(claimHolds(true, home, other)); assertFalse(claimHolds(true, home, null)); assertFalse(claimHolds(true, null, null)); assertFalse(claimHolds(false, home, home))
+    }
     @Test fun `sameTrust compares origin and token`() {
         val b = Pairing("https://other.example.invalid", token)
         assertTrue(sameTrust(null, null)); assertTrue(sameTrust(home, home))

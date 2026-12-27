@@ -145,6 +145,7 @@ export interface ApiDeps extends IngestDeps {
   voiceSample?: (voiceId: string) => Promise<Buffer | null> // the picker's Play: the test line through the real model; null = no voice (no key, cap)
   say?: Say // the app's Hear it button: Lily's reply as an audio clip
   partJobs?: PartJobs // the 3D-print design jobs; absent = the /api/part-jobs routes answer 503
+  deskAsked?: () => void // the desk page asked for a call: only then may he promise one (partCall.ts)
   stack?: Pick<StackDeps, 'exec' | 'fallback'> // stack control (start/tell/list Claude sessions); absent = off
   stackCallers?: StackCallers // HUB_OWNER_LOGIN set: the owner is that tailscale login + source IP. Absent (a plain install): the pairing code is the owner
   paired?: (c: any) => boolean // the phone's pairing code (Bearer, or the cookie from the Hub's own page). With no stackCallers it IS the owner (stackAllowed); with stackCallers it opens every /api route except the owner-only ones
@@ -774,6 +775,23 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
     void deps.partJobs!.thinkAndTell(job.id).catch((e) => console.error('part job failed', safeErr(e))) // the first question comes later; the screen reads the job
     return c.json({ ok: true, reply: 'Thinking of my first question.', job: deps.partJobs!.get(job.id) }, 202)
   })
+  // Before /:id. desk=1 = the docked page, which can take the call.
+  app.get('/api/part-jobs/call', (c) => {
+    const no = jobGate(c)
+    if (no) return no
+    if (c.req.query('desk') === '1') deps.deskAsked?.()
+    return c.json({ busy: deps.partJobs!.busy(), call: deps.partJobs!.callDue() })
+  })
+  // The done card: Save was tapped, or it closed without a tap (then the phone gets the notice once).
+  for (const how of ['saved', 'unsaved'] as const)
+    app.post(`/api/part-jobs/:id/${how}`, async (c) => {
+      const no = jobGate(c)
+      if (no) return no
+      await deps.partJobs![how](Number(c.req.param('id')))
+      return c.body(null, 204)
+    })
+  // An answer from him in the app, once the job took it: it drops a waiting call.
+  const heard = (id: number, r: PartR): PartR => { if (r.ok && !r.refused && !r.bad) deps.partJobs!.answered(id); return r }
   app.get('/api/part-jobs/:id', (c) => {
     const no = jobGate(c)
     if (no) return no
@@ -795,7 +813,7 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
       const t = text ? stackText(b.text) : ''
       if (t === null) return bad(c, 'text required')
       const late = name === 'stop' ? null : jobLate(id, b.seen) // stop is always allowed
-      return jobReply(c, late ?? run(deps.partJobs!, id, t))
+      return jobReply(c, late ?? (name === 'stop' ? run(deps.partJobs!, id, t) : heard(id, run(deps.partJobs!, id, t))))
     })
   jobAction('idea', true, (j, id, t) => j.changeIdea(id, t))
   jobAction('use', false, (j, id) => j.use(id))
@@ -809,7 +827,7 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
     const t = stackText(b.text)
     if (t === null) return bad(c, 'text required')
     const r = await deps.partJobs!.chat(id, t, b.again === true)
-    return r.lost ? c.json({ error: r.reply, job: r.job }, 502) : jobReply(c, r)
+    return r.lost ? c.json({ error: r.reply, job: r.job }, 502) : jobReply(c, heard(id, r))
   })
   app.post('/api/part-jobs/:id/answers/:n', stackBody, async (c) => {
     const no = jobGate(c)
@@ -819,7 +837,7 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
     const b = await body(c)
     const t = stackText(b.text)
     if (t === null) return bad(c, 'text required')
-    return jobReply(c, jobLate(id, b.seen) ?? deps.partJobs!.editAnswer(id, Number(c.req.param('n')), t))
+    return jobReply(c, jobLate(id, b.seen) ?? heard(id, deps.partJobs!.editAnswer(id, Number(c.req.param('n')), t)))
   })
   app.get('/api/part-jobs/:id/file/brief', (c) => {
     const no = jobGate(c)

@@ -3916,3 +3916,94 @@ describe('DeskScreen: face style (the phone\'s setting)', () => {
     fire('desk-style', 'mouthless'); expect(draw().props['data-style']).toBe('full')
   })
 })
+
+describe('DeskScreen and Engineer (2026-12-27)', () => {
+  const line = () => find(draw(), (x) => x.props?.class === 'desk-quiet desk-eng-line')
+  const card = () => find(drawAll(), (x) => x.type === AppCard)
+  const ENG: Card = { kind: 'app', app: 'engineer', state: 'ok', heading: 'Engineer', lines: [], sticky: true, data: { job: 7 } }
+  const json = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+  let design: string | null, answer: { status: number; body: unknown }, call: ReturnType<typeof vi.fn>, asked: () => number
+  const bridge = (has = true) => {
+    design = null; answer = { status: 200, body: { busy: false, call: null } }; call = vi.fn(() => true)
+    const fetchFn = vi.fn(async (url: string) => String(url).startsWith('/api/part-jobs/call') ? json(answer.body, answer.status)
+      : String(url).startsWith('/api/desk/status') ? json({ cursor: 1, events: [], water: null, design }) : json({}))
+    vi.stubGlobal('fetch', fetchFn)
+    asked = () => fetchFn.mock.calls.filter((c) => c[0] === '/api/part-jobs/call?desk=1').length
+    if (has) Object.assign(hubDesk, { engineerCall: call })
+  }
+  const talk = (...apps: DeskState['app'][]) => { for (const app of apps) fire('desk', { app, muted: false } satisfies DeskState) }
+  const run = (ms: number) => vi.advanceTimersByTimeAsync(ms)
+  const due = (id = 3, at = 'a') => ({ busy: false, call: { id, at } })
+
+  it('the face says what the designer is doing, and gives way to quiet mode', async () => {
+    bridge(); design = 'making'; mount(); await run(0)
+    expect(text(line())).toBe('making your design')
+    design = 'waiting'; await run(60_000)
+    expect(text(line())).toBe('design waiting · Engineer')
+    fire('desk', { app: 'waiting', muted: false, quiet: true } satisfies DeskState)
+    expect(line()).toBeNull()
+    fire('desk', { app: 'thinking', muted: false } satisfies DeskState)
+    expect(line()).toBeNull()
+  })
+  it('asks for a call only with a bridge that can take one', async () => {
+    bridge(false); design = 'making'; mount(); await run(30_000); talk('listening', 'waiting'); await run(0)
+    expect(asked()).toBe(0)
+  })
+  it('asks every 5 s while a design is being made, and once when a talk ends', async () => {
+    bridge(); mount(); await run(20_000)
+    expect(asked()).toBe(0)
+    talk('listening', 'speaking', 'waiting'); await run(0)
+    expect(asked()).toBe(1)
+    await run(20_000)
+    expect(asked()).toBe(1)
+    design = 'making'; await run(60_000)
+    expect(asked()).toBeGreaterThan(5)
+  })
+  it('takes a due call once when the face is idle', async () => {
+    bridge(); design = 'making'; answer.body = due(); mount(); await run(20_000)
+    expect(call).toHaveBeenCalledTimes(1)
+    answer.body = due(3, 'b'); await run(5000)
+    expect(call).toHaveBeenCalledTimes(2)
+  })
+  it('a refused call is tried again at the next ask', async () => {
+    bridge(); design = 'making'; answer.body = due(); call.mockReturnValueOnce(false); mount(); await run(20_000)
+    expect(call).toHaveBeenCalledTimes(2)
+  })
+  it('a busy face waits: talking, muted, a card, a stranger, a face not yet known', async () => {
+    bridge(); design = 'making'; answer.body = due(); mount()
+    talk('listening'); await run(10_000); expect(call).not.toHaveBeenCalled()
+    fire('desk', { app: 'waiting', muted: true } satisfies DeskState); await run(10_000); expect(call).not.toHaveBeenCalled()
+    talk('waiting'); fire('desk-card', { kind: 'calendar', state: 'ok', heading: 'Today', lines: ['x'], holdMs: 30_000 }); draw(); await run(10_000); expect(call).not.toHaveBeenCalled()
+    await run(30_000); draw(); call.mockClear()
+    answer.body = due(4); fire('desk-seen', { x: 0, who: null }); await run(10_000); expect(call).not.toHaveBeenCalled()
+    fire('desk-who', { name: 'Robin' }); await run(5000); expect(call).toHaveBeenCalledTimes(1)
+    answer.body = due(5); fire('desk-seen', { x: 0, who: false }); await run(115_000); expect(call).toHaveBeenCalledTimes(1)
+    await run(10_000); expect(call).toHaveBeenCalledTimes(2)
+  })
+  it('403 stops the asking until the page loads again', async () => {
+    bridge(); design = 'making'; answer = { status: 403, body: {} }; mount(); await run(60_000)
+    expect(asked()).toBe(1)
+  })
+  it('a Hub error: asks again after 30 s', async () => {
+    bridge(); design = 'making'; answer = { status: 502, body: {} }; mount(); await run(5000)
+    expect(asked()).toBe(1)
+    await run(25_000); expect(asked()).toBe(1)
+    await run(10_000); expect(asked()).toBe(2)
+  })
+  it('the card stays through the listening of its talk, and a new talk closes it', () => {
+    bridge(); mount()
+    talk('listening', 'thinking'); fire('desk-card', ENG); talk('listening')
+    expect(card()!.props.leaving).toBe(false)
+    talk('speaking', 'listening', 'thinking', 'waiting')
+    expect(card()!.props.leaving).toBe(false)
+    expect(card()!.props.talking).toBe(false)
+    talk('listening')
+    expect(card()?.props.leaving ?? true).toBe(true)
+  })
+  it('a done card gives way to a due call for another job', async () => {
+    bridge(); design = 'making'; mount(); talk('listening'); fire('desk-card', ENG); talk('speaking', 'waiting')
+    card()!.props.onStatus('done'); answer.body = due(); await run(5000)
+    expect(call).toHaveBeenCalledTimes(1)
+    expect(card()?.props.leaving ?? true).toBe(true)
+  })
+})

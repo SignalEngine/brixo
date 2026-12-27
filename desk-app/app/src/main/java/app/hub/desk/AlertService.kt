@@ -331,12 +331,12 @@ class AlertService : Service() {
         }
 
         // POST /api/desk/alerts/<what> with this phone's id. done runs on the main thread, true on a 2xx.
-        fun call(c: Context, what: String, body: JSONObject = JSONObject(), done: (Boolean) -> Unit = {}) =
-            ask(c, what, body) { code, _ -> done(code in 200..299) }
+        fun call(c: Context, what: String, body: JSONObject = JSONObject(), pairing: Pairing? = Server.alertHub, done: (Boolean) -> Unit = {}) =
+            ask(c, what, body, pairing = pairing) { code, _ -> done(code in 200..299) }
 
         // The same, with the status (0 = not reached) and the Hub's error text.
-        fun ask(c: Context, what: String, body: JSONObject, seconds: Long = 10, done: (Int, String) -> Unit) {
-            val hub = Server.alertHub?.url ?: return done(0, "")
+        fun ask(c: Context, what: String, body: JSONObject, seconds: Long = 10, pairing: Pairing? = Server.alertHub, done: (Int, String) -> Unit) {
+            val hub = pairing?.url ?: return done(0, "")
             val req = Request.Builder().url("$hub/api/desk/alerts/$what").header("Origin", hub).header("Sec-Fetch-Site", "same-origin")
                 .post(body.put("device", device(c)).toString().toRequestBody("application/json".toMediaType())).build()
             val main = Handler(Looper.getMainLooper())
@@ -359,8 +359,8 @@ class AlertService : Service() {
         // The pairing check just passed: an earlier 401 no longer counts, also when the code is the same one.
         fun paired(c: Context) = prefs(c).edit().remove(REFUSED).apply()
 
-        fun claimed(c: Context) {
-            prefs(c).edit().putBoolean(ON, true).putString(ON_FOR, Server.alertHub?.origin).putBoolean(TAKEN, false).putBoolean(RELEASE_PENDING, false).remove(REFUSED).apply()
+        fun claimed(c: Context, pairing: Pairing) {
+            prefs(c).edit().putBoolean(ON, true).putString(ON_FOR, pairing.origin).putBoolean(TAKEN, false).putBoolean(RELEASE_PENDING, false).remove(REFUSED).apply()
             start(c)
         }
 

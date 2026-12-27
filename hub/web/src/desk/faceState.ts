@@ -46,7 +46,7 @@ export function previewMood(search: string, hasApp: boolean): Mood | null {
 // A card Hub built for the reply (hub/src/deskCards.ts): the page only draws it. sticky and mood come only from the app's own "Time's up" card.
 export type CardKind = 'calendar' | 'meal' | 'tasks' | 'timer' | 'reminder' | 'weather' | 'picture' | 'camera' | 'reply' | 'app' | 'menu' // menu: the page's own "Opening Spa…" card after a menu tile (Hub never sends it)
 // An app card (kind 'app') is a Hub app card drawn by the app's own component from `data`. One app list, the same as hub/src/quickCards.ts (a test checks they match).
-export const CARD_APPS = ['spa', 'kcal', 'tasks', 'hoover', 'sleep', 'shopping', 'water', 'habits', 'health', 'music', 'heaters', 'history', 'reminders', 'reading', 'mail', 'work'] as const
+export const CARD_APPS = ['spa', 'kcal', 'tasks', 'hoover', 'sleep', 'shopping', 'water', 'habits', 'health', 'music', 'heaters', 'history', 'reminders', 'reading', 'mail', 'work', 'engineer'] as const
 export type CardApp = typeof CARD_APPS[number]
 export const isCardApp = (v: unknown): v is CardApp => (CARD_APPS as readonly unknown[]).includes(v)
 export type Card = { kind: CardKind; state: 'loading' | 'ok' | 'empty' | 'error'; heading: string; lines: string[]; rows?: string[][]; image?: string; seconds?: number; sticky?: boolean; keep?: boolean; mood?: Mood; holdMs?: number; app?: CardApp; data?: any }

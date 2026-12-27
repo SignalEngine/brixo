@@ -1,3 +1,5 @@
+import { atDesk } from './deskFirst.js'
+import type { EngineerEnd, EngineerIo } from './partCall.js'
 import { actionFeature, featureOn, offReply } from './features.js'
 import type { Job, PartJobs, R as PartR } from './partJobs.js'
 import { getRoutine, findRoutine, listRoutines, deleteRoutine, setSchedule, saveRoutine, splitPlan, MAX_PLAN, NAME_MAX } from './routines.js'
@@ -264,6 +266,7 @@ export type IngestDeps = {
   // Brixo on his Windows laptop (laptop.ts). Needs allowStack AND confirmStack: only the desk has a spoken yes.
   laptop?: LaptopPort
   partJobs?: PartJobs // the 3D-print design jobs (partJobs.ts); used only while the `engineer` extra is on
+  part?: { show: (job: number) => void; why: () => 'silence' | 'stop' | null } // desk voice: the design card goes up, and a silent question is noticed
   nameStack?: (question: string) => Promise<string | null> // desk only: asks a question whose answer is his next words (conversation.ts askName)
   // The robot hoover. Same trust rule: only with allowStack. Low stakes and reversible, so no confirmStack.
   hoover?: Hoover
@@ -1327,13 +1330,87 @@ async function routePartRequest(store: Store, text: string, at: string, deps: In
   return { saved: [], reply: start.reply, entryKeys: start.entryKeys }
 }
 
+const NEW_ONE = /^\W*(a new one|new one|something new|something else|start again|new|no)\W*$/i
+const CARRY = /^\W*(carry on|continue|yes|that one)\W*$/i
+const MAKE_Q = 'What shall we make?'
+// The docked phone's Engineer: the tile, and he calls back about a design. Code only; the words reach the job, never the talk model.
+export async function engineerTalk(store: Store, deps: IngestDeps, o: EngineerIo): Promise<EngineerEnd> {
+  if (!featureOn('engineer')) return offReply('engineer')
+  if (!deps.allowStack || deps.forwarded) return STACK_DENIED
+  if (!deps.partJobs) return STACK_OFF
+  const jobs = deps.partJobs
+  return o.call ? calledBack(store, jobs, o) : tileTalk(jobs, o)
+}
+async function tileTalk(jobs: NonNullable<IngestDeps['partJobs']>, o: EngineerIo): Promise<EngineerEnd> {
+  const drive = (r: PartR): Promise<string> | string => (r.kept ? r.reply : jobs.talk(r, o.ask, { show: o.show, silent: (id) => { if (o.why() === 'silence') void jobs.unanswered(id) } }))
+  const make = async (q: string): Promise<string> => {
+    const words = await o.ask(q)
+    if (words === null || jobs.isStop(words) || jobs.isNo(words)) return LEFT
+    if (words.length > STACK_MAX_CHARS) return STACK_DENIED
+    const id = jobs.create({ words, at: new Date().toISOString() }).id
+    o.show(id)
+    o.say("Got it. A quick question or two, then I'll show you.")
+    return drive(await jobs.think(id, true))
+  }
+  const j = jobs.forTile()
+  if (!j) return make(MAKE_Q)
+  if (j.status === 'thinking' || j.status === 'picturing' || j.status === 'working' || j.status === 'finishing') {
+    return { line: `I'm still working on it. ${jobs.callable() ? "I'll call you when it's ready." : "I'll send it to your phone."}` }
+  }
+  o.show(j.id)
+  if (j.status === 'done') return make('Your last print file is here if you need it. What shall we make next?')
+  for (const q of ['You have a design waiting. Carry on with it, or make something new?', 'Carry on, or something new?']) {
+    const a = await o.ask(q)
+    if (a === null) { if (o.why() === 'silence') await jobs.unanswered(j.id); return LEFT }
+    if (CARRY.test(a)) return drive(jobs.answer(j.id, 'carry on', true))
+    if (NEW_ONE.test(a)) return make(MAKE_Q)
+    if (jobs.isStop(a)) return LEFT
+  }
+  return LEFT
+}
+
+// Room talk guard: until one answer is accepted, only a fixed reply is taken as said; any other words are read back first.
+async function calledBack(store: Store, jobs: NonNullable<IngestDeps['partJobs']>, o: EngineerIo): Promise<EngineerEnd> {
+  if (!atDesk(store, new Date().toISOString()) || !jobs.callable()) return '' // away, quiet mode or cooking: left for the time-out: the phone notice reaches him
+  const j = jobs.takeCall()
+  if (!j) return ''
+  o.show(j.id)
+  if (j.status === 'done') {
+    return { line: jobs.callLine(j), played: (ok) => void jobs.endCall(j.id, ok ? 'heard' : o.why() === 'stop' ? 'stop' : 'missed') }
+  }
+  let accepted = false, refused = false, first = true
+  const ask = async (q: string): Promise<string | null> => {
+    const a = await o.ask(first ? jobs.callLine(j) : q)
+    first = false
+    if (a === null || accepted) return a
+    const now = jobs.get(j.id)
+    if (!now || !(jobs.fixedReply(now, a) || (await o.confirm(`Did you say: "${a}"?`)))) { refused = !!now; return null }
+    accepted = true
+    o.accept()
+    jobs.answered(j.id)
+    return a
+  }
+  // A stuck job takes "carry on" first. The rest are the job's own questions, asked through the guard.
+  try {
+    let r: PartR | null = { ok: true, reply: '', job: j }
+    if (j.status === 'failed') { const a = await ask(''); r = a === null ? null : jobs.answer(j.id, a, true) }
+    let line = !r ? '' : r.kept ? r.reply : await jobs.talk(r, ask, { show: o.show, silent: (id) => { if (accepted && o.why() === 'silence') void jobs.unanswered(id) } })
+    if (!accepted) {
+      await jobs.endCall(j.id, o.why() === 'stop' ? 'stop' : 'missed')
+      line = refused && !o.why() ? 'OK, nothing changed. Say my name to change it.' : ''
+    }
+    return { line }
+  } catch (e) { await jobs.endCall(j.id, 'missed'); throw e } // else the sweep would skip this call until a restart
+}
 const engineerOn = (deps: IngestDeps): boolean => featureOn('engineer') && !!deps.partJobs
 
 // What a job call says back: the AI's words are untrusted data, so the reply is flagged.
 const partResult = (r: PartR | string): Result => ({ saved: [], entryKeys: [], reply: typeof r === 'string' ? r : r.reply, untrusted: true })
 // Voice asks the rest of the questions aloud, one by one; text and the app return the first question as the reply.
 async function partDrive(r: PartR, deps: IngestDeps): Promise<string> {
-  return deps.nameStack && !r.kept ? deps.partJobs!.talk(r, deps.nameStack) : r.reply
+  return deps.nameStack && !r.kept
+    ? deps.partJobs!.talk(r, deps.nameStack, deps.part && { show: deps.part.show, silent: (id) => { if (deps.part!.why() === 'silence') void deps.partJobs!.unanswered(id) } })
+    : r.reply
 }
 // "a bracket for that", just after a photo: the photo he means goes with the new design.
 // "That", "those" and "here" count only at the end: "a stand that holds my iPad" points at nothing.

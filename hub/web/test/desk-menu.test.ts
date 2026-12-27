@@ -305,7 +305,7 @@ describe('five tiles and a grid of eight (2026-11-24)', () => {
 })
 
 describe('the app tiles (2026-11-27)', () => {
-  const APPS = ['mood', 'games', 'cook', 'russian', 'weather', 'water', 'heaters', 'hoover', 'reminders', 'shopping', 'lifehub']
+  const APPS = ['mood', 'games', 'cook', 'engineer', 'russian', 'weather', 'water', 'heaters', 'hoover', 'reminders', 'shopping', 'lifehub']
   const raw = (name: string, tall = true, onPick = (_: number) => {}) => MenuPanel({ view: previewMenu(`?game=menu&state=${name}`, false, tall)!, onPick, onStop: () => {} }) as V
   const strips = (p: V) => all(p, cls('desk-menu-strip')).map((s) => [s.props['data-dir'], s.props['data-on'] === '', s.props['data-cur'] === ''])
   it('the lists: the face menu order; the games grid ends with Back; Hub knows the same app tiles', () => {
@@ -320,9 +320,9 @@ describe('the app tiles (2026-11-27)', () => {
     expect(MENU_MOODS_NOW).toEqual(['cheeky', 'grumpy', 'rude', 'normal', 'back'])
     expect(kotlin).toContain(`val MOODS = listOf(${MENU_MOODS_NOW.map((a) => `"${a}"`).join(', ')})`)
   })
-  it('the open preview renders eleven tile names ending with Life Hub', () => {
+  it('the open preview renders twelve tile names ending with Life Hub', () => {
     expect(all(raw('open'), cls('desk-menu-name')).map(text)).toEqual([
-      'Mood', 'Games', 'Cook', 'Russian', 'Weather', 'Water', 'Heaters', 'Hoover', 'Reminders', 'Shopping', 'Life Hub',
+      'Mood', 'Games', 'Cook', 'Engineer', 'Russian', 'Weather', 'Water', 'Heaters', 'Hoover', 'Reminders', 'Shopping', 'Life Hub',
     ])
   })
   it('Life Hub has a named tile with a line icon', () => {
@@ -337,9 +337,9 @@ describe('the app tiles (2026-11-27)', () => {
     expect(view('open', { tiles: APPS, top: 99, strip: 'left' })).toMatchObject({ top: 0, strip: null })
     expect(view('open', { tiles: APPS, cur: 9, fill: 1000 }).cur).toBe(9)
   })
-  it('eleven tiles upright scroll: both strips are always there, shown only where there are rows; the ring is on the strip under the finger', () => {
+  it('twelve tiles upright scroll: both strips are always there, shown only where there are rows; the ring is on the strip under the finger', () => {
     const p = raw('open')
-    expect(tiles(p)).toHaveLength(11); expect(p.props['data-n']).toBe(8); expect(p.props['data-scroll']).toBe('')
+    expect(tiles(p)).toHaveLength(12); expect(p.props['data-n']).toBe(8); expect(p.props['data-scroll']).toBe('')
     expect(strips(p)).toEqual([['up', false, false], ['down', true, false]])
     expect(strips(raw('scrolled'))).toEqual([['up', true, false], ['down', false, false]])
     const m = raw('more'); expect(strips(m)[1]).toEqual(['down', true, true]); expect(all(m, (x) => x.type === 'i')[0].props.style).toBe('--fill:700ms')

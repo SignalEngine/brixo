@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Brixo's face</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width">
+<style>html,body{margin:0;background:transparent;overflow:hidden}:root{--black:#000;--lcd-fg:#2fd4b0;--ease:cubic-bezier(.3, .7, .2, 1);--ink:#eef3f1;--ink-rgb:238, 243, 241;--bezel:#2fd4b0;--accent-rgb:47, 212, 176;--white:#fff;--shadow:#00000059;--bad:#ff6b6b;--blue:#9db4ff;--dim:#a3aeaa}
+@media (prefers-reduced-motion: reduce){@keyframes chip-fade { 
+  0%, 100% { opacity: 0; }
+  17%, 75% { opacity: 1; }
+}}
+.desk{position: fixed; inset: 0px; width: 100%; height: 100%; margin: 0px; padding: 0px; border: 0px; overflow: hidden; background: var(--black); color: var(--lcd-fg); font: 600 4vmin / 1.3 Figtree, system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: none;}
+.desk:focus-visible{outline: none;}
+.desk:focus-visible::after{content: ""; position: fixed; inset: 1vmin; border: 1vmin solid var(--lcd-fg); border-radius: 3vmin; pointer-events: none; z-index: 50;}
+.desk-stage{position: absolute; inset: 0px; display: block; transform-origin: 50% 0px; transition: transform 150ms var(--ease), scale 240ms ease-in-out, translate 240ms ease-in-out;}
+.desk-stage{animation: 260ms cubic-bezier(0.2, 0.7, 0.3, 1) 0s 1 normal both running desk-in;}
+.desk-symbols{position: absolute; width: 0px; height: 0px;}
+.desk-breath, .desk-fx, .desk-glass, .desk-breath *, .desk-fx *{position: absolute; display: block;}
+.desk{--u0: min(calc((100vh - 4vmin) / 98.4), calc(100vw / 123.7)); --u: var(--u0); --eyey: calc((100vh + 4vmin - 98.4 * var(--u0)) / 2 + 46.4 * var(--u0)); --mouthy: calc(var(--eyey) + 30 * var(--u0)); --t: 220ms; --e: cubic-bezier(.2, .8, .2, 1); --gx: 0; --gy: 0; --mx: 0; --my: 0; --ey: 0; --es: 1; --er: 7.5; --lt: 0; --lr: 0; --lb: 0; --bo: 0; --by: 0; --br: 0; --bd: path("M3 6 Q12 6 21 6"); --ss: 1; --tilt: 0deg; --lift: 0; --bob: 0; --face-dim: 1; --eye: var(--ink); --glowc: var(--ink-rgb); --glow: 1; --teal: var(--bezel); --tealc: var(--accent-rgb); --blush: 0; --sd: path("M5 4 C11 8.5 21 8.5 27 4"); --sf: 0; --mo: 1; --ro: 0; --mox: 0;}
+@media (orientation: portrait){.desk{--eyey: max(24vh, calc(46.4 * var(--u0) + 4vmin)); --mouthy: 72vh;}}
+.desk[data-style="eyes"]{--eyey: 50vh;}
+.desk-eye, .desk-mouth, .desk-blush, .desk-cup{--u: calc(var(--u0) * 1.35);}
+.desk-breath{inset: 0px; opacity: var(--face-dim); transition: opacity 300ms ease-out;}
+.desk-head{inset: 0px; transform-origin: 50% 50%; transform: translateY(calc(var(--lift) * var(--u))) rotate(var(--tilt)); transition: transform var(--t) var(--e);}
+.desk-eyes{left: 50%; top: var(--eyey); width: 0px; height: 0px; transform: translateY(calc(var(--bob) * var(--u))); transition: transform 120ms ease-out, opacity 250ms ease-out;}
+.desk-eye{top: calc(-13.5 * var(--u)); width: calc(22 * var(--u)); height: calc(27 * var(--u)); transform: translate(calc((var(--gx) + var(--mx)) * var(--u)), calc((var(--gy) + var(--my) + var(--ey)) * var(--u)))
+             scaleX(calc(1 + (var(--gx) + var(--mx)) * var(--s) * .012)); transition: transform var(--t) var(--e);}
+.desk-eye.l{left: calc(-30 * var(--u0) - 11 * var(--u)); --s: 1;}
+.desk-eye.r{left: calc(30 * var(--u0) - 11 * var(--u)); --s: -1;}
+.desk-eye-in{inset: 0px; transform: scale(var(--es)); transition: transform var(--t) var(--e);}
+.desk-ball{inset: 0px; border-radius: calc(var(--er) * var(--u)); background-color: var(--eye); background-image: radial-gradient(ellipse 75% 65% at 50% 40%, color-mix(in srgb, var(--white) 95%, transparent) 0%, color-mix(in srgb, var(--white) 0%, transparent) 70%),
+                    radial-gradient(ellipse 100% 100% at 50% 45%, transparent 55%, color-mix(in srgb, var(--black) 34%, transparent) 100%); box-shadow: inset 0 calc(-1.8 * var(--u)) calc(2.6 * var(--u)) var(--shadow), inset 0 0 0 calc(.3 * var(--u)) color-mix(in srgb, var(--white) 22%, transparent); transition: border-radius var(--t) var(--e), background-color var(--t) linear;}
+.desk-spec{left: calc(2.6 * var(--u)); top: calc(2.6 * var(--u)); width: calc(7 * var(--u)); height: calc(3.6 * var(--u)); border-radius: 50%; background: radial-gradient(closest-side, var(--white) 55%, color-mix(in srgb, var(--white) 0%, transparent) 100%); transform: translate(calc((var(--gx) + var(--mx)) * -.3 * var(--u)), calc((var(--gy) + var(--my)) * -.3 * var(--u))) rotate(-24deg) scale(var(--ss)); transition: transform var(--t) var(--e);}
+.desk-spec2{right: calc(3 * var(--u)); bottom: calc(3.4 * var(--u)); width: calc(2.2 * var(--u)); height: calc(2.2 * var(--u)); border-radius: 50%; background: color-mix(in srgb, var(--white) 55%, transparent); transform: translate(calc((var(--gx) + var(--mx)) * -.18 * var(--u)), calc((var(--gy) + var(--my)) * -.18 * var(--u))) scale(var(--ss)); transition: transform var(--t) var(--e);}
+.desk-lid{background: var(--black); transition: transform var(--t) var(--e);}
+.desk-lid.t{left: -50%; width: 200%; height: 130%; bottom: 100%; transform-origin: 50% 100%; transform: translateY(calc(var(--lt) * var(--u))) rotate(calc(var(--lr) * var(--s) * -1deg)); box-shadow: 0 calc(1.2 * var(--u)) calc(2.2 * var(--u)) var(--shadow);}
+.desk-lid.b{left: calc(-9 * var(--u)); width: calc(40 * var(--u)); height: calc(40 * var(--u)); top: 100%; border-radius: 50% 50% 0px 0px / 80% 80% 0px 0px; transform: translateY(calc(var(--lb) * -1 * var(--u)));}
+.desk-bloom{inset: calc(-14 * var(--u)); border-radius: 50%; opacity: var(--glow); background: radial-gradient(closest-side, rgba(var(--glowc), .26) 0%, rgba(var(--glowc), .12) 50%, rgba(var(--glowc), 0) 100%); transform: translateY(calc((var(--lt) - var(--lb)) / 2 * var(--u))) scaleY(calc(1 - (var(--lt) + var(--lb)) / 30)); transition: transform var(--t) var(--e), opacity var(--t) linear;}
+.desk-brow{left: calc(-2 * var(--u)); top: calc(-15 * var(--u)); width: calc(26 * var(--u)); height: calc(13 * var(--u)); overflow: visible; opacity: var(--bo); transform: translate(calc((var(--gx) + var(--mx)) * -.4 * var(--u)), calc((var(--by) + (var(--gy) + var(--my)) * -.4) * var(--u))) scaleX(var(--s)) rotate(calc(var(--br) * 1deg)); transition: transform var(--t) var(--e), opacity var(--t) linear;}
+.desk-brow path{position: static; fill: none; stroke: var(--eye); stroke-width: 2.5; stroke-linecap: round; d: var(--bd); transition: d var(--t) var(--e), stroke var(--t) linear;}
+.desk-blush{top: calc(var(--eyey) + 13 * var(--u)); width: calc(18 * var(--u)); height: calc(10 * var(--u)); border-radius: 50%; opacity: var(--blush); background: radial-gradient(closest-side, color-mix(in srgb, var(--bad) 60%, transparent), color-mix(in srgb, var(--bad) 22%, transparent) 55%, transparent); transition: opacity 300ms ease-out;}
+.desk-blush.l{left: calc(50% - 30 * var(--u0) - 20.5 * var(--u));}
+.desk-blush.r{left: calc(50% + 30 * var(--u0) + 2.5 * var(--u));}
+.desk-mouth{left: 50%; top: var(--mouthy); width: 0px; height: 0px; transform: translate(calc(((var(--gx) + var(--mx)) * .35 + var(--mox)) * var(--u)), calc((var(--gy) + var(--my)) * .3 * var(--u))); transition: transform var(--t) var(--e);}
+.desk-mouth svg{overflow: visible;}
+.desk-smile{left: calc(-16 * var(--u)); top: calc(-6 * var(--u)); width: calc(32 * var(--u)); height: calc(12 * var(--u)); opacity: var(--mo); transition: opacity 150ms linear; filter: drop-shadow(0 0 calc(1.6 * var(--u)) rgba(var(--glowc), calc(.55 * var(--glow))));}
+.desk-smile path{position: static; fill: var(--eye); fill-opacity: var(--sf); stroke: var(--eye); stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; d: var(--sd); transition: d var(--t) var(--e), fill-opacity var(--t) linear, fill var(--t) linear, stroke var(--t) linear;}
+.desk-smile path.desk-sgloss{fill: none; stroke: color-mix(in srgb, var(--white) 85%, transparent); stroke-width: 0.8; transform: translateY(-0.35px); stroke-dasharray: 0, 12, 20, 100;}
+.desk-talk{left: calc(-16 * var(--u)); top: calc(-7 * var(--u)); width: calc(32 * var(--u)); height: calc(14 * var(--u)); opacity: var(--ro); transition: opacity 150ms linear;}
+.desk-talk rect{position: static; fill: var(--lcd-fg); x: -11px; y: -1px; width: 22px; height: 2px; rx: 1px; transition: x 90ms ease-out, y 90ms ease-out, width 90ms ease-out, height 90ms ease-out, rx 90ms ease-out, transform 70ms ease-out;}
+.desk-mglow{left: calc(-19 * var(--u)); top: calc(-9 * var(--u)); width: calc(38 * var(--u)); height: calc(18 * var(--u)); border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgba(var(--tealc), .5), rgba(var(--tealc), 0)); transform: scale(0.6, 0.4); transition: transform 120ms ease-out, opacity 150ms linear;}
+.desk[data-face="talking"]{--mo: 0; --ro: 1;}
+.desk[data-face="talking"] .desk-talk rect{fill: var(--teal);}
+.desk[data-face="talking"] .desk-mglow{opacity: 1;}
+.desk[data-mouth="open"] .desk-talk rect{x: -11px; y: -6px; width: 22px; height: 12px; rx: 5px;}
+.desk[data-mouth="wide"] .desk-talk rect{x: -15px; y: -3px; width: 30px; height: 6px; rx: 3px;}
+.desk[data-mouth="round"] .desk-talk rect{x: -6px; y: -6.5px; width: 12px; height: 13px; rx: 6px;}
+.desk[data-face="talking"][data-mouth] .desk-talk rect{transform-box: fill-box; transform-origin: center center; transform: scaleY(calc(.55 + var(--jaw, .7) * .65));}
+.desk[data-mouth="open"] .desk-mglow{transform: scale(0.85, 0.9);}
+.desk[data-mouth="wide"] .desk-mglow{transform: scale(1, 0.7);}
+.desk[data-mouth="round"] .desk-mglow{transform: scale(0.5, 1);}
+.desk[data-face="talking"][data-mouth="open"]{--bob: -.5;}
+.desk[data-face="talking"][data-mouth="wide"]{--bob: -.9;}
+.desk[data-face="talking"][data-mouth="round"]{--bob: .3;}
+.desk[data-mouth="mbp"] .desk-talk rect{x: -10px; y: -1px; width: 20px; height: 2px; rx: 1px;}
+.desk[data-mouth="fv"] .desk-talk rect{x: -9px; y: -1.5px; width: 18px; height: 3px; rx: 1.5px;}
+.desk[data-mouth="o"] .desk-talk rect{x: -6px; y: -6.5px; width: 12px; height: 13px; rx: 6px;}
+.desk[data-mouth="u"] .desk-talk rect{x: -4px; y: -4.5px; width: 8px; height: 9px; rx: 4px;}
+.desk[data-mouth="e"] .desk-talk rect{x: -15px; y: -3px; width: 30px; height: 6px; rx: 3px;}
+.desk[data-mouth="ai"] .desk-talk rect{x: -11px; y: -6px; width: 22px; height: 12px; rx: 5px;}
+.desk[data-mouth="l"] .desk-talk rect{x: -9px; y: -4px; width: 18px; height: 8px; rx: 4px;}
+.desk[data-face="talking"][data-mouth="mbp"] .desk-talk rect, .desk[data-face="talking"][data-mouth="fv"] .desk-talk rect{transform: scaleY(1);}
+.desk[data-face="talking"][data-mouth="o"] .desk-talk rect, .desk[data-face="talking"][data-mouth="u"] .desk-talk rect{transform: scaleY(clamp(.85, calc(.55 + var(--jaw, .7) * .65), 1.1));}
+.desk[data-mouth="mbp"] .desk-mglow{transform: scale(0.9, 0.3);}
+.desk[data-mouth="fv"] .desk-mglow{transform: scale(0.85, 0.4);}
+.desk[data-mouth="o"] .desk-mglow{transform: scale(0.5, 1);}
+.desk[data-mouth="u"] .desk-mglow{transform: scale(0.4, 0.8);}
+.desk[data-mouth="e"] .desk-mglow{transform: scale(1, 0.7);}
+.desk[data-mouth="ai"] .desk-mglow{transform: scale(0.85, 0.9);}
+.desk[data-mouth="l"] .desk-mglow{transform: scale(0.7, 0.8);}
+.desk[data-face="talking"][data-mouth="mbp"]{--bob: 0;}
+.desk[data-face="talking"][data-mouth="fv"]{--bob: -.2;}
+.desk[data-face="talking"][data-mouth="o"]{--bob: .3;}
+.desk[data-face="talking"][data-mouth="u"]{--bob: .3;}
+.desk[data-face="talking"][data-mouth="e"]{--bob: -.9;}
+.desk[data-face="talking"][data-mouth="ai"]{--bob: -.5;}
+.desk[data-face="talking"][data-mouth="l"]{--bob: -.4;}
+.desk[data-mood="happy"]{--lb: 18; --ey: -2; --es: 1.08; --blush: .55; --sd: path("M3 3 C9 11.5 23 11.5 29 3"); --tilt: 3deg;}
+.desk[data-mood="proud"]{--lb: 8; --lt: 4; --lift: -3; --bo: 1; --by: -2; --br: 9; --bd: path("M3 7 Q12 4 21 6"); --blush: .3; --sd: path("M5 4 C11 9 21 9.5 27 3"); --tilt: -2deg;}
+.desk[data-mood="excited"]{--es: 1.2; --lb: 6; --er: 9; --ss: 1.6; --blush: .6; --sd: path("M4 2 C8 14 24 14 28 2"); --sf: 1; --tilt: 4deg;}
+.desk[data-mood="excited"][data-move="wave"]{--sd: path("M3 3 C9 11.5 23 11.5 29 3"); --sf: 0;}
+.desk[data-mood="thinking"]{--eye: var(--teal); --glowc: var(--tealc); --mx: -4; --my: -4; --mox: 4; --sd: path("M10 6 C14 6 18 5.5 22 5"); --tilt: -3deg;}
+.desk[data-mood="thinking"] .desk-eye.r{--lt: 8; --lr: -5;}
+.desk[data-mood="thinking"] .desk-eye.l{--bo: 1; --by: -4; --bd: path("M3 7 Q11 1 21 5");}
+.desk[data-mood="curious"]{--tilt: -5deg; --mo: 0; --ro: 1; --mox: 3;}
+.desk[data-mood="curious"] .desk-eye.r{--es: 1.22; --bo: 1; --by: -6; --bd: path("M3 5 Q13 0 21 7"); --ss: 1.3;}
+.desk[data-mood="curious"] .desk-eye.l{--lt: 4; --es: .92;}
+.desk[data-mood="surprised"]{--er: 11; --es: 1.12; --ss: 1.5; --bo: 1; --by: -6; --bd: path("M3 9 Q12 0 21 9"); --mo: 0; --ro: 1;}
+.desk[data-mood="sorry"]{--lt: 9; --lr: 15; --my: 3; --es: .96; --bo: 1; --by: 3; --br: -13; --glow: .6; --glowc: 150, 185, 235; --sd: path("M8 8 C13 3.5 19 3.5 24 8"); --tilt: -4deg;}
+.desk[data-mood="worried"]{--es: .92; --lt: 2; --lr: 9; --lb: 3; --my: 1; --bo: 1; --by: -3; --br: -22; --glowc: 170, 200, 240; --sd: path("M6 6 C11 1.5 21 10.5 26 6"); --tilt: 3deg;}
+.desk[data-mood="sleepy"]:not([data-emo]){--lt: 16; --lr: 4; --lb: 2; --ey: 2; --face-dim: .55; --glow: .6; --sd: path("M11 6 C14 7 18 7 21 6"); --tilt: 4deg;}
+.desk[data-mood="dead"]{--tilt: 7deg; --lift: 2; --sd: path("M7 6 C10 3 13 9 16 6 C19 3 22 9 25 6");}
+.desk:not([data-face="talking"]) .desk-talk{filter: drop-shadow(0 0 calc(1.6 * var(--u)) rgba(var(--glowc), calc(.55 * var(--glow))));}
+.desk:not([data-face="talking"]) .desk-talk rect{fill: var(--eye);}
+.desk-talk circle.desk-tspec{position: static; fill: color-mix(in srgb, var(--white) 75%, transparent); r: 0; opacity: 0; transition: opacity 150ms linear;}
+.desk:not([data-face="talking"])[data-mood="curious"] .desk-tspec{cx: -1.1px; cy: -1.2px; r: 0.8px; opacity: 1;}
+.desk:not([data-face="talking"])[data-mood="surprised"] .desk-tspec{cx: -1.8px; cy: -2.9px; r: 1.1px; opacity: 1;}
+.desk:not([data-face="talking"])[data-mood="curious"] .desk-talk rect{x: -3px; y: -3px; width: 6px; height: 6px; rx: 3px;}
+.desk:not([data-face="talking"])[data-mood="surprised"] .desk-talk rect{x: -4.5px; y: -5.5px; width: 9px; height: 11px; rx: 4.5px;}
+.desk[data-mood="really"]{--tilt: 3deg; --mox: -2; --sd: path("M8 7 C13 7 20 6.5 25 4");}
+.desk[data-mood="really"] .desk-eye.l{--lt: 11; --lb: 7; --bo: 1; --by: 8; --br: 9;}
+.desk[data-mood="really"] .desk-eye.r{--lt: 5; --bo: 1; --by: -5; --br: 5; --bd: path("M3 5 Q13 0 21 7");}
+.desk.snap{--t: 120ms; --e: cubic-bezier(.3, 1.6, .5, 1);}
+.desk.snap:not([data-face="thinking"]):not([data-mood="sorry"]):not([data-mood="worried"]) .desk-eyes{animation: 260ms ease-out 0s 1 normal none running desk-squash;}
+.desk.joy .desk-ball, .desk.joy .desk-lid, .desk.joy .desk-bloom{opacity: 0;}
+.desk.joy .g-joy{opacity: 1;}
+.desk.blink .desk-eye-in{animation: 200ms ease-in-out 0s 1 normal none running desk-blink;}
+.desk.blink2 .desk-eye-in{animation: 190ms ease-in-out 0s 2 normal none running desk-blink;}
+.desk.breathing .desk-breath{animation: 2600ms ease-in-out 0s infinite alternate none running desk-breathe;}
+.desk.breathing[data-mood="sleepy"]:not([data-emo]) .desk-breath{animation-duration: 3800ms;}
+.desk[data-mood="excited"] .desk-breath{animation: 400ms cubic-bezier(0.3, 1.6, 0.5, 1) 0s 1 normal none running desk-hop;}
+.desk.perk{--es: 1.07; --ey: -1.2;}
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).wink{--tilt: 2deg;}
+.desk[data-face="idle"]:not([data-mood]):not([data-card]).wink .desk-eye.l .desk-eye-in{animation: 500ms ease-in-out 0s 1 normal none running desk-wink;}
+.desk-cup{position: absolute; display: block; left: calc(50% - 4.5 * var(--u)); top: calc(var(--mouthy) - 10 * var(--u)); width: calc(9 * var(--u)); height: calc(12 * var(--u)); border-radius: 0 0 calc(2 * var(--u)) calc(2 * var(--u)); outline: calc(.6 * var(--u)) solid var(--lcd-fg); background: color-mix(in srgb, var(--blue) 70%, transparent); transform-origin: 50% 100%; transform: translateY(calc(30 * var(--u))); opacity: 0; pointer-events: none;}
+@media (prefers-reduced-motion: no-preference){.desk[data-mood="excited"][data-move="excited"] .desk-head, .desk[data-mood="excited"][data-move="wave"] .desk-head{animation: 1600ms ease 0s 1 normal both running desk-wiggle;}}
+.desk[data-move="wave"] .desk-p.hand{display: block; --pc: var(--teal); --pg: color-mix(in srgb, var(--teal) 80%, transparent); transform-origin: 40% 100%; animation: 1800ms ease-in-out 0s 1 normal both running desk-p-wave;}
+.desk[data-move="salute"] .desk-p.salute{display: block; --pc: var(--teal); --pg: color-mix(in srgb, var(--teal) 80%, transparent); transform-origin: 100% 60%; transform: rotate(-12deg); animation: 1600ms ease 0s 1 normal both running desk-p-salute;}
+.desk[data-move="salute"] .desk-breath{animation: 1600ms ease 0s 1 normal both running desk-salute-nod;}
+.desk[data-mood="calm"] *, .desk:not([data-mood]) *{transition-duration: 300ms; transition-timing-function: ease-out;}
+.desk[data-mood="calm"] .desk-talk rect, .desk:not([data-mood]) .desk-talk rect{transition-duration: 90ms, 90ms, 90ms, 90ms, 90ms, 70ms;}
+.desk[data-emo] .desk-head, .desk[data-emo] .desk-eye, .desk[data-emo] .desk-eye-in, .desk[data-emo] .desk-lid, .desk[data-emo] .desk-bloom, .desk[data-emo] .desk-brow, .desk[data-emo] .desk-brow path, .desk[data-emo] .desk-mouth, .desk[data-emo] .desk-smile path, .desk[data-emo] .desk-glyph{transition: none;}
+.desk:not([data-face="error"]) .g-err{transition: none;}
+.desk-fx{left: 50%; top: calc(var(--eyey) - 38 * var(--u0)); width: 0px; height: 0px; transform: translate(calc(var(--gx) * -.5 * var(--u)), calc(var(--gy) * -.5 * var(--u))); transition: transform var(--t) var(--e);}
+.desk-p{display: none; overflow: visible; will-change: transform, opacity; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--w) * var(--u)); color: var(--pc, var(--white)); filter: drop-shadow(0 0 calc(1.3 * var(--u)) var(--pg, color-mix(in srgb, var(--white) 80%, transparent)));}
+.desk-p *{position: static;}
+.desk[data-mood="thinking"] .desk-p.dot{display: block; animation: desk-p-dot 2400ms ease-in-out var(--d, 0ms) infinite both;}
+.desk[data-mood="curious"] .desk-p.q{display: block; transform-origin: 50% 100%; animation: 420ms cubic-bezier(0.3, 1.6, 0.5, 1) 0s 1 normal both running desk-p-pop, 1700ms ease-in-out 420ms infinite alternate none running desk-p-sway;}
+.desk[data-mood="surprised"] .desk-p.tick{display: block; transform-origin: 50% 100%; animation: 320ms cubic-bezier(0.3, 1.6, 0.5, 1) 0s 1 normal both running desk-p-pop;}
+.desk[data-mood="worried"] .desk-p.drop{display: block; animation: 2400ms ease-in 300ms infinite normal both running desk-p-drop;}
+.desk[data-mood="sleepy"]:not([data-emo]) .desk-p.z{display: block; --pc: var(--dim); --pg: color-mix(in srgb, var(--ink) 22%, transparent); animation: desk-p-zzz 4200ms linear var(--d, 0ms) infinite both;}
+.desk-p.puff{display: block; opacity: 0; --pc: var(--eye);}
+.desk-glass{inset: 0px; pointer-events: none; display: none; background: radial-gradient(ellipse 62% 74% at 50% 44%, rgba(var(--glowc), .055), rgba(var(--glowc), 0) 72%),
+              radial-gradient(ellipse 75% 75% at 50% 50%, transparent 60%, color-mix(in srgb, var(--black) 70%, transparent) 100%);}
+.desk.plate .desk-glass{display: block;}
+.desk:is([data-face="listening"], [data-face="thinking"]:where(:not([data-mood])), [data-face="error"], [data-face="offline"], [data-face="muted"]){--sd: path("M6 6 C12 6 20 6 26 6");}
+.desk-ring, .desk-ping{inset: calc(-2.5 * var(--u)); border: calc(1.2 * var(--u)) solid var(--teal); border-radius: calc((var(--er) + 2.5) * var(--u)); opacity: 0; transition: opacity 150ms linear;}
+.desk-glyph{inset: 0px; width: 100%; height: 100%; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;}
+.desk-glyph path{position: static; opacity: 0; transition: opacity 150ms linear;}
+.desk .desk-glyph :is(.g-joy, .g-hum, .g-dead){transition: none; filter: drop-shadow(0 0 calc(1.6 * var(--u)) rgba(var(--glowc), .55));}
+.desk[data-face="listening"]{--tilt: 5deg;}
+.desk[data-face="listening"] .desk-breath{animation: 2600ms ease-in-out 0s infinite normal none running desk-listen-nod;}
+.desk[data-emo][data-face="listening"] .desk-breath{animation: auto ease 0s 1 normal none running none;}
+.desk[data-face="listening"] .desk-ring{opacity: 1;}
+.desk[data-face="listening"] .desk-ping{animation: 1400ms ease-out 0s infinite normal none running talk-ping;}
+.desk[data-face="thinking"]:where(:not([data-mood])){--eye: var(--teal); --glowc: var(--tealc); --mx: -3; --my: -3;}
+.desk[data-face="thinking"]:where(:not([data-mood])) .desk-eyes{animation: desk-look 2400ms var(--ease) infinite;}
+.desk:is([data-face="error"], [data-face="offline"]){--glow: 0;}
+.desk:is([data-face="error"], [data-face="offline"]) .desk-ball{opacity: 0;}
+.desk[data-face="error"] .g-err, .desk[data-face="offline"] .g-off{opacity: 1;}
+.desk[data-face="muted"]{--lt: 16; --lr: 4; --lb: 2;}
+.desk[data-face="muted"] .desk-eye-in{transform-origin: 50% 76%; transform: scale(var(--es), calc(var(--es) * .11));}
+.desk[data-face="muted"] .desk-eyes{opacity: 0.4;}
+.desk[data-face="muted"] .desk-smile{opacity: 0.4;}
+.desk[data-face="muted"] .desk-breath{animation: auto ease 0s 1 normal none running none;}
+.desk[data-face="muted"] *{animation-play-state: paused;}
+.desk[data-face="muted"] .desk-stage{animation-play-state: running;}
+.desk[data-face="muted"] .desk-smile path:not(.desk-sgloss){stroke-width: 1.5;}
+.desk[data-face="muted"] .desk-sgloss{stroke-width: 0.5;}
+.desk[data-face="talking"]:not([data-mouth]) .desk-talk rect{transform-box: fill-box; transform-origin: center center; transform: scaleY(calc(1 + var(--level, 0) * 6)); transition: transform 80ms linear;}
+.desk-caption{position: absolute; left: 50%; top: min(calc(var(--mouthy) + 14 * var(--u0)), calc(100vh - 12vmin)); width: 84vmin; margin-left: -42vmin; display: flex; justify-content: center; text-align: center;}
+.desk .desk-caption, .desk .desk-caption *{transition-property: color, opacity;}
+.desk{--mic: max(56px, 12vmin); --edge: 20px;}
+.desk[data-card] .desk-stage{scale: 0.38; transition: transform 150ms var(--ease), scale 280ms cubic-bezier(.2, .8, .2, 1), translate 280ms cubic-bezier(.2, .8, .2, 1);}
+.desk[data-card] .desk-fx{display: none;}
+.desk[data-card] .desk-caption{opacity: 0;}
+.desk[data-card="app"] .desk-fx{display: block;}
+.desk[data-card="app"] .desk-p{display: none !important;}
+.desk[data-card="app"] .desk-p.pointl, .desk[data-card="app"] .desk-p.pointr{--pc: var(--teal); --pg: color-mix(in srgb, var(--teal) 80%, transparent); rotate: 180deg; animation: 280ms ease-out 0s 1 normal both running desk-p-point; display: block !important;}
+.desk[data-card="app"] .desk-p.pointl{scale: -1 1;}
+@media (orientation: portrait){.desk[data-card="app"] .desk-p:is(.pointl, .pointr){top: calc(100vh - var(--eyey) + 20 * var(--u));}}
+@media (orientation: landscape){.desk[data-card="app"] .desk-p:is(.pointl, .pointr){left: calc(25vw / var(--s) - 12.2 * var(--u)); width: calc(10 * var(--u)); height: calc(10 * var(--u)); rotate: 90deg;}.desk[data-card="app"] .desk-p.pointl{top: calc(42 * var(--u));}.desk[data-card="app"] .desk-p.pointr{top: calc(60 * var(--u));}}
+.desk[data-card="cook"]{z-index: 3; background: transparent; pointer-events: none; --u0: .8vmin; --eyey: 38vmin; --mouthy: 62vmin;}
+ .desk[data-card="cook"] .desk-glass{display: none;}
+.desk[data-card="cook"] .desk-stage{scale: 0.2; translate: calc(-11.2vmin + 50vw);}
+@media (orientation: landscape){.desk{--uh: min(calc((100vh - 4vmin) / 98.4), calc(50vw / 123.7));}.desk[data-card]:not([data-game], [data-card="cook"]) .desk-stage{--s: tan(atan2(var(--uh), var(--u0))); scale: var(--s); translate: -25vw calc(50vh - 50vh * var(--s));}}
+@media (orientation: landscape) and (prefers-reduced-motion: no-preference){.desk .desk-stage{transition: transform 150ms var(--ease), scale 280ms cubic-bezier(.2, .8, .2, 1), translate 280ms cubic-bezier(.2, .8, .2, 1);}}
+.desk[data-style="eyes"] .desk-mouth{display: none;}
+.desk[data-card][data-game] .desk-stage{transition-duration: 150ms, 180ms, 180ms;}
+.desk[data-wake] .desk-head{animation: 600ms ease-out 0s 1 normal both running desk-wake;}
+.desk .desk-p, .desk .desk-p *, .desk .desk-glass, .desk .desk-symbols, .desk .desk-symbols *, .desk .desk-glyph, .desk .desk-cup{transition: none;}
+.desk .desk-talk{transition-property: opacity;}
+@media (prefers-reduced-motion: reduce){.desk{--bob: 0 !important;}.desk-stage, .desk[data-card] .desk-stage{transition: none; animation: auto ease 0s 1 normal none running none;}.desk .desk-head, .desk .desk-eyes, .desk .desk-eye, .desk .desk-eye-in, .desk .desk-lid, .desk .desk-spec, .desk .desk-spec2, .desk .desk-bloom, .desk .desk-brow, .desk .desk-brow path, .desk .desk-smile path, .desk .desk-mouth, .desk .desk-fx, .desk .desk-ball{transition: none;}.desk .desk-breath, .desk .desk-eye-in, .desk .desk-eyes, .desk .desk-ping{animation: auto ease 0s 1 normal none running none !important;}.desk .desk-p{animation: 150ms linear 0s 1 normal both running desk-fade-a !important;}.desk .desk-p.puff{transition: opacity 150ms linear; animation: auto ease 0s 1 normal none running none !important;}.desk[data-move="salute"] .desk-p.salute{opacity: 1;}.desk .desk-cup{transition: opacity 150ms linear; animation: auto ease 0s 1 normal none running none !important;}.desk[data-flip="0"] .desk-head{animation: 120ms linear 0s 1 normal none running desk-fade-a;}.desk[data-flip="1"] .desk-head{animation: 120ms linear 0s 1 normal none running desk-fade-b;}.desk[data-wake] .desk-head{animation: 400ms ease-out 0s 1 normal both running desk-fade-a;}.desk[data-face="listening"] .desk-eye-in, .desk[data-face="muted"] .desk-eye-in{transition: none;}}
+@keyframes talk-ping { 
+  0% { opacity: 0.7; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.16); }
+}
+@keyframes desk-in { 
+  0% { opacity: 0; }
+}
+@keyframes desk-squash { 
+  0% { scale: 1; }
+  30% { scale: 1.08 0.9; }
+  65% { scale: 0.97 1.04; }
+  100% { scale: 1; }
+}
+@keyframes desk-blink { 
+  0%, 100% { transform: scale(var(--es)); }
+  35%, 45% { transform: scale(calc(var(--es) * 1.04), calc(var(--es) * .06)); }
+}
+@keyframes desk-breathe { 
+  0% { transform: translateY(0px) scale(1); }
+  100% { transform: translateY(calc(-.5 * var(--u))) scale(1.012); }
+}
+@keyframes desk-hop { 
+  0%, 100% { transform: translateY(0px); }
+  40% { transform: translateY(calc(-2 * var(--u))); }
+}
+@keyframes desk-wink { 
+  0%, 100% { transform: scale(var(--es)); }
+  30%, 60% { transform: scale(calc(var(--es) * 1.04), calc(var(--es) * .06)); }
+}
+@keyframes desk-wiggle { 
+  0% { transform: translateY(0px) scaleY(1) rotate(0deg); animation-timing-function: cubic-bezier(0.2, 0, 0.38, 0.9); }
+  7.5% { transform: translateY(calc(1.5 * var(--u))) scaleY(.94) rotate(0deg); animation-timing-function: ease-in-out; }
+  16.875%, 35.625%, 54.375% { transform: translateY(0px) scaleY(1) rotate(6deg); animation-timing-function: ease-in-out; }
+  26.25%, 45% { transform: translateY(0px) scaleY(1) rotate(-6deg); animation-timing-function: ease-in-out; }
+  63.75% { transform: translateY(0px) scaleY(1) rotate(-6deg); animation-timing-function: cubic-bezier(0.3, 1.6, 0.5, 1); }
+  82.5%, 100% { transform: translateY(0) scaleY(1) rotate(var(--tilt)); }
+}
+@keyframes desk-p-wave { 
+  0% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  15% { opacity: 1; transform: scale(1) rotate(0deg); }
+  30% { transform: rotate(18deg); }
+  45% { transform: rotate(-14deg); }
+  60% { transform: rotate(18deg); }
+  75% { opacity: 1; transform: rotate(-14deg); }
+  100% { opacity: 0; transform: scale(0.9) rotate(0deg); }
+}
+@keyframes desk-p-salute { 
+  0% { opacity: 0; transform: translateY(calc(6 * var(--u))) rotate(-50deg) scale(.5); animation-timing-function: cubic-bezier(0.3, 1.6, 0.5, 1); }
+  20% { opacity: 1; transform: translateY(0px) rotate(-6deg) scale(1); animation-timing-function: ease-in-out; }
+  30%, 80% { opacity: 1; transform: translateY(0px) rotate(-12deg) scale(1); animation-timing-function: ease-out; }
+  100% { opacity: 0; transform: translateY(calc(6 * var(--u))) rotate(-50deg) scale(.9); }
+}
+@keyframes desk-salute-nod { 
+  0%, 25% { transform: translateY(0px); animation-timing-function: ease-out; }
+  35%, 45% { transform: translateY(calc(3 * var(--u))); animation-timing-function: ease-in-out; }
+  60%, 100% { transform: translateY(0px); }
+}
+@keyframes desk-p-dot { 
+  0%, 100% { opacity: 0; transform: scale(0.4); }
+  25%, 75% { opacity: 1; transform: scale(1); }
+}
+@keyframes desk-p-pop { 
+  0% { opacity: 0; transform: scale(0.2) rotate(-18deg); }
+  60% { opacity: 1; transform: scale(1.18) rotate(8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes desk-p-sway { 
+  0% { transform: rotate(-7deg); }
+  100% { transform: rotate(7deg) translateY(calc(-1 * var(--u))); }
+}
+@keyframes desk-p-drop { 
+  0% { opacity: 0; transform: translateY(calc(-2 * var(--u))) scale(.5); }
+  20% { opacity: 1; transform: translateY(0px) scale(1); }
+  75% { opacity: 1; transform: translateY(calc(9 * var(--u))) scale(1); }
+  100% { opacity: 0; transform: translateY(calc(12 * var(--u))) scale(.8, 1.15); }
+}
+@keyframes desk-p-zzz { 
+  0% { opacity: 0; transform: translate(calc(-2 * var(--u)), calc(6 * var(--u))) scale(.5) rotate(-10deg); }
+  25% { opacity: 1; }
+  70% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(calc(2 * var(--u)), calc(-6 * var(--u))) scale(1.1) rotate(6deg); }
+}
+@keyframes desk-listen-nod { 
+  0%, 55%, 100% { transform: translateY(0px); }
+  70% { transform: translateY(calc(2.5 * var(--u))); }
+  85% { transform: translateY(calc(.5 * var(--u))); }
+}
+@keyframes desk-look { 
+  0%, 100% { transform: translate(0px, 0px); }
+  35% { transform: translate(calc(6 * var(--u)), 0); }
+  70% { transform: translate(calc(3 * var(--u)), calc(-2 * var(--u))); }
+}
+@keyframes desk-p-point { 
+  0% { opacity: 0; transform: translateY(calc(4 * var(--u))); }
+  100% { opacity: 1; transform: translateY(0px); }
+}
+@keyframes desk-wake { 
+  0% { opacity: 0.45; scale: 0.94; }
+}
+@keyframes desk-fade-a { 
+  0% { opacity: 0.25; }
+}
+@keyframes desk-fade-b { 
+  0% { opacity: 0.25; }
+}
+.desk{background:#000;cursor:default}.desk-p.hand{--x:48!important;--y:12!important}</style></head><body><div class="desk breathing plate" data-face="idle" data-style="full"><svg class="desk-symbols" width="0" height="0" aria-hidden="true"><symbol id="desk-s-dot" viewBox="-6 -6 12 12"><circle r="5" fill="currentColor"></circle></symbol><symbol id="desk-s-q" viewBox="0 0 12 16"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M2.5 4.8 C2.5 .6 9.5 .6 9.5 4.8 C9.5 7.6 6 7.4 6 10.6"></path><circle cx="6" cy="14.2" r="1.5" fill="currentColor"></circle></symbol><symbol id="desk-s-bang" viewBox="0 0 12 16"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" d="M6 2 V9.6"></path><circle cx="6" cy="14.2" r="1.6" fill="currentColor"></circle></symbol><symbol id="desk-s-drop" viewBox="0 0 8 12"><path fill="currentColor" d="M4 0 C4 3.5 8 6 8 8.3 A4 3.7 0 0 1 0 8.3 C0 6 4 3.5 4 0Z"></path><ellipse cx="2.6" cy="8.2" rx="1" ry="1.7" opacity=".85" style="fill: var(--white);"></ellipse></symbol><symbol id="desk-s-z" viewBox="0 0 12 12"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M2.5 2.5 H9.5 L2.5 9.5 H9.5"></path></symbol><symbol id="desk-s-hand" viewBox="0 0 12 14"><path fill="currentColor" d="M2.6 13.4 C1 11.8 .4 9.6 .8 7.6 L1.6 5.2 C1.9 4.4 3 4.6 3 5.4 V3.2 C3 2.2 4.4 2.2 4.4 3.2 V1.4 C4.4 .4 5.8 .4 5.8 1.4 V2.2 C5.8 1.2 7.2 1.2 7.2 2.2 V3.4 C7.2 2.4 8.6 2.4 8.6 3.4 V9 C8.6 11.2 7.4 13 5.4 13.6Z"></path></symbol><symbol id="desk-s-salute" viewBox="0 0 14 9"><g fill="currentColor"><rect x=".4" y=".6" width="9.4" height="1.6" rx=".8"></rect><rect x=".2" y="2.5" width="10" height="1.6" rx=".8"></rect><rect x=".6" y="4.4" width="9.6" height="1.6" rx=".8"></rect><rect x="1.4" y="6.3" width="8.6" height="1.6" rx=".8"></rect><path d="M7.6 .6 H10.4 C12.4 .6 13.6 2.4 13.6 4.4 C13.6 6.6 12.2 8.4 10 8.4 H7.6 Z"></path></g></symbol><symbol id="desk-s-puff" viewBox="-6 -6 12 12"><circle r="5" fill="currentColor"></circle></symbol></svg><span class="desk-stage"><span class="desk-breath"><span class="desk-head"><span class="desk-eyes"><span class="desk-eye l"><span class="desk-eye-in"><span class="desk-ball"><span class="desk-spec"></span><span class="desk-spec2"></span></span><span class="desk-lid t"></span><span class="desk-lid b"></span><span class="desk-bloom"></span><span class="desk-ring"></span><span class="desk-ping"></span><svg class="desk-glyph" viewBox="0 0 14 18" aria-hidden="true"><path class="g-err" d="M3 4 L11 9 L3 14"></path><path class="g-off" d="M2 4 L12 14 M12 4 L2 14"></path><path class="g-joy" d="M2 12 L7 4 L12 12"></path><path class="g-hum" d="M2 10 L12 10"></path><path class="g-dead" d="M2 4 L12 14 M12 4 L2 14"></path></svg></span><svg class="desk-brow" viewBox="0 0 24 12" aria-hidden="true"><path></path></svg></span><span class="desk-eye r"><span class="desk-eye-in"><span class="desk-ball"><span class="desk-spec"></span><span class="desk-spec2"></span></span><span class="desk-lid t"></span><span class="desk-lid b"></span><span class="desk-bloom"></span><span class="desk-ring"></span><span class="desk-ping"></span><svg class="desk-glyph" viewBox="0 0 14 18" aria-hidden="true"><path class="g-err" d="M11 4 L3 9 L11 14"></path><path class="g-off" d="M2 4 L12 14 M12 4 L2 14"></path><path class="g-joy" d="M2 12 L7 4 L12 12"></path><path class="g-hum" d="M2 10 L12 10"></path><path class="g-dead" d="M2 4 L12 14 M12 4 L2 14"></path></svg></span><svg class="desk-brow" viewBox="0 0 24 12" aria-hidden="true"><path></path></svg></span></span><span class="desk-blush l"></span><span class="desk-blush r"></span><span class="desk-mouth"><span class="desk-mglow"></span><svg class="desk-smile" viewBox="0 0 32 12" aria-hidden="true"><path></path><path class="desk-sgloss" pathLength="100"></path></svg><svg class="desk-talk" viewBox="-16 -7 32 14" aria-hidden="true"><rect></rect><circle class="desk-tspec"></circle></svg></span></span></span><span class="desk-fx" aria-hidden="true"><svg class="desk-p dot" style="--x: -31; --y: 17; --w: 2.6; --pc: var(--teal); --pg: rgba(var(--tealc),.8);"><use href="#desk-s-dot"></use></svg><svg class="desk-p dot" style="--x: -37; --y: 10.5; --w: 3.8; --d: 300ms; --pc: var(--teal); --pg: rgba(var(--tealc),.8);"><use href="#desk-s-dot"></use></svg><svg class="desk-p dot" style="--x: -44; --y: 2.5; --w: 5.4; --d: 600ms; --pc: var(--teal); --pg: rgba(var(--tealc),.8);"><use href="#desk-s-dot"></use></svg><svg class="desk-p q" style="--x: 33; --y: 1; --w: 11;"><use href="#desk-s-q"></use></svg><svg class="desk-p tick" style="--x: 33; --y: 1; --w: 11;"><use href="#desk-s-bang"></use></svg><svg class="desk-p drop" style="--x: 37; --y: 12; --w: 7; --pc: var(--blue); --pg: color-mix(in srgb, var(--blue) 80%, transparent);"><use href="#desk-s-drop"></use></svg><svg class="desk-p z" style="--x: 20; --y: 20; --w: 5;"><use href="#desk-s-z"></use></svg><svg class="desk-p z" style="--x: 23; --y: 12; --w: 6.5; --d: 1400ms;"><use href="#desk-s-z"></use></svg><svg class="desk-p z" style="--x: 26; --y: 4; --w: 8; --d: 2800ms;"><use href="#desk-s-z"></use></svg><svg class="desk-p hand" style="--x: 32; --y: 22; --w: 11;"><use href="#desk-s-hand"></use></svg><svg class="desk-p pointl" style="--x: -34; --y: 78; --w: 16;"><use href="#desk-s-hand"></use></svg><svg class="desk-p pointr" style="--x: 18; --y: 78; --w: 16;"><use href="#desk-s-hand"></use></svg><svg class="desk-p salute" style="--x: 31; --y: -6; --w: 12;"><use href="#desk-s-salute"></use></svg><svg class="desk-p puff" style="--x: 36; --y: 20; --w: 2.5;"><use href="#desk-s-puff"></use></svg><svg class="desk-p puff" style="--x: 38; --y: 14; --w: 4;"><use href="#desk-s-puff"></use></svg><svg class="desk-p puff" style="--x: 30; --y: 1; --w: 11;"><use href="#desk-s-puff"></use></svg></span><span class="desk-cup" aria-hidden="true"></span><span class="desk-glass"></span><span class="desk-caption"></span></span></div>
+<script src="face.js"></script></body></html>

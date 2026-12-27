@@ -2,6 +2,8 @@
 
 Brixo is a desk robot you build yourself. An old Android phone is its face, ears and mouth. A computer you own is its brain. Say "Brixo" and talk to it.
 
+See everything it does on [the Brixo website](https://signalengine.github.io/brixo/). Its parts designer is a project of its own: [Print Engineer](https://github.com/SignalEngine/print-engineer).
+
 This repository holds the brain (`hub/`), the Android app (`desk-app/`) and the hoover and heater scripts (`hoover/`). It is free for non-commercial use ([LICENSE](LICENSE)).
 
 ## You need

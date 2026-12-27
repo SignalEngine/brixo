@@ -45,7 +45,7 @@
   ready: no
   missing: It reads a private gym app project. There is no ready-made app to connect.
 - id: language
-  does: Daily Russian practice with speech, spelling and pronunciation scores.
+  does: Daily language practice with speech, spelling and pronunciation scores. Russian is ready to use; your AI can add another language.
   needs: Nothing for the practice. An Azure Speech key is optional and adds pronunciation scores.
   keys: [AZURE_SPEECH_KEY, AZURE_SPEECH_REGION]
   row: [Azure key]

@@ -111,7 +111,7 @@ Any other coding agent also works. With an Anthropic API key instead of a Claude
 ## What the phone does
 
 - **Wake word.** Say "Brixo" to start a talk. While it is replying, say "Jarvis" or "Hey Jarvis" to interrupt.
-- **Gestures.** Wave or salute and it does the same back. Cross your forearms for about a second to open the games menu.
+- **Gestures.** Wave or salute and it does the same back. Cross your forearms for about a second to open the brain training games: Connect 4, Join the Dots, Edge Spot, Countdown, and rock, paper, scissors.
 - **Learn a face.** In the app, open Settings (the gear), tap This phone, then Learn a face, and type a name. It then greets that person by name.
 - **Teach the wake word.** On the same This phone page, tap Teach the wake word to record yourself saying it. Your Hub keeps the clips. This does not change the wake word files in the app.
 - **Test my mic and Face style.** Both are on the This phone page. The mic test finds the mic that hears you best.
@@ -128,7 +128,7 @@ Every extra starts off. You pick the ones you want in step 3. The full list, wit
 | mail | Sort and label Gmail, and write draft replies. It never sends a draft. |
 | health | Show steps and sleep from the phone's Health Connect. |
 | gym | Show workouts from a gym app project you run yourself. |
-| language | Practice Russian by voice. |
+| language | Language practice by voice. Russian is ready to use; [add another language](#another-language) with your AI. |
 | reading | Keep your books, your place in each, and your reading time. Its whole-book research needs herdr. |
 | takeaway | Look up food to order. It never pays. |
 | work | Work-session tools that need Claude Code and herdr. |

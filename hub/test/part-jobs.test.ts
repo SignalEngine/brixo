@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { NO_LOCK, type Step, type Turn } from '../src/partRunner.js'
+import { LIMIT_MS, NO_LOCK, TOO_LONG, type Step, type Turn } from '../src/partRunner.js'
 import { CHOOSE_Q, DESIGN_Q, KEPT, codexOnlyDraw } from '../src/partJobs.js'
 import { AT, ASK, GLB, SHAPE, setup, tmp } from './partFakes.js'
 
@@ -201,6 +201,16 @@ describe('design, approval, finish', () => {
     await s.jobs.approve(id).done
     expect(readFileSync(join(s.root, String(id), 'brief.md'), 'utf8')).toContain('FAIL wall too thin')
   })
+  it('a print check that runs out of time keeps the design and offers another try', async () => {
+    const s = setup()
+    const id = await toDesign(s)
+    s.finish.mockResolvedValueOnce({ ok: false, files: [], fails: [], problem: TOO_LONG })
+    await s.jobs.approve(id).done
+    expect(s.row(id)).toMatchObject({ status: 'failed', resume_status: 'finishing', repaired: 0, problem: TOO_LONG }); expect(s.steps).not.toContain('repair')
+    await s.jobs.retry(id).done
+    expect(s.row(id).status).toBe('done')
+    expect(LIMIT_MS.finish).toBeGreaterThanOrEqual(LIMIT_MS.design) // a dense vase took over 5 minutes on a busy computer
+  })
   it('OrcaSlicer missing fails at once, with no repair turn', async () => {
     const s = setup()
     const id = await toDesign(s)
@@ -208,6 +218,14 @@ describe('design, approval, finish', () => {
     await s.jobs.approve(id).done
     expect(s.row(id)).toMatchObject({ status: 'failed', resume_status: 'finishing' })
     expect(s.steps).not.toContain('repair')
+  })
+  it('a broken mesh is a real fault, even when its message names OrcaSlicer', async () => {
+    const s = setup()
+    const id = await toDesign(s)
+    const problem = 'FAIL vase.stl slice_gate.py exit 1: FAIL: mesh is not watertight/manifold. OrcaSlicer will slice a broken mesh WITHOUT complaint'
+    s.finish.mockResolvedValueOnce({ ok: false, files: [], fails: [problem], problem })
+    await s.jobs.approve(id).done
+    expect(s.steps).toContain('repair')
   })
   it('a refused lock is not a fault of the design: no repair turn, and Retry runs the print check again', async () => {
     const s = setup()

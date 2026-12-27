@@ -8,7 +8,7 @@ import { PLAIN_NO, YES } from './conversation.js'
 import { draw as drawCapped, type Engine } from './artDraw.js'
 import { featureOn } from './features.js'
 import { PRINT_ENGINEER_URL } from './project.js'
-import { finishPart, cleanText, haveCommand, haveLock, haveSlicer, NO_LOCK, dropOldTmp, insideFile, killLeftovers, plainOnly, type Finish, type Question, type Run, type Step, type Turn } from './partRunner.js'
+import { finishPart, cleanText, haveCommand, haveLock, haveSlicer, NO_LOCK, NO_SLICER, TOO_LONG, dropOldTmp, insideFile, killLeftovers, plainOnly, type Finish, type Question, type Run, type Step, type Turn } from './partRunner.js'
 import { ENGINEERING_PROJECT, isDirReal } from './stack.js'
 import type { Store } from './store.js'
 
@@ -402,7 +402,7 @@ export function createPartJobs(d: PartJobsDeps) {
       }
       // Saved with the job: a repair that is stopped, stuck or restarted still knows what was wrong.
       write(id, { fails: JSON.stringify(res.fails.length ? res.fails : [cleanText(res.problem ?? 'The print check did not pass.')]) })
-      const notReady = res.problem === NO_LOCK || /OrcaSlicer/.test(res.problem ?? '') // nothing wrong with the design
+      const notReady = res.problem === NO_LOCK || res.problem === TOO_LONG || res.problem === NO_SLICER // nothing wrong with the design
       if (now.repaired || notReady) {
         if (fail(id, ['finishing'], 'finishing', res.problem ?? 'The print check did not pass.')) await tell(id, stuck(now))
         return

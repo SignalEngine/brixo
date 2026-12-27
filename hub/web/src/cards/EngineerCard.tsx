@@ -335,7 +335,7 @@ export function EngineerCard() {
     setFailed('')
     void loadReady()
     loadList().then((all) => {
-      const id = asked ?? waitingJob(all)?.id ?? null
+      const id = asked ?? waitingJob(all, Date.now())?.id ?? null
       asked = null
       if (id === null) return
       if (all.some((j) => j.id === id)) return setOpen(id)

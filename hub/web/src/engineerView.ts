@@ -86,7 +86,7 @@ export function screenOf(j: EngJob, ready: Ready, c: Ctx): Screen {
       if (j.prev) s.keys.push({ act: 'keep', label: 'Go back to the last design' })
       s.box = { hint: 'Say what to change', send: 'Design again' }
       break
-    case 'finishing': s.wait = ['Checking that the file will print. Your printer has not started.', 'Usually 1 to 5 minutes.', leave]; break
+    case 'finishing': s.wait = ['Checking that the file will print. Your printer has not started.', 'Usually 1 to 10 minutes.', leave]; break
     case 'done': {
       s.heading = 'Ready to print'
       s.model = true
@@ -105,7 +105,7 @@ export function screenOf(j: EngJob, ready: Ready, c: Ctx): Screen {
       break
     }
     case 'failed': {
-      const orca = /OrcaSlicer/.test(j.problem ?? '')
+      const orca = /^This computer needs OrcaSlicer/.test(j.problem ?? '')
       s.problem = j.problem
       if (orca && ready.slicer === false) s.setup = 'slicer'
       else if (orca && ready.slicer) s.heading = 'OrcaSlicer is there now.'
@@ -140,7 +140,7 @@ export function jobRow(j: EngJob): Row {
     case 'working': return row('Drawing the design. I will tell you when it is ready.', stop)
     case 'design': return row('The design is ready to look at.', look)
     case 'finishing': return row('Checking it prints. I will tell you when it is ready.', stop)
-    case 'done': return row('Ready to print.')
+    case 'done': return row('Ready to print.', look)
     case 'stopped': return row('You stopped it. Nothing is lost.', { label: 'Carry on', act: 'retry' })
     case 'laptop': return row(`On your laptop now, with the brief${j.picture ? ' and the picture' : ''}. Brixo has stopped asking.`, { label: 'Bring back', act: 'here' })
     case 'failed':
@@ -152,6 +152,9 @@ export function jobRow(j: EngJob): Row {
 // ---- the Life tile ----
 const DAY_MS = 86_400_000
 const newest = (jobs: EngJob[], of: (j: EngJob) => boolean) => jobs.filter(of).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
+// His newest design, finished in the last day: that is what he comes to the tile for.
+const freshFile = (jobs: EngJob[], now: number): EngJob | null => { const j = newest(jobs, () => true); return j?.status === 'done' && now - Date.parse(j.statusAt) < DAY_MS ? j : null }
+
 export function tileText(jobs: EngJob[], done: number, now: number): { big: string; small: string } {
   const turn = newest(jobs, (j) => WAITING.includes(j.status))
   if (turn) return { big: 'Your turn', small: jobRow(turn).title }
@@ -159,10 +162,12 @@ export function tileText(jobs: EngJob[], done: number, now: number): { big: stri
   if (work) return { big: 'Working', small: jobRow(work).title }
   const stuck = newest(jobs, (j) => j.status === 'failed' && now - Date.parse(j.statusAt) < DAY_MS)
   if (stuck) return { big: 'Stuck', small: jobRow(stuck).title }
+  const file = freshFile(jobs, now)
+  if (file) return { big: 'File ready', small: jobRow(file).title }
   return done ? { big: String(done), small: done === 1 ? 'design made' : 'designs made' } : { big: '–', small: 'new design' }
 }
-// The tile opens the job itself when exactly one waits for him.
-export const waitingJob = (jobs: EngJob[]): EngJob | null => { const w = jobs.filter((j) => WAITING.includes(j.status)); return w.length === 1 ? w[0]! : null }
+// The tile opens the job itself when exactly one waits for him, or when none does and a new file is ready.
+export const waitingJob = (jobs: EngJob[], now: number): EngJob | null => { const w = jobs.filter((j) => WAITING.includes(j.status)); return w.length === 1 ? w[0]! : w.length ? null : freshFile(jobs, now) }
 
 // An older reply never replaces a newer row.
 export const mergeJob = (have: EngJob | null | undefined, next: EngJob): EngJob => have && have.id === next.id && have.rev >= next.rev ? have : next

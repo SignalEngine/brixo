@@ -14,7 +14,7 @@ export type Run = (dir: string, step: Step, signal?: AbortSignal) => Promise<Tur
 export type FinishResult = { ok: boolean; files: string[]; fails: string[]; problem?: string }
 export type Finish = (dir: string, signal?: AbortSignal) => Promise<FinishResult>
 
-export const LIMIT_MS = { ask: 60_000, talk: 60_000, design: 20 * 60_000, change: 20 * 60_000, repair: 20 * 60_000, finish: 5 * 60_000 } as const
+export const LIMIT_MS = { ask: 60_000, talk: 60_000, design: 20 * 60_000, change: 20 * 60_000, repair: 20 * 60_000, finish: 20 * 60_000 } as const
 const KEEP_ENV = ['PATH', 'HOME', 'LANG', 'TMPDIR', 'USER', 'CLAUDE_CONFIG_DIR', 'CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY']
 const TOOL_ENV = ['PATH', 'HOME', 'LANG', 'TMPDIR', 'USER', 'DISPLAY']
 const pick = (env: NodeJS.ProcessEnv, keys: string[]): NodeJS.ProcessEnv => Object.fromEntries(keys.filter((k) => env[k] !== undefined).map((k) => [k, env[k]]))
@@ -270,6 +270,20 @@ function threeMf(dir: string): Map<string, number> {
   return out
 }
 
+// A slow computer, not a bad design: never a reason to change it.
+export const TOO_LONG = 'The print check took too long.'
+// Print Engineer also stops its own slicer runs after 5 minutes: the same slow computer, unless a real fault stands beside it (a second FAIL line, or a second reason after `;`).
+// `FAIL: 0/1 parts printable` is only its total. `no row passed` keeps its reasons in sweep.json: with one run cut off there, nothing is proved against the design.
+const OWN_LIMIT = /\btime(?:out|d out) after \d+ s/
+const NO_ROW = /^FAIL .*: no row passed$/
+export const NO_SLICER = 'This computer needs OrcaSlicer and its helpers to make the print file.'
+function onlySlow(dir: string, lines: string[]): boolean {
+  const sweep = lines.some((l) => NO_ROW.test(l)) ? insideFile(dir, 'sweep.json') : null
+  const cut = !!sweep && OWN_LIMIT.test(head(sweep, 1_000_000)?.toString('utf8') ?? '')
+  const slow = (l: string) => (OWN_LIMIT.test(l) && !l.includes(';')) || (cut && NO_ROW.test(l))
+  return lines.some(slow) && !lines.some((l) => /\bFAIL\b/.test(l) && !slow(l) && !/^FAIL: \d+\/\d+ /.test(l))
+}
+
 /** The tools a print file needs that `print-engineer doctor` reports as missing. */
 export const missingTools = (text: string): string[] => [...text.matchAll(/^missing\s+(OrcaSlicer|xvfb-run|f3d|ffmpeg):/gm)].map((m) => m[1]!)
 
@@ -281,14 +295,14 @@ export const finishPart: Finish = (dir, signal) => withTmp(async (tmp) => {
   if ((await exec(bwrap(), [...wall, 'true'], { cwd: dir, env, ms: 15_000, signal })).code !== 0) return { ok: false, files: [], fails: [], problem: signal?.aborted ? 'Stopped.' : NO_LOCK }
   const r = await exec(bwrap(), [...wall, 'print-engineer', 'finish', real(dir)], { cwd: dir, env, ms: LIMIT_MS.finish, signal })
   plainOnly(dir)
-  const fails = `${r.out}\n${r.err}`.split('\n').filter((l) => /\bFAIL\b/.test(l)).map((l) => cleanText(l)).filter(Boolean).slice(0, 12)
-  if (r.over) return { ok: false, files: [], fails, problem: signal?.aborted ? 'Stopped.' : 'The print check took too long.' }
+  const lines = `${r.out}\n${r.err}`.split('\n'), fails = lines.filter((l) => /\bFAIL\b/.test(l)).map((l) => cleanText(l)).filter(Boolean).slice(0, 12)
+  if (r.over || (r.code !== 0 && onlySlow(dir, lines))) return { ok: false, files: [], fails, problem: signal?.aborted ? 'Stopped.' : TOO_LONG }
   const fresh = [...threeMf(dir)].filter(([p, m]) => before.get(p) !== m && head(p, 2)?.toString('latin1') === 'PK').map(([p]) => relative(dir, p)).sort()
   // `finish` runs the 3D viewer last and stops there when the optional viewer program is not installed: every check has passed and the file is written.
   const onlyViewer = r.code === 2 && /^finish: view stopped \(exit 2\)$/m.test(r.err)
   if ((r.code === 0 || onlyViewer) && fresh.length) return { ok: true, files: fresh, fails: [] }
   const doctor = await exec('print-engineer', ['doctor'], { cwd: dir, env: pick(process.env, TOOL_ENV), ms: 30_000 })
-  if (missingTools(`${doctor.out}\n${doctor.err}`).length) return { ok: false, files: [], fails, problem: 'This computer needs OrcaSlicer and its helpers to make the print file.' }
+  if (missingTools(`${doctor.out}\n${doctor.err}`).length) return { ok: false, files: [], fails, problem: NO_SLICER }
   return { ok: false, files: [], fails, problem: r.code === 0 ? 'The print check made no print file.' : fails[0] ?? 'The print check did not pass.' }
 })
 

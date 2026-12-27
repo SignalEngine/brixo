@@ -45,7 +45,7 @@ describe('waits', () => {
     expect(view({ status: 'thinking' }).wait).toEqual(['Thinking of the right questions. Usually under a minute.', "You can leave, I'll send a notice to this phone."])
     expect(view({ status: 'picturing' }, { alerts: false }).wait).toEqual(['Drawing the idea. About a minute.', 'You can leave. Come back here to see it.'])
     expect(view({ status: 'working' }).wait).toEqual(['Making the design. Usually 2 to 10 minutes.', "You can leave, I'll send a notice to this phone.", 'Keep the computer that runs Brixo on.'])
-    expect(view({ status: 'finishing' }).wait).toEqual(['Checking that the file will print. Your printer has not started.', 'Usually 1 to 5 minutes.', "You can leave, I'll send a notice to this phone."])
+    expect(view({ status: 'finishing' }).wait).toEqual(['Checking that the file will print. Your printer has not started.', 'Usually 1 to 10 minutes.', "You can leave, I'll send a notice to this phone."])
     expect(view({ status: 'working' }).started).toBe('Started 2 min ago')
     expect(view({ status: 'working', statusAt: '2026-12-24T11:59:30Z' }).started).toBe('Started just now')
   })
@@ -178,8 +178,14 @@ describe('list rows and the tile', () => {
     expect([t([], 2), t([])]).toEqual(['2|designs made', '–|new design'])
   })
   it('exactly one waiting job opens straight away', () => {
-    expect(waitingJob([job(), job({ id: 2, status: 'done' })])?.id).toBe(1)
-    expect(waitingJob([job(), job({ id: 2, status: 'choose' })])).toBeNull()
+    expect(waitingJob([job(), job({ id: 2, status: 'done' })], NOW)?.id).toBe(1)
+    expect(waitingJob([job(), job({ id: 2, status: 'choose' })], NOW)).toBeNull()
+  })
+  it('a new print file opens straight away for a day, unless something newer goes on', () => {
+    const file = job({ status: 'done' }), old = job({ status: 'done', statusAt: '2026-12-22T11:00:00Z' }), newer = job({ id: 2, status: 'working', updatedAt: '2026-12-24T11:59:00Z' })
+    expect([waitingJob([file], NOW)?.id, waitingJob([old], NOW), waitingJob([file, newer], NOW), waitingJob([], NOW)]).toEqual([1, null, null, null])
+    expect(tileText([file], 1, NOW)).toEqual({ big: 'File ready', small: 'Bud vase' })
+    expect(tileText([old], 1, NOW).big).toBe('1')
   })
 })
 

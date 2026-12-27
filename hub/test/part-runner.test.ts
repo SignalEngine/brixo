@@ -4,7 +4,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { cleanText, dropOldTmp, finishPart, haveCommand, haveLock, haveSlicer, insideFile, killLeftovers, lockSettings, missingTools, NO_LOCK, onlyNeeded, parseTurn, plainOnly, runTurn } from '../src/partRunner.js'
+import { cleanText, dropOldTmp, finishPart, haveCommand, haveLock, haveSlicer, insideFile, killLeftovers, lockSettings, missingTools, NO_LOCK, onlyNeeded, parseTurn, plainOnly, runTurn, TOO_LONG } from '../src/partRunner.js'
 import { GLB, tmp } from './partFakes.js'
 
 // A fake `claude` and a fake `print-engineer` on PATH: no real AI, no real slicer. The fakes read what to do from files next to them.
@@ -242,6 +242,22 @@ describe('finishPart', () => {
     const r = await finishPart(job)
     expect(r).toMatchObject({ ok: false, files: [], problem: 'FAIL wall too thin see' })
     expect(r.fails).toEqual(['FAIL wall too thin see', 'FAIL overhang at'])
+  })
+  it('its own slicer limit is a slow computer, a real fault beside it is not', async () => {
+    const slow = 'echo "FAIL vase.stl support_blocks=None bed_contact=None mm2 timeout after 300 s"\necho "FAIL: 0/1 parts printable"'
+    fakePe(`${slow}\nexit 1`)
+    expect(await finishPart(job)).toMatchObject({ ok: false, problem: TOO_LONG })
+    fakePe('echo "RuntimeError: vase.stl: OrcaSlicer timed out after 300 seconds" >&2\nexit 1')
+    expect(await finishPart(job)).toMatchObject({ ok: false, problem: TOO_LONG })
+    fakePe(`${slow}\necho "FAIL wall vase.stl thin=9 min=0.2"\nexit 1`)
+    expect((await finishPart(job)).problem).not.toBe(TOO_LONG)
+    fakePe('echo "FAIL vase.stl support_blocks=None bed_contact=1 mm2 bed contact 1 mm2 < 25; timeout after 300 s"\nexit 1')
+    expect((await finishPart(job)).problem).not.toBe(TOO_LONG)
+  })
+  it('no row passed: the reasons are in sweep.json, and one run cut off there is a slow computer', async () => {
+    const sweep = (why: string) => fakePe(`echo '{"rows": [{"status": "FAIL", "reason": "${why}"}, {"status": "FAIL", "reason": "bridge 38 mm > 10"}]}' > "$2/sweep.json"\necho "FAIL vase.stl: no row passed"\nexit 1`)
+    sweep('timeout after 300 s'); expect((await finishPart(job)).problem).toBe(TOO_LONG)
+    sweep('bridge 20 mm > 10'); expect((await finishPart(job)).problem).toBe('FAIL vase.stl: no row passed')
   })
   it('the optional 3D viewer is missing: finish stops at its last step, the file counts', async () => {
     fakePe(`${make3mf('PK12')}\necho "finish: view"\necho "finish: view stopped (exit 2)" >&2\nexit 2`)

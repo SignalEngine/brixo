@@ -7,7 +7,7 @@ import type { IncomingMessage } from 'node:http'
 import type { Duplex, Readable, Writable } from 'node:stream'
 import { WebSocket, WebSocketServer } from 'ws'
 import { LAPTOP_WORDS, TALK_PROMPT, claudeEnv, fillOwner, markSubLimited, stripSpoken } from './ai.js'
-import { NAME, soundsLikeName } from './wakeName.js'
+import { NAME, callsHim } from './wakeName.js'
 import { geminiTalk, isLimitEnvelope } from './gemini.js'
 import { noteClaudeQuota } from './sessionQuota.js'
 import { londonHm } from './turns.js'
@@ -498,7 +498,7 @@ export class Conversation {
   }
   private namelessHeard(m: FluxMsg) {
     const text = (m.transcript ?? '').trim()
-    if (soundsLikeName(text)) { this.d.log({ wakeName: 'heard' }); return this.openGate() }
+    if (callsHim(text)) { this.d.log({ wakeName: 'heard' }); return this.openGate() }
     if (m.event === 'EndOfTurn' && text) this.notForHim(text)
   }
   private notForHim(text: string) {

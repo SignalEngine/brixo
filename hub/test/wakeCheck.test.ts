@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createWakeCheck } from '../src/wakeCheck.js'
-import { soundsLikeName } from '../src/wakeName.js'
+import { callsHim, soundsLikeName } from '../src/wakeName.js'
 
 const wav = (s: string) => Buffer.from(s)
 const rig = () => { let t = 0; const c = createWakeCheck({ now: () => t, hear: async (w) => { if (String(w) === 'down') throw new Error('deepgram 500'); return String(w) } }); return { c, pass: (ms: number) => { t += ms } } }
@@ -29,6 +29,15 @@ describe('wake name check', () => {
   })
 })
 
+describe('callsHim', () => {
+  it.each(['Brixo.', 'hey brixo', 'oh brixo', 'sorry, hey Brixo', 'Brixo is it raining', 'turn it off Brixo', 'what is that for, Brixo?', 'the new brixo, Brixo stop', 'hold on brixo', 'my brixo brixo', 'what is that for Brixo', 'what is this called Brixo', "what's new Brixo", 'tell me something new Brixo', 'what song am I hearing Brixo', "the Brixo what's the weather", 'we are waiting for Brixo what time is it'])('%s: a call', (t) => expect(callsHim(t)).toBe(true))
+  it.each(['look at the new brixo', 'back to my brixo and the old Brixo', 'write the word Brixo', 'on the new brickso', 'put the bins out', ''])('%j: not a call', (t) => expect(callsHim(t)).toBe(false))
+  it('the wake check uses it', async () => {
+    const { c } = rig(); c.clip(wav('look at the new brixo'), 0.99, 'a')
+    expect(await c.named(0.99, 'a')).toBe(false)
+  })
+})
+
 describe('two phones that score the same', () => {
   it('each gets the answer of its own sound', async () => {
     const { c } = rig(); const one = c.named(0.99, '192.0.2.1')
@@ -46,6 +55,6 @@ describe('two phones that score the same', () => {
 })
 
 describe('soundsLikeName', () => {
-  it.each(['Brixo.', 'Hey, Brixo', 'Jarvis', 'break side', 'Break site.', 'brickside', 'brickso', 'brick so', 'brexit', 'bricks, sir', 'he breaks out'])('%s: yes', (t) => expect(soundsLikeName(t)).toBe(true))
+  it.each(['Brixo.', 'Hey, Brixo', 'Jarvis', 'break side', 'Break site.', 'brickside', 'brickso', 'brick so', 'brexit', 'bricks, sir', 'the dog breaks out'])('%s: yes', (t) => expect(soundsLikeName(t)).toBe(true))
   it.each(['', 'break the eggs', 'a brick wall', 'breakfast is ready', 'bring it outside', 'the bridge is out', 'turn the light on'])('%j: no', (t) => expect(soundsLikeName(t)).toBe(false))
 })

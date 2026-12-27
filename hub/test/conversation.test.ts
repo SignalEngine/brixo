@@ -87,6 +87,12 @@ describe('name check after a wake', () => {
     say(r, 'Brixo, what time is it'); await tick(); await tick()
     expect(r.models).toHaveLength(1)
   })
+  it('talk about him, with his name in the words: closes unseen', async () => {
+    const r = wake(false); await tick()
+    say(r, 'we painted the new Brixo yesterday'); await tick(); await tick()
+    expect(r.models).toHaveLength(0); expect(shown(r)).toEqual([])
+    expect(r.ofType('ended')).toEqual([{ type: 'ended', reason: 'no-name' }])
+  })
   it.each([null, 'fails'] as const)('check gives %s: answered as before', async (v) => {
     const r = wake(v); await tick(); await tick()
     say(r, 'what time is it'); await tick(); await tick()

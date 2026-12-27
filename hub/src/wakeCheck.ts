@@ -1,6 +1,6 @@
-import { soundsLikeName } from './wakeName.js'
+import { callsHim } from './wakeName.js'
 
-// Was his name in the sound around a wake? The phone posts that sound about 1 s after the wake (deskWakeClips.ts); the talk session that the
+// Was he called in the sound around a wake (his name, and not only talk about him)? The phone posts that sound about 1 s after the wake (deskWakeClips.ts); the talk session that the
 // wake opened asks by the wake's score and the phone's address: two phones in one room often score the same. null = not known (speech-to-text failed): the caller goes on as without a check.
 const KEEP_MS = 5000
 export function createWakeCheck(d: { hear: (wav: Buffer) => Promise<string>; now?: () => number }) {
@@ -17,7 +17,7 @@ export function createWakeCheck(d: { hear: (wav: Buffer) => Promise<string>; now
   return {
     clip(wav: Buffer, score: number, from: string): void {
       fresh()
-      const named = d.hear(wav).then(soundsLikeName).catch((e: unknown) => { console.error('wake name check failed', e instanceof Error ? e.message : 'error'); return null })
+      const named = d.hear(wav).then(callsHim).catch((e: unknown) => { console.error('wake name check failed', e instanceof Error ? e.message : 'error'); return null })
       const i = find(asks, score, from)
       if (i >= 0) asks.splice(i, 1)[0].res(named)
       else clips.push({ score, from, at: now(), named })

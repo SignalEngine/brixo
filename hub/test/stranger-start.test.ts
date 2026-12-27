@@ -17,7 +17,7 @@ async function start(features: string): Promise<string> {
   const data = mkdtempSync(join(tmpdir(), 'new-'))
   const env = { ...process.env, HUB_DB: join(data, 'hub.db'), HUB_DATA: data, HUB_PORT: String(20000 + Math.floor(Math.random() * 20000)), HUB_SETUP: '', HUB_ENV_FILE: 'none', HUB_FEATURES: features } as NodeJS.ProcessEnv
   for (const k of ['VITEST', 'ELEVENLABS_API_KEY', 'TELEGRAM_BOT_TOKEN']) delete env[k]
-  const p = spawn(join(hubDir, 'node_modules/.bin/tsx'), ['src/server.ts'], { cwd: hubDir, env })
+  const p = spawn(process.execPath, ['--import', 'tsx', 'src/server.ts'], { cwd: hubDir, env })
   let out = ''
   p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d))
   for (let i = 0; i < 300 && !out.includes('Voice clips:'); i++) await new Promise((r) => setTimeout(r, 100))

@@ -346,8 +346,8 @@ describe('FIX10: data of an off feature is not sent to the model', () => {
 describe('computer control and PC time are two features', () => {
   it('a saved list with laptop and no pclog counts as both, where PC time ships', () => {
     const env = { HUB_FEATURES: 'laptop' }
-    expect(['/api/pc', '/ingest/pc', '/api/laptop', '/mcp/laptop'].map((p) => featureOn(routeFeature(p)!, env))).toEqual([true, true, true, true])
-    expect(featureOn(botFeature(undefined, 'tp:own:1')!, env)).toBe(true)
+    expect(['/api/pc', '/ingest/pc', '/api/laptop', '/mcp/laptop'].map((p) => featureOn(routeFeature(p)!, env, []))).toEqual([true, true, true, true])
+    expect(featureOn(botFeature(undefined, 'tp:own:1')!, env, [])).toBe(true)
     expect(featureOn('pclog', env, ['pclog'])).toBe(false)
   })
   it('the off name reads as a sentence, and the off notice never names PC time', () => {

@@ -123,3 +123,61 @@ footer a { padding: 12px 0; }
 }
 @media (max-width: 380px) { .bar nav { gap: 16px; font-size: 16px; } .brand { font-size: 21px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* build.html: the page is the same colour as the clips, so the parts sit on the page itself */
+.guide { background: #cfd9d5; color: #151a18; color-scheme: light; --under: #2c3633; }
+.guide .bar { color: var(--ink); }
+.guide .bar [aria-current] { text-decoration: underline; }
+.guide footer { background: #000; border: 0; }
+.guide main :is(a, button, video):focus-visible { outline-color: #00594a; }
+.intro { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 40px; align-items: center; padding-block: 48px 40px; }
+.intro img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.intro .lede { color: var(--under); margin-top: 20px; font-size: 22px; }
+.draft { margin-top: 24px; padding: 14px 18px; border-radius: 12px; background: #e6ece9; max-width: 62ch; }
+.jump { grid-column: 1 / -1; margin-top: 24px; }
+.jump ol { list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 32px; margin: 0; padding: 0; }
+.jump li { counter-increment: s; border-top: 1px solid #a9b8b2; }
+.jump a::before { content: counter(s); font: 600 20px Rubik, sans-serif; color: #00594a; width: 1.4em; flex: none; }
+.jump small { font-size: 16px; font-weight: 400; color: var(--under); margin-left: .5em; }
+.jump a { display: flex; align-items: center; min-height: 52px; font-weight: 500; text-decoration: none; }
+.jump a:hover { text-decoration: underline; color: inherit; }
+.step { display: grid; grid-template: 'clip title' auto 'clip do' 1fr / 7fr 5fr; column-gap: 56px; align-items: start; padding-block: 56px; }
+.step .clip { grid-area: clip; }
+.step h2 { grid-area: title; }
+.step .do { grid-area: do; }
+.step .clip { position: sticky; top: calc(var(--bar) + 24px); }
+.clip, .whole figure { margin: 0; min-width: 0; }
+.clip video, .whole video { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 832; background: #cfd9d5; border-radius: 18px; }
+.pause { font: 600 16px/1 Figtree, sans-serif; min-height: 44px; margin-top: 8px; padding: 0 18px; border: 0; border-radius: 12px; background: #e6ece9; color: #151a18; cursor: pointer; transition: background-color 160ms ease-out; }
+.pause:hover { background: #fff; }
+.step h2 small { font: 500 18px/1 Figtree, sans-serif; letter-spacing: 0; color: var(--under); white-space: nowrap; }
+.step ol { margin: 24px 0 0; padding-left: 1.5em; font-size: 20px; }
+.step li { padding-left: 8px; margin-bottom: 16px; }
+.step li::marker { font: 600 20px Rubik, sans-serif; color: #00594a; }
+.note { font-weight: 600; margin-top: 24px; }
+.whole { padding-block: 72px 96px; }
+.whole figure { margin-top: 28px; }
+.whole figcaption { color: var(--under); font-size: 16px; padding-top: 12px; }
+.next { margin-top: 40px; font-size: 20px; max-width: 60ch; }
+.guide .buttons { justify-content: flex-start; padding-top: 24px; }
+.guide .next .btn { background: #00594a; color: #fff; }
+.guide .next .btn:hover { background: #00463a; }
+.guide .next .btn.quiet { background: #e6ece9; color: #151a18; }
+.guide .next .btn.quiet:hover { background: #fff; }
+.body .buttons { justify-content: flex-start; max-width: none; }
+.body .btn { background: #00594a; color: #fff; }
+.body .btn:hover { background: #00463a; color: #fff; }
+@media (max-width: 860px) {
+  .intro { grid-template-columns: minmax(0, 1fr); padding-block: 32px 24px; }
+  .intro > div { display: contents; }
+  .intro img { grid-row: 2; }
+  .intro .lede, .draft { margin-top: 8px; }
+  .jump ol { grid-template-columns: minmax(0, 1fr); }
+  .step { grid-template: 'title' 'clip' 'do' / minmax(0, 1fr); row-gap: 20px; padding-block: 36px; }
+  .step ol { margin-top: 0; }
+  .guide .buttons { display: grid; justify-content: stretch; }
+  .guide .btn { justify-content: center; }
+  .step .clip { position: static; }
+  .step ol, .next { font-size: 19px; }
+  .whole { padding-block: 48px 64px; }
+}

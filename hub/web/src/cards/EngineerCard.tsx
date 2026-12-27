@@ -19,6 +19,10 @@ export const COIN = 'Must it fit somewhere? Take a photo of the place with a coi
 export const PHOTO_HINT = 'What is it for?'
 export const IDEA_ONLY = 'This picture is only to agree on the look. The real design comes next.'
 export const TALK_FIRST = 'Ask me anything. When we settle on something, you get a Use this button. Nothing changes before you tap it.'
+export const NEW_ONE = 'Make something new'
+export const YOURS = 'Your designs'
+export const madeOn = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+const pictureOf = (j: EngJob): 'look' | 'idea' | null => ['design', 'finishing', 'done'].includes(j.status) ? 'look' : j.picture ? 'idea' : null
 export const CHECKING = 'Checking this computer…'
 const AFTER = "It downloads about 800 MB and takes 5 to 20 minutes. This message goes away within a minute after that. If the computer says 'command not found', check each letter and try again. It needs Ubuntu 24.04 or newer, or Debian 13 or newer. If this message is still here after 2 minutes, close Brixo and open it again."
 export const SETUP = {
@@ -128,13 +132,18 @@ export function ListView(p: { jobs: EngJob[]; ready: Ready | null; busy: boolean
         <SayBox hint={p.photo ? PHOTO_HINT : 'Say your idea'} send="Send" photo={!!p.photo} busy={p.busy} onSend={(t) => p.on.start(t, p.photo)} />
       </section>
       {p.ready?.printEngineer && p.ready.slicer === null && <p class="muted" role="status">{CHECKING}</p>}
+      {!!p.jobs.length && <h3>{YOURS}</h3>}
       {p.jobs.map((j) => {
-        const r = jobRow(j)
+        const r = jobRow(j), pic = pictureOf(j)
         return (
           <section class="card eng-row" key={j.id}>
             <button type="button" class="eng-open" onClick={() => p.on.open(j.id)}>
-              <strong>{r.title}</strong>
-              <span class={r.warn ? 'eng-warn' : 'muted'}>{r.text}</span>
+              {pic && <span class={`eng-pic ${pic}`}><img src={fileUrl(j.id, pic, `?r=${j.rev}`)} alt="" loading="lazy" /></span>}
+              <span>
+                <strong>{r.title}</strong>
+                <span class={r.warn ? 'eng-warn' : 'muted'}>{r.text}</span>
+                <span class="muted">{madeOn(j.at)}</span>
+              </span>
             </button>
             {r.key && <button type="button" class="key-sm" disabled={p.busy} onClick={() => press(j, r.key!.act)}>{r.key.act === 'stop' && p.stopAsk === j.id ? 'Stop it?' : r.key.label}</button>}
           </section>
@@ -247,6 +256,7 @@ export function JobView(p: { job: EngJob; ready: Ready; ctx: Ctx; busy: boolean;
       </div>
       {box && <SayBox key={job.status} hint={box.hint} send={box.send} busy={p.busy} onSend={(t, spoke) => on.say(job, t, spoke)} />}
       {small && <button type="button" class="textbtn" disabled={p.busy} onClick={() => void on.run(job.id, small.act)}>{small.label}</button>}
+      <button type="button" class="key" onClick={on.back}>{NEW_ONE}</button>
     </div>
   )
 }
@@ -392,7 +402,7 @@ export function EngineerCard() {
   const said = talk && job ? `${job.talk.length} ${job.agreed ?? ''} ${pending ?? ''}` : null
   useEffect(() => { if (said !== null && (job?.talk.length || pending)) talkEnd.current?.scrollIntoView({ block: 'end' }) }, [said])
 
-  const go = (id: number | null) => { hush(); inTalk.current = false; setOpen(id); setTalk(false); setAnswers(false); setEditing(null); setChanging(false); setErr(''); setStopAsk(null) }
+  const go = (id: number | null) => { hush(); inTalk.current = false; setOpen(id); setTalk(false); setAnswers(false); setEditing(null); setChanging(false); setErr(''); setStopAsk(null); window.scrollTo(0, 0) }
 
   const run: Actions['run'] = async (id, name, body) => {
     setBusy(true); setErr('')

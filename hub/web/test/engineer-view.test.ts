@@ -180,10 +180,11 @@ describe('list rows and the tile', () => {
   it('exactly one waiting job opens straight away', () => {
     expect(waitingJob([job(), job({ id: 2, status: 'done' })], NOW)?.id).toBe(1)
     expect(waitingJob([job(), job({ id: 2, status: 'choose' })], NOW)).toBeNull()
+    expect(waitingJob([job({ statusAt: '2026-12-22T11:00:00Z' })], NOW)).toBeNull() // forgotten for two days
   })
-  it('a new print file opens straight away for a day, unless something newer goes on', () => {
-    const file = job({ status: 'done' }), old = job({ status: 'done', statusAt: '2026-12-22T11:00:00Z' }), newer = job({ id: 2, status: 'working', updatedAt: '2026-12-24T11:59:00Z' })
-    expect([waitingJob([file], NOW)?.id, waitingJob([old], NOW), waitingJob([file, newer], NOW), waitingJob([], NOW)]).toEqual([1, null, null, null])
+  it('a finished design never opens by itself: the tile says so, and the page starts with a new idea', () => {
+    const file = job({ status: 'done' }), old = job({ status: 'done', statusAt: '2026-12-22T11:00:00Z' })
+    expect([waitingJob([file], NOW), waitingJob([], NOW)]).toEqual([null, null])
     expect(tileText([file], 1, NOW)).toEqual({ big: 'File ready', small: 'Bud vase' })
     expect(tileText([old], 1, NOW).big).toBe('1')
   })

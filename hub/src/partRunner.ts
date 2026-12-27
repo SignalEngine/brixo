@@ -272,6 +272,7 @@ function threeMf(dir: string): Map<string, number> {
 
 // A slow computer, not a bad design: never a reason to change it.
 export const TOO_LONG = 'The print check took too long.'
+// Print Engineer 0.7.4 says so itself: exit 3 = only the time limit. The rules below read the lines of an older one, which the installer keeps.
 // Print Engineer also stops its own slicer runs after 5 minutes: the same slow computer, unless a real fault stands beside it (a second FAIL line, or a second reason after `;`).
 // `FAIL: 0/1 parts printable` is only its total. `no row passed` keeps its reasons in sweep.json: with one run cut off there, nothing is proved against the design.
 const OWN_LIMIT = /\btime(?:out|d out) after \d+ s/
@@ -279,7 +280,8 @@ const NO_ROW = /^FAIL .*: no row passed$/
 export const NO_SLICER = 'This computer needs OrcaSlicer and its helpers to make the print file.'
 function onlySlow(dir: string, lines: string[]): boolean {
   const sweep = lines.some((l) => NO_ROW.test(l)) ? insideFile(dir, 'sweep.json') : null
-  const cut = !!sweep && OWN_LIMIT.test(head(sweep, 1_000_000)?.toString('utf8') ?? '')
+  const rows = sweep ? head(sweep, 1_000_000)?.toString('utf8') ?? '' : ''
+  const cut = OWN_LIMIT.test(rows) && !/"status":\s*"TIMEOUT"/.test(rows) // 0.7.4 marks those rows, and a FAIL beside them is a real one
   const slow = (l: string) => (OWN_LIMIT.test(l) && !l.includes(';')) || (cut && NO_ROW.test(l))
   return lines.some(slow) && !lines.some((l) => /\bFAIL\b/.test(l) && !slow(l) && !/^FAIL: \d+\/\d+ /.test(l))
 }
@@ -296,7 +298,7 @@ export const finishPart: Finish = (dir, signal) => withTmp(async (tmp) => {
   const r = await exec(bwrap(), [...wall, 'print-engineer', 'finish', real(dir)], { cwd: dir, env, ms: LIMIT_MS.finish, signal })
   plainOnly(dir)
   const lines = `${r.out}\n${r.err}`.split('\n'), fails = lines.filter((l) => /\bFAIL\b/.test(l)).map((l) => cleanText(l)).filter(Boolean).slice(0, 12)
-  if (r.over || (r.code !== 0 && onlySlow(dir, lines))) return { ok: false, files: [], fails, problem: signal?.aborted ? 'Stopped.' : TOO_LONG }
+  if (r.over || r.code === 3 || (r.code !== 0 && onlySlow(dir, lines))) return { ok: false, files: [], fails, problem: signal?.aborted ? 'Stopped.' : TOO_LONG }
   const fresh = [...threeMf(dir)].filter(([p, m]) => before.get(p) !== m && head(p, 2)?.toString('latin1') === 'PK').map(([p]) => relative(dir, p)).sort()
   // `finish` runs the 3D viewer last and stops there when the optional viewer program is not installed: every check has passed and the file is written.
   const onlyViewer = r.code === 2 && /^finish: view stopped \(exit 2\)$/m.test(r.err)

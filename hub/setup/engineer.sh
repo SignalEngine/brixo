@@ -4,10 +4,10 @@
 set -euo pipefail
 
 PE_URL=https://github.com/SignalEngine/print-engineer.git
-PE_TAG=v0.7.2
+PE_TAG=v0.7.4
 # The git tree, not the commit: it names the files themselves, so it survives a reworded commit message.
-PE_TREE=a44e3608a6256733287861689ff72312254170cc
-# 2.4.2, not newer: Print Engineer 0.7.2 cannot read the packed profiles of 2.5.4.
+PE_TREE=271ef65275696d2f37fffb0cb30e6fac789c5285
+# 2.4.2, not newer: 2.5.0 and up pack their profiles, and Print Engineer 0.7.4 then needs three extra commands.
 ORCA_BASE=https://github.com/OrcaSlicer/OrcaSlicer/releases/download/v2.4.2
 PACKAGES=(python3 python3-venv git curl ca-certificates bubblewrap socat libwebkit2gtk-4.1-0 libgstreamer-plugins-base1.0-0 libopengl0 libgl1 libegl1 libglx-mesa0 libgl1-mesa-dri libsecret-1-0 libmspack0t64 libglu1-mesa xvfb xauth f3d ffmpeg)
 

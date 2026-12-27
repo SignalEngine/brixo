@@ -10,7 +10,7 @@ vi.mock('preact/hooks', () => ({
   useEffect: (fn: () => unknown) => { hooks.effect = fn },
 }))
 
-import { AnswersBody, COIN, CHECKING, FIRST_TIME, IDEA_ONLY, JobView, ListView, Loading, LOST, NO_AI, PHOTO_HINT, SetupNote, TalkView, type Actions } from '../src/cards/EngineerCard'
+import { AnswersBody, COIN, CHECKING, FIRST_TIME, IDEA_ONLY, JobView, ListView, Loading, LOST, NEW_ONE, NO_AI, madeOn, PHOTO_HINT, SetupNote, TalkView, YOURS, type Actions } from '../src/cards/EngineerCard'
 import { FAILED_3D, sizeText, Viewer3D } from '../src/cards/Viewer3D'
 import { routeFor, type Ctx, type EngJob, type Ready, type Status } from '../src/engineerView'
 import { CARD_FEATURE, cardsFor, tiles } from '../src/homeView'
@@ -59,10 +59,20 @@ const list = (p: Partial<Parameters<typeof ListView>[0]> = {}) => {
 }
 const ALL: Status[] = ['thinking', 'question', 'picturing', 'choose', 'working', 'design', 'finishing', 'done', 'failed', 'stopped', 'laptop']
 
+describe('old designs', () => {
+  it('sit under their own heading, each with its picture and date', () => {
+    const { els, words } = list({ jobs: [job({ id: 9, status: 'done', files: ['print-projects/plate-001.3mf'], picture: 'x' }), job({ id: 8, picture: 'x' }), job({ id: 7 })] })
+    expect(words).toContain(YOURS); expect(words).toContain(madeOn(job().at))
+    expect(els.filter((e) => e.type === 'img').map((e) => e.props.src.split('?')[0])).toEqual(['/api/part-jobs/9/file/look', '/api/part-jobs/8/file/idea'])
+    expect(list().words).not.toContain(YOURS)
+  })
+})
 describe('the job view', () => {
   it.each(ALL)('%s draws something to do or a wait, and a Back key', (status) => {
-    const { els } = view({ status, resumeStatus: 'working' })
-    const keys = els.filter((e) => (e.type === 'button' && /key|eng-option/.test(e.props.class)) || (e.type === 'a' && /key/.test(e.props.class)))
+    const { els, on } = view({ status, resumeStatus: 'working' })
+    const fresh = button(els, NEW_ONE)!
+    fresh.props.onClick(); expect(on.back).toHaveBeenCalledOnce()
+    const keys = els.filter((e) => e !== fresh && (e.type === 'button' && /key|eng-option/.test(e.props.class)) || (e.type === 'a' && /key/.test(e.props.class)))
     const wait = els.filter((e) => e.props.role === 'status')
     expect(keys.length + wait.length).toBeGreaterThan(0)
     expect(button(els, 'Back')).toBeTruthy()

@@ -247,6 +247,8 @@ describe('finishPart', () => {
     const slow = 'echo "FAIL vase.stl support_blocks=None bed_contact=None mm2 timeout after 300 s"\necho "FAIL: 0/1 parts printable"'
     fakePe(`${slow}\nexit 1`)
     expect(await finishPart(job)).toMatchObject({ ok: false, problem: TOO_LONG })
+    fakePe('echo "TIMEOUT vase.stl slicer stopped after 300 s"\nexit 3') // 0.7.4: exit 3 = only the time limit
+    expect(await finishPart(job)).toMatchObject({ ok: false, problem: TOO_LONG })
     fakePe('echo "RuntimeError: vase.stl: OrcaSlicer timed out after 300 seconds" >&2\nexit 1')
     expect(await finishPart(job)).toMatchObject({ ok: false, problem: TOO_LONG })
     fakePe(`${slow}\necho "FAIL wall vase.stl thin=9 min=0.2"\nexit 1`)
@@ -257,6 +259,8 @@ describe('finishPart', () => {
   it('no row passed: the reasons are in sweep.json, and one run cut off there is a slow computer', async () => {
     const sweep = (why: string) => fakePe(`echo '{"rows": [{"status": "FAIL", "reason": "${why}"}, {"status": "FAIL", "reason": "bridge 38 mm > 10"}]}' > "$2/sweep.json"\necho "FAIL vase.stl: no row passed"\nexit 1`)
     sweep('timeout after 300 s'); expect((await finishPart(job)).problem).toBe(TOO_LONG)
+    fakePe(`echo '{"rows": [{"status": "TIMEOUT", "reason": "timeout after 300 s"}, {"status": "FAIL", "reason": "bridge 38 mm > 10"}]}' > "$2/sweep.json"\necho "FAIL a.stl: no row passed"\nexit 1`)
+    expect((await finishPart(job)).problem).toBe('FAIL a.stl: no row passed') // 0.7.4: one part ran out of time, another is really wrong
     sweep('bridge 20 mm > 10'); expect((await finishPart(job)).problem).toBe('FAIL vase.stl: no row passed')
   })
   it('the optional 3D viewer is missing: finish stops at its last step, the file counts', async () => {

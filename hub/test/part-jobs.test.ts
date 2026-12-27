@@ -22,6 +22,11 @@ const toDesign = async (s: ReturnType<typeof setup>) => {
   return id
 }
 
+it('old designs stay in the list: the 21st is still there', () => {
+  const s = setup(), add = s.store.db.prepare("INSERT INTO part_jobs (at, updated_at, title, words, status, dir) VALUES ('2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z', ?, 'x', 'done', 'x')")
+  for (let i = 1; i <= 30; i++) add.run(`Part ${i}`)
+  expect(s.jobs.list().map((j) => j.title).at(-1)).toBe('Part 1')
+})
 describe('the first question', () => {
   it('saves the job before any AI runs, then waits on question 1', async () => {
     const s = setup()

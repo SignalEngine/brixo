@@ -24,7 +24,7 @@ if [ -z "$serve_at" ] || [ -z "$unit_at" ] || [ "$serve_at" -ge "$unit_at" ]; th
 grep -qF 'PATH="$HOME/.local/bin:$PATH" HUB_SETUP=1 npm start' setup/install.sh || { echo "the manual start command does not carry the PATH"; exit 1; }
 # engineer.sh: the dry run names the pins and changes nothing
 eng=$(env -i PATH="$PATH" HOME="$home" bash setup/engineer.sh --dry-run)
-for want in "v0.7.2" "d12fb8c8eac1aecd2dfb6377acd48f994f8fa439ed5292fa532dd82880f029fd\|e1a07275a25f176626c55a5df39e91bc4476d8c28ee4a3192ff758e29dd5c3ba" "orca-slicer"; do
+for want in "v0.7.4" "d12fb8c8eac1aecd2dfb6377acd48f994f8fa439ed5292fa532dd82880f029fd\|e1a07275a25f176626c55a5df39e91bc4476d8c28ee4a3192ff758e29dd5c3ba" "orca-slicer"; do
   grep -q "$want" <<<"$eng" || { echo "engineer dry run does not mention: $want"; exit 1; }
 done
 [ -z "$(find "$home" -mindepth 1)" ] || { echo "engineer dry run wrote into HOME"; exit 1; }

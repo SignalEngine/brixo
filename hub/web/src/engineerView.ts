@@ -152,7 +152,7 @@ export function jobRow(j: EngJob): Row {
 // ---- the Life tile ----
 const DAY_MS = 86_400_000
 const newest = (jobs: EngJob[], of: (j: EngJob) => boolean) => jobs.filter(of).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
-// His newest design, finished in the last day: that is what he comes to the tile for.
+// His newest design, finished in the last day: the tile says so.
 const freshFile = (jobs: EngJob[], now: number): EngJob | null => { const j = newest(jobs, () => true); return j?.status === 'done' && now - Date.parse(j.statusAt) < DAY_MS ? j : null }
 
 export function tileText(jobs: EngJob[], done: number, now: number): { big: string; small: string } {
@@ -166,8 +166,8 @@ export function tileText(jobs: EngJob[], done: number, now: number): { big: stri
   if (file) return { big: 'File ready', small: jobRow(file).title }
   return done ? { big: String(done), small: done === 1 ? 'design made' : 'designs made' } : { big: '–', small: 'new design' }
 }
-// The tile opens the job itself when exactly one waits for him, or when none does and a new file is ready.
-export const waitingJob = (jobs: EngJob[], now: number): EngJob | null => { const w = jobs.filter((j) => WAITING.includes(j.status)); return w.length === 1 ? w[0]! : w.length ? null : freshFile(jobs, now) }
+// The tile opens the job itself only when exactly one waits for him, since less than a day. Finished and forgotten ones stay in the list: he comes back to make the next.
+export const waitingJob = (jobs: EngJob[], now: number): EngJob | null => { const w = jobs.filter((j) => WAITING.includes(j.status)); return w.length === 1 && now - Date.parse(w[0]!.statusAt) < DAY_MS ? w[0]! : null }
 
 // An older reply never replaces a newer row.
 export const mergeJob = (have: EngJob | null | undefined, next: EngJob): EngJob => have && have.id === next.id && have.rev >= next.rev ? have : next

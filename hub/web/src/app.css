@@ -1599,7 +1599,11 @@ button.set-well { padding: 0 16px; cursor: pointer; }
 .eng-thumb { display: flex; align-items: center; gap: var(--gap); }
 .eng-thumb img { width: 72px; height: 72px; object-fit: cover; border-radius: var(--radius-key); }
 .eng-row { display: flex; align-items: center; gap: var(--gap); }
-.eng-open { flex: 1; min-width: 0; min-height: var(--tap); display: grid; border: 0; padding: 0; background: none; color: var(--fg); text-align: left; cursor: pointer; }
+.eng-open { flex: 1; min-width: 0; min-height: var(--tap); display: flex; align-items: center; gap: var(--gap); border: 0; padding: 0; background: none; color: var(--fg); text-align: left; cursor: pointer; }
+.eng-open > span { min-width: 0; display: grid; }
+.eng-open .eng-pic { width: 64px; height: 64px; flex: none; overflow: hidden; border-radius: var(--radius-key); }
+.eng-pic img { display: block; width: 64px; height: 64px; object-fit: cover; }
+.eng-pic.look img { width: auto; height: auto; max-width: none; zoom: calc(64 / 375); margin-left: -62px; } /* look.png is a sheet, 4 views across, 500 x 375 px each: show the first */
 .eng-talk { display: grid; gap: 10px; }
 .eng-talk .eng-art { justify-self: start; }
 .eng-talk .eng-art img { max-height: 170px; }

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 const SCRIPT = new URL('../setup/engineer.sh', import.meta.url)
 const TOOLS = ['bash', 'sh', 'mkdir', 'mktemp', 'chmod', 'cat', 'dirname', 'grep', 'sed', 'rm', 'mv', 'ln', 'readlink', 'cp', 'cmp', 'tee', 'install']
-const TREE = 'a44e3608a6256733287861689ff72312254170cc'
+const TREE = '271ef65275696d2f37fffb0cb30e6fac789c5285'
 const SHA = 'd12fb8c8eac1aecd2dfb6377acd48f994f8fa439ed5292fa532dd82880f029fd'
 const START = 'This installs the designer: the free programs Brixo needs to design 3D prints. It downloads about 800 MB and takes 5 to 20 minutes. A lot of text will scroll. That is normal. Keep this window open.'
 const WAIT = 'Wait 5 minutes, then type this again: hub install engineer'
@@ -37,7 +37,7 @@ beforeEach(() => {
   stub('sudo', `case "$1" in -n) [ -e "${box}/nopasswd" ] || exit 1; exit 0 ;; -v) [ -e "${box}/badpass" ] && exit 1; exit 0 ;; esac; "$@"`)
   // The fake print-engineer: its doctor lists what box/doctor-missing names, and OrcaSlicer while there is no orca-slicer.
   sh(join(box, 'pe'), `echo "print-engineer $*" >>"${log}"
-[ "$1" = --version ] && { echo "print-engineer 0.7.2"; exit 0; }
+[ "$1" = --version ] && { echo "print-engineer 0.7.4"; exit 0; }
 for n in "Python 3.12 and packages" embreex OrcaSlicer xvfb-run f3d ffmpeg; do
   if grep -qxF "$n" "${box}/doctor-missing" || { [ "$n" = OrcaSlicer ] && ! [ -e "$HOME/.local/bin/orca-slicer" ]; }; then echo "missing $n: it stops"; else echo "found   $n: 1.0"; fi
 done`)
@@ -155,7 +155,7 @@ describe('engineer.sh: a good run', () => {
     expect(readlinkSync(peLink())).toBe(join(peDir(), '.venv/bin/print-engineer'))
     expect(lstatSync(orcaLink()).isSymbolicLink()).toBe(true)
     expect(readlinkSync(orcaLink())).toBe(join(orcaDir(), 'AppRun'))
-    expect(calls()).toContain('git clone --depth 1 --branch v0.7.2 https://github.com/SignalEngine/print-engineer.git')
+    expect(calls()).toContain('git clone --depth 1 --branch v0.7.4 https://github.com/SignalEngine/print-engineer.git')
     expect(calls()).toContain(`install.sh PYTHON=${join(bin, 'python')}`)
     expect(calls()).toContain(`sha256 ${SHA}`)
     expect(calls()).toContain('https://github.com/OrcaSlicer/OrcaSlicer/releases/download/v2.4.2/OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.4.2.AppImage')
@@ -185,7 +185,7 @@ describe('engineer.sh: a good run', () => {
     install()
     writeFileSync(log, ''); state('head', 'old')
     const { out, code } = install()
-    expect(calls()).toContain('fetch --force --depth 1 origin tag v0.7.2')
+    expect(calls()).toContain('fetch --force --depth 1 origin tag v0.7.4')
     expect(calls()).not.toContain('git clone')
     expect(code, out).toBe(1) // the stub checkout does not move HEAD
     expect(out).toContain('The download is not the expected file. Try again later: hub install engineer')
@@ -321,7 +321,7 @@ describe('engineer.sh --dry-run', () => {
     state('missing', 'f3d\n'); state('free', '1000')
     const { out, code } = install(['--dry-run'])
     expect(code, out).toBe(0)
-    for (const s of ['would', 'apt-get install', 'libwebkit2gtk-4.1-0', 'v0.7.2', SHA, 'orca-slicer', 'print-engineer doctor']) expect(out).toContain(s)
+    for (const s of ['would', 'apt-get install', 'libwebkit2gtk-4.1-0', 'v0.7.4', SHA, 'orca-slicer', 'print-engineer doctor']) expect(out).toContain(s)
     expect(calls()).not.toMatch(/^(git|curl|sudo|apt-get|dpkg-query|df|print-engineer) /m)
     expect(readdirSync(home)).toEqual([])
   })

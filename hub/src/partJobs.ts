@@ -702,7 +702,7 @@ export function createPartJobs(d: PartJobsDeps) {
     changeIdea, chat, use, stale, editAnswer, keepLast, briefText, readiness,
     looked: (id: number, status: Status): void => void looks.set(id, { status, at: Date.now() }),
     counts: (): number => (db.prepare("SELECT COUNT(*) AS n FROM part_jobs WHERE status = 'done'").get() as { n: number }).n,
-    list: (): Job[] => (db.prepare('SELECT * FROM part_jobs ORDER BY id DESC LIMIT 20').all() as Row[]).map(toJob),
+    list: (): Job[] => (db.prepare('SELECT * FROM part_jobs ORDER BY id DESC LIMIT 500').all() as Row[]).map(toJob),
     get: job,
     // The folder and the stored file names stay inside the Hub; the file route resolves a name through this.
     fileOf: (id: number, name: 'idea' | 'look' | 'model' | 'print', n = 0): { path: string; type: string; download?: string } | null => {

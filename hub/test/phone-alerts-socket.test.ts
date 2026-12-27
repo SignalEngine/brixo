@@ -10,7 +10,7 @@ import { createApi } from '../src/api.js'
 import { openDb } from '../src/db.js'
 import { createDeskApi } from '../src/deskApi.js'
 import { doctor, phoneAlertsRow } from '../src/doctor.js'
-import { createLaptop } from '../src/laptop.js'
+import { createLaptop, LINK_PATH } from '../src/laptop.js'
 import { createPhoneAlerts } from '../src/phoneAlerts.js'
 import { createStore } from '../src/store.js'
 import { ALERTS_PATH, attachVoiceRelay } from '../src/voiceRelay.js'
@@ -24,7 +24,7 @@ async function hub(o: { allowed?: () => boolean; beatMs?: number } = {}) {
   const db = openDb(':memory:'), store = createStore(db)
   const alerts = createPhoneAlerts({ db, store, ntfy: { push: async () => {} }, hasNtfy: false, appUrl: 'https://hub.test/', beatMs: o.beatMs })
   const server: Server = createServer()
-  const laptop = createLaptop({ key: () => 'k', peerRoot: () => true, port: 8790, run: async () => '', settleMs: 0 })
+  const laptop = createLaptop({ key: () => 'k', peerLocal: () => true, port: 8790, run: async () => '', settleMs: 0 })
   attachVoiceRelay(server, {}, { allowed: () => true })
   laptop.attach(server)
   alerts.attach(server, { allowed: o.allowed ?? (() => true) })
@@ -53,11 +53,14 @@ describe('the alert socket', () => {
     expect((await h.dial('nope')).status).toBe(400)
     expect((await h.dial(B)).status).toBe(409)
   })
-  it('opens beside the voice socket', async () => {
+  it('opens beside the other two sockets and leaves the laptop link working', async () => {
     const h = await claimed()
     const p = await h.dial()
     expect(p.status).toBe(101)
     await until(() => h.alerts.status().phone === 'online')
+    const l = new WebSocket(`ws://${h.host}${LINK_PATH}`, { headers: { Authorization: 'Bearer k' } })
+    cleanup.push(() => l.terminate())
+    await until(() => h.laptop.online())
     await h.alerts.push({ message: 'Made-up.' })
     await until(() => p.got.length === 1)
   })

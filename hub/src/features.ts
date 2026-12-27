@@ -1,12 +1,12 @@
 // The one list of optional parts of Brixo. HUB_FEATURES is a comma list of the ids that are ON.
 // Not set at all = everything on (the live Hub keeps working); set but empty, or the word `none` = everything off.
-export const FEATURES = ['lights', 'hoover', 'heaters', 'mail', 'health', 'gym', 'language', 'reading', 'takeaway', 'work', 'music', 'spa', 'cinema', 'laptop', 'engineer'] as const
+export const FEATURES = ['lights', 'hoover', 'heaters', 'mail', 'health', 'gym', 'language', 'reading', 'takeaway', 'work', 'music', 'spa', 'cinema', 'laptop', 'pclog', 'engineer'] as const
 export type Feature = (typeof FEATURES)[number]
 
 // What a person reads when an extra is off.
 export const FEATURE_NAME: Record<Feature, string> = {
   lights: 'Lights', hoover: 'The hoover', heaters: 'The heaters', mail: 'Email and calendar', health: 'Food and health tracking', gym: 'The gym',
-  language: 'Russian practice', reading: 'Books', takeaway: 'Takeaway ordering', work: 'Work sessions', music: 'Music', spa: 'The spa', cinema: 'The cinema', laptop: 'The laptop', engineer: 'The engineer',
+  language: 'Russian practice', reading: 'Books', takeaway: 'Takeaway ordering', work: 'Work sessions', music: 'Music', spa: 'The spa', cinema: 'The cinema', laptop: 'Computer control', pclog: 'PC time', engineer: 'The engineer',
 }
 
 const isFeature = (id: string): id is Feature => (FEATURES as readonly string[]).includes(id)
@@ -14,13 +14,13 @@ const listed = (env: NodeJS.ProcessEnv): Set<string> | null => (env.HUB_FEATURES
 
 // Extras that are not in this copy at all (the public copy lists its left-out extras here; the owner's Hub: none).
 // Never on, whatever HUB_FEATURES says, and unknown to `hub features` and the start-up check.
-export const NOT_SHIPPED: readonly Feature[] = ['spa', 'cinema', 'laptop']
+export const NOT_SHIPPED: readonly Feature[] = ['spa', 'cinema', 'pclog']
 export const shippedFeatures = (notShipped: readonly Feature[] = NOT_SHIPPED): Feature[] => FEATURES.filter((f) => !notShipped.includes(f))
 
 export function featureOn(id: Feature, env: NodeJS.ProcessEnv = process.env, notShipped: readonly Feature[] = NOT_SHIPPED): boolean {
   if (notShipped.includes(id)) return false
   const on = listed(env)
-  return on === null || on.has(id)
+  return on === null || on.has(id) || (id === 'pclog' && on.has('laptop'))
 }
 export const featuresOn = (env: NodeJS.ProcessEnv = process.env, notShipped: readonly Feature[] = NOT_SHIPPED): Feature[] => FEATURES.filter((f) => featureOn(f, env, notShipped))
 
@@ -65,7 +65,7 @@ export const filterSpans = (s: string, env: NodeJS.ProcessEnv = process.env): st
 // Appended to the UNDERSTAND prompt (not part of the constant): the model cannot name an off action it is not told about.
 // Spa, cinema and the laptop are left out: they have their own questions and replies.
 export function offNotice(env: NodeJS.ProcessEnv = process.env, notShipped: readonly Feature[] = NOT_SHIPPED): string {
-  const off = FEATURES.filter((f) => !notShipped.includes(f) && !featureOn(f, env, notShipped) && f !== 'spa' && f !== 'cinema' && f !== 'laptop')
+  const off = FEATURES.filter((f) => !notShipped.includes(f) && !featureOn(f, env, notShipped) && f !== 'spa' && f !== 'cinema' && f !== 'laptop' && f !== 'pclog')
   if (!off.length) return ''
   return `\n\nSwitched off here: ${off.map((f) => FEATURE_NAME[f]).join(', ')}. When {owner} asks for one of these, return unclear with question "<name> is switched off. Your setup AI can turn it on." (<name> is that feature's name as listed; write "are" instead of "is" for ${off.filter((f) => offVerb(f) === 'are').map((f) => FEATURE_NAME[f]).join(' and ') || 'none'}). Return any other actions in the message as normal.`
 }
@@ -78,17 +78,17 @@ export const proposalFeature = (type: string): Feature | null =>
 // Not listed on purpose (a core page shares them): /api/art, /api/kitchen, /api/items, /api/shopping, /api/blocks, /api/energy, /api/nap, /api/watch, /api/progress-photo, /api/game, /api/today.
 export const ROUTE_FEATURE: readonly (readonly [string, Feature])[] = [
   ['/api/hoover', 'hoover'], ['/api/heater', 'heaters'], ['/api/spotify', 'music'], ['/api/lights', 'lights'], ['/api/basket', 'takeaway'],
-  ['/api/spa', 'spa'], ['/api/cinema', 'cinema'], ['/api/laptop', 'laptop'], ['/api/pc', 'laptop'], ['/api/stack', 'work'], ['/api/part-jobs', 'engineer'], ['/api/buildtime', 'work'],
+  ['/api/spa', 'spa'], ['/api/cinema', 'cinema'], ['/api/laptop', 'laptop'], ['/laptop', 'laptop'], ['/api/pc', 'pclog'], ['/api/stack', 'work'], ['/api/part-jobs', 'engineer'], ['/api/buildtime', 'work'],
   ['/api/books', 'reading'], ['/api/book-research', 'reading'], ['/api/reading', 'reading'], ['/api/russian', 'language'], ['/api/mail', 'mail'],
   // The doors that are not under /api: the PC logger, the phone's health push, and the laptop's MCP.
-  ['/ingest/pc', 'laptop'], ['/ingest/health', 'health'], ['/mcp/laptop', 'laptop'],
+  ['/ingest/pc', 'pclog'], ['/ingest/health', 'health'], ['/mcp/laptop', 'laptop'],
   // The phone's health push (pairing.ts, outside the /api gate) and the watch's Russian page (under /api/watch, which is otherwise core).
   ['/oauth/google', 'mail'], ['/api/health', 'health'], ['/api/watch/russian', 'language'],
 ]
 // Telegram: one table too. A command (/heaters) or a button's data prefix (ht:on:...) that belongs to an extra answers offReply when it is off.
 export const BOT_COMMAND_FEATURE: Readonly<Record<string, Feature>> = { heaters: 'heaters', music: 'music', lights: 'lights', mail: 'mail', russian: 'language', books: 'reading' }
 export const BOT_BUTTON_FEATURE: Readonly<Record<string, Feature>> = {
-  ht: 'heaters', tk: 'work', tf: 'work', tp: 'laptop', mu: 'music', lt: 'lights', hv: 'hoover', ub: 'takeaway', md: 'mail', mt: 'mail', mr: 'mail', mi: 'mail',
+  ht: 'heaters', tk: 'work', tf: 'work', tp: 'pclog', mu: 'music', lt: 'lights', hv: 'hoover', ub: 'takeaway', md: 'mail', mt: 'mail', mr: 'mail', mi: 'mail',
   ru: 'language', sc: 'work', bn: 'reading', ra: 'reading', fm: 'reading', allow: 'laptop',
 }
 export function botFeature(text: string | undefined, data: string | undefined): Feature | null {

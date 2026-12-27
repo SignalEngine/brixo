@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import * as ai from '../src/ai.js'
 import { filterSpans } from '../src/features.js'
+import { LAPTOP_TEXT } from '../src/laptop.js'
 import * as cookResearch from '../src/cookResearch.js'
 import { COMMENT_PROMPT } from '../src/bubbles.js'
 import { RECIPE_PROMPT } from '../src/cooking.js'
@@ -28,6 +29,7 @@ const text = (v: unknown): string => filterSpans(typeof v === 'string' ? v : JSO
 const all: Record<string, unknown> = {
   ...Object.fromEntries(AI.map((n) => [n, (ai as Record<string, unknown>)[n]])),
   ...Object.fromEntries(COOK.map((n) => [n, cookResearch[n]])),
+  ...Object.fromEntries(Object.entries(LAPTOP_TEXT).map(([k, v]) => [`laptop.${k}`, v])),
   COMMENT_PROMPT, RECIPE_PROMPT, IDEA_PROMPT, MOOD_BANK,
   MOOD_VOICE: mood.MOOD_VOICE, MOOD_TIMING: mood.MOOD_TIMING, MOOD_FLOOR: mood.MOOD_FLOOR,
   ...Object.fromEntries((['cheeky', 'grumpy', 'rude'] as const).map((m) =>

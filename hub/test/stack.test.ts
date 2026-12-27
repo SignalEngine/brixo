@@ -367,5 +367,13 @@ describe('peerUid', () => {
     expect(peerUid(50002, 8790, t)).toBeNull()
     expect(peerUid(undefined, 8790, t)).toBeNull()
   })
+  // A closed or closing client socket reads as uid 0: it must not pass as root.
+  const dying = (st: string, uid: number, inode: number) => head + `   0: 0100007F:C350 0100007F:2256 ${st} 00000000:00000000 00:00000000 00000000  ${uid}        0 ${inode} 1 ff\n`
+  it.each([['08', 0, 42], ['05', 0, 42], ['06', 0, 0], ['01', 0, 0], ['08', 1001, 42]])('state %s, uid %i, inode %i is null', (st, uid, inode) => {
+    expect(peerUid(50000, 8790, dying(st, uid, inode))).toBeNull()
+  })
+  it('a live root row stays uid 0', () => {
+    expect(peerUid(50000, 8790, dying('01', 0, 42))).toBe(0)
+  })
 })
 

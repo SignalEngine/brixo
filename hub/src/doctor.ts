@@ -33,7 +33,7 @@ export type DoctorDeps = {
 export const ROW_FEATURE: Readonly<Record<string, readonly Feature[]>> = {
   'Govee key': ['lights'], 'Azure key': ['language'], 'Hoover and heater tools': ['hoover', 'heaters'],
   'Mail address': ['mail'], 'Mail sorting key': ['mail'], 'Google sign-in': ['mail'],
-  'Health link address': ['health'], 'Health link token': ['health'], 'Order place': ['takeaway'], 'Print Engineer': ['engineer'],
+  'Health link address': ['health'], 'Health link token': ['health'], 'Order place': ['takeaway'], 'Print Engineer': ['engineer'], 'Computer control': ['laptop'],
 }
 const extrasRow = (env: Record<string, string | undefined>): Row => ({ name: 'Extras on', status: 'ok', detail: env.HUB_FEATURES === undefined ? 'all (HUB_FEATURES not set)' : featuresOn(env).join(', ') || 'none' })
 
@@ -201,6 +201,17 @@ export async function doctor(d: DoctorDeps): Promise<Row[]> {
     if (lack.length) return bad(`${lack.join(', ')} missing, so print files cannot be made`)
     if (/^missing\s+Python 3\.12 and packages:/m.test(r.stdout)) return bad('its Python packages are missing, so print files cannot be made')
     return { name: 'Print Engineer', status: 'ok', detail: 'installed, with OrcaSlicer and its helpers' }
+  })())
+
+  // The Windows computer: only the running Hub knows whether its link is up.
+  if (featureOn('laptop', env)) keys.push((async (): Promise<Row> => {
+    if (!env.LAPTOP_KEY) return { name: 'Computer control', status: 'pending', detail: 'not set up yet', fix: 'Run: hub laptop' }
+    try {
+      const r = await get(`http://127.0.0.1:${d.port}/laptop/status`, { headers: { authorization: `Bearer ${env.LAPTOP_KEY}` }, signal: AbortSignal.timeout(3000) })
+      const name = 'Computer control'
+      const j = (await r.json().catch(() => null)) as { online?: unknown } | null
+      return j?.online === true ? { name, status: 'ok', detail: 'the computer is connected' } : { name, status: 'warn', detail: 'The computer is not connected' }
+    } catch { return { name: 'Computer control', status: 'warn', detail: 'The Hub is not running', fix: `Run: ${restartCommand()}` } }
   })())
 
   const tokenRow: Row = hasToken

@@ -69,7 +69,7 @@ describe('H2 doors outside /api', () => {
   }
   const post = (app: Hono, path: string) => app.request(path, { method: 'POST', headers: { 'x-hub-key': 'k', 'content-type': 'application/json' }, body: '{}' })
   it('the table names the three doors', () => {
-    expect([routeFeature('/ingest/pc'), routeFeature('/ingest/health'), routeFeature('/mcp/laptop')]).toEqual(['laptop', 'health', 'laptop'])
+    expect([routeFeature('/ingest/pc'), routeFeature('/ingest/health'), routeFeature('/mcp/laptop')]).toEqual(['pclog', 'health', 'laptop'])
   })
 })
 

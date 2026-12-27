@@ -1149,7 +1149,7 @@ describe('hands-free (auto hold)', () => {
     })
     // F2/F3: his laptop job in the last 3 minutes, even when the last reply was plain talk ("Done what, exactly?").
     const RECENT = { words: 'type hello in notepad', actionsOff: false }
-    const OFF = "Turn on 'Let Brixo click and type' in the Brixo icon by the clock, then say done."
+    const OFF = "I can't click yet. On your computer, right-click the Brixo icon by the clock and turn on Let Brixo click and type, then say done."
     it('F2: while his laptop job is recent, a long follow-up after a plain reply is kept and the talk prompt says what the job was', async () => {
       const r = rig({ prepare: async () => ({ opener: '', instant: null }), laptopRecent: () => RECENT })
       await replied(r)

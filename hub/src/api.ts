@@ -161,6 +161,8 @@ export interface ApiDeps extends IngestDeps {
   pcKey?: string // PC_KEY, written into the Surface setup script; absent = 503 for that download
   laptopKey?: string
   laptopOnline?: () => boolean
+  laptopCode?: () => string | null // a new one-use setup code for `hub laptop`; null = no link key
+  telegramSet?: boolean // a Telegram bot is set up: the permissions card may name it
   chatKey?: (data: string) => Promise<void> // runs a button from a chat turn as a Telegram tap would, recording her answer; absent = 503
   fetch?: typeof fetch // test seam for Deepgram
   scrapeEnv?: Record<string, string | undefined> // FIRECRAWL_URL + FIRECRAWL_KEY for Fill from web; default process.env. Test seam.
@@ -533,10 +535,16 @@ export function createApi(db: DatabaseSync, deps: ApiDeps = {}) {
     if (!deps.laptopKey) return c.json({ error: 'not configured' }, 503)
     return c.body(laptopSetupScript(deps.laptopKey, appOrigin), 200, { 'content-type': 'text/plain; charset=utf-8', 'content-disposition': 'attachment; filename="brixo-laptop-setup.ps1"', 'cache-control': 'no-store' })
   })
+  // `hub laptop` asks for the one-use code it shows the owner.
+  app.post('/api/laptop/setup-code', (c) => {
+    if (!stackAllowed(c)) return c.json({ error: 'owner only' }, 403)
+    const code = deps.laptopCode?.()
+    return code ? c.json({ code }, 200, { 'cache-control': 'no-store' }) : c.json({ error: 'not configured' }, 503)
+  })
   // Read-only list of saved routines: names, step words, schedule, last result. Step words only (the app or button name); never his typed text.
   app.get('/api/laptop/routines', (c) => (stackAllowed(c) ? c.json({ routines: listRoutines(store.db).map((r) => ({ name: r.name, steps: r.steps ? r.steps.map(stepWords) : r.plan, repeat: r.repeat, nextDue: r.nextDue, lastRunAt: r.lastRunAt, lastResult: r.lastResult })) }) : c.json({ error: 'owner only' }, 403)))
   // "Allow from now on" rules. Owner only. Rules are made by voice and Telegram only: no create endpoint.
-  app.get('/api/laptop/allow', (c) => (stackAllowed(c) ? c.json(listAllow(store.db)) : c.json({ error: 'owner only' }, 403)))
+  app.get('/api/laptop/allow', (c) => (stackAllowed(c) ? c.json({ ...listAllow(store.db), telegram: !!deps.telegramSet }) : c.json({ error: 'owner only' }, 403)))
   app.post('/api/laptop/allow/all', async (c) => {
     if (!stackAllowed(c)) return c.json({ error: 'owner only' }, 403)
     const b = (await c.req.json().catch(() => null)) as { on?: unknown } | null

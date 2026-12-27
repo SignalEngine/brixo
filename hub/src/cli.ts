@@ -13,7 +13,7 @@ export type Parsed =
   | { cmd: 'say'; text: string; link?: string; file?: string; appOnly?: boolean }
   | { cmd: 'book-recaps'; bookId: number; file: string }
   | { cmd: 'book-research'; file: string }
-  | { cmd: 'pair' | 'doctor' | 'serve' | 'install' }
+  | { cmd: 'pair' | 'doctor' | 'serve' | 'install' | 'laptop' }
   | { cmd: 'config'; key: string; value: string }
   | { cmd: 'features'; mode?: 'on' | 'off'; id?: string }
   | { cmd: 'help' }
@@ -44,6 +44,7 @@ export const USAGE = `hub — talk to the Hub from a terminal
   hub config set <key> <value>                save a setting (a key from setup/questions.yaml) in the Hub's .env; the value is never printed
                                               e.g. hub config set DEEPGRAM_API_KEY <your key>
   hub features [on|off <id>]                  list the parts of Hub that are on, or switch one on or off (restarts Hub)
+  hub laptop                                  connect your Windows computer (extra "laptop"): shows a short line and a one-use code
   hub install engineer    install the free tools the Engineer extra needs (Linux; may ask for your computer password)
   hub serve                                   let your phone reach the Hub over Tailscale (sets up 'tailscale serve', or prints the fix)
   hub help`
@@ -55,7 +56,7 @@ const AT = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/
 export function parseArgs(argv: string[]): Parsed {
   const [cmd, ...rest] = argv
   if (cmd === undefined || cmd === 'help' || cmd === '--help' || cmd === '-h') return { cmd: 'help' }
-  if (cmd === 'pair' || cmd === 'doctor' || cmd === 'serve') return rest.length ? bad(`${cmd} takes no arguments`) : { cmd }
+  if (cmd === 'pair' || cmd === 'doctor' || cmd === 'serve' || cmd === 'laptop') return rest.length ? bad(`${cmd} takes no arguments`) : { cmd }
   if (cmd === 'install') return rest.length === 1 && rest[0] === 'engineer' ? { cmd: 'install' } : bad('usage: hub install engineer')
   if (cmd === 'config') return rest.length === 3 && rest[0] === 'set' ? { cmd: 'config', key: rest[1], value: rest[2] } : bad('usage: hub config set <key> <value>')
   if (cmd === 'features') return rest.length === 0 ? { cmd: 'features' } : rest.length === 2 && (rest[0] === 'on' || rest[0] === 'off') ? { cmd: 'features', mode: rest[0], id: rest[1] } : bad('usage: hub features [on|off <id>]')
@@ -307,6 +308,35 @@ export async function ownerHeadersAsync(env: NodeJS.ProcessEnv, base: string): P
   return t ? { authorization: `Bearer ${t}` } : {}
 }
 
+const HUB_DOWN = 'The Hub is not running. Start it, then run hub laptop again.'
+const NO_LAPTOP_ADDRESS = 'Your Windows computer cannot reach this Hub yet. 1. Run: hub serve (it gives your Hub a private address that only your own Tailscale devices can open; it is not on the internet). 2. Run: hub laptop'
+
+/** `hub laptop`: makes the link key once, then shows the short line and a one-use code. Never prints the key. */
+export async function laptopCommand(out: (s: string) => void, err: (s: string) => void, env: NodeJS.ProcessEnv, askCode: () => Promise<{ code: string }>, envFile = resolve(HUB_ROOT, '.env'), restart: () => string = () => restartService(HUB_ROOT), wait: (ms: number) => Promise<unknown> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<number> {
+  if (!featureOn('laptop', existsSync(envFile) ? parseEnv(readFileSync(envFile, 'utf8')) : {})) { err('Turn it on first: hub features on laptop'); return 1 }
+  const address = laptopAddress(env)
+  if (!address) { out(NO_LAPTOP_ADDRESS); return 1 }
+  let tries = 1
+  if (!envIsSet(envFile, 'LAPTOP_KEY')) {
+    setEnvLine(envFile, 'LAPTOP_KEY', `LAPTOP_KEY=${randomBytes(32).toString('base64url')}`)
+    if (restart() !== RESTARTED) { err(HUB_DOWN); return 1 }
+    tries = 40 // 20 s for the restarted Hub to open its socket
+  }
+  let code = ''
+  while (!code) {
+    try { code = (await askCode()).code } catch (e) {
+      const why = (e as Error).message
+      // 'not configured' = the running Hub started before the key was saved
+      const refused = (e as { cause?: { code?: string } }).cause?.code === 'ECONNREFUSED' // fetch, with HUB_OWNER_LOGIN set
+      if (!refused && !/^The Hub (is not running|did not answer)|^not configured$/.test(why)) { err(why); return 1 }
+      if (--tries <= 0) { err(HUB_DOWN); return 1 }
+      await wait(500)
+    }
+  }
+  out(`On your Windows computer, press Start, type PowerShell, press Enter, then type this and press Enter:\nirm ${address}/laptop | iex\nIt asks for a code. Type:\n${code}\nThe code works once, for 10 minutes. Red text instead of a question? Check that Tailscale is on, on that computer.`)
+  return 0
+}
+
 /** `hub install engineer`: the setup script asks, prints and explains by itself. */
 export function installEngineer(out: (s: string) => void, err: (s: string) => void, spawn: (cmd: string, args: string[], o: { stdio: 'inherit' }) => { status: number | null } = spawnSync, envFile = resolve(HUB_ROOT, '.env'), platform: NodeJS.Platform = process.platform): number {
   if (platform !== 'linux') { err('Brixo Engineer needs Linux: Ubuntu 24.04 or newer, or Debian 13 or newer.'); return 1 }
@@ -341,6 +371,7 @@ export async function run(argv: string[], base: string, out: (s: string) => void
     if (!ok) throw new Error(j?.error ?? `${path} ${status}`)
     return j as T
   }
+  if (p.cmd === 'laptop') return laptopCommand(out, err, env, () => call<{ code: string }>('POST', '/api/laptop/setup-code', {}))
   const today = (side: Side) => call<ApiToday>('GET', `/api/today?side=${side}`)
   const find = async (id: number) => [...(await today('work')).tasks, ...(await today('life')).tasks].find((t) => t.id === id)
   try {
@@ -398,8 +429,9 @@ export async function run(argv: string[], base: string, out: (s: string) => void
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { saveAppUrl } from './appUrl.js'
-import { KEY_FEATURE, restartService, setConfig, setFeaturesLine } from './configKeys.js'
+import { laptopAddress, saveAppUrl } from './appUrl.js'
+import { envIsSet, KEY_FEATURE, RESTARTED, restartService, setConfig, setEnvLine, setFeaturesLine } from './configKeys.js'
+import { randomBytes } from 'node:crypto'
 import { checkFeatures, FEATURE_NAME, featureOn, featuresOn, NOT_SHIPPED, shippedFeatures, type Feature } from './features.js'
 import { existsSync, readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'

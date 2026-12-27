@@ -32,7 +32,8 @@ export function peerUid(remotePort: number | undefined, hubPort: number, table =
   const hex = (n: number) => n.toString(16).toUpperCase().padStart(4, '0')
   for (const line of table.split('\n').slice(1)) {
     const f = line.trim().split(/\s+/)
-    if (f[1] === `0100007F:${hex(remotePort)}` && f[2] === `0100007F:${hex(hubPort)}`) return Number(f[7])
+    // State 01 and a live inode only: a socket its owner has closed reads as uid 0, which would pass as root.
+    if (f[1] === `0100007F:${hex(remotePort)}` && f[2] === `0100007F:${hex(hubPort)}` && f[3] === '01' && f[9] !== '0') return Number(f[7])
   }
   return null
 }

@@ -62,6 +62,20 @@ Check: steps show on the History page within 30 minutes. If the owner types "hea
 
 Check: ask Brixo to start the hoover, or to turn on a heater. If it does not, run `hub doctor` and look at the "Hoover and heater tools" row.
 
+### Computer control
+
+The extra is `laptop`. It lets Brixo open apps, click and type on the owner's Windows 10 or 11 computer. Turn it on only when the owner picks it.
+
+1. Say this first, before anything is turned on: "During a job, the window titles, the text on the screen and sometimes a picture of the screen go to Claude. If Claude fails and you have set up Codex (OpenAI's helper) on this computer, they go to OpenAI. Nothing is sent between jobs."
+2. If `setup/extras.yaml` has no `laptop` entry, this Brixo is old. Update it first: `cd ~/brixo && git pull && hub/setup/install.sh`. Settings and data stay.
+3. Run `hub features on laptop`.
+4. Run `hub laptop`. If it prints two steps instead, do them, then run it again. Until the Windows step is done, `hub doctor` says the computer is not connected. That is normal.
+5. Give the owner the short line and the code exactly as printed. Say: "On your Windows computer, press Start, type PowerShell, press Enter, type that line and press Enter. It asks for the code." The code works once, for 10 minutes.
+6. When the window says Connected, the owner right-clicks the Brixo icon by the clock and turns on "Let Brixo click and type".
+7. Run `hub doctor`. The "Computer control" row must say OK.
+
+Check: the owner says "Brixo, open Notepad on my computer and type hello." To stop a job: Ctrl+Alt+B on the Windows computer. How to remove it: the "Computer control" part of the main README.
+
 ### Engineer
 
 1. It needs Linux (Ubuntu 24.04 or newer, or Debian 13 or newer), Claude Code signed in, and 3 GB of free space. It does not work on a Mac or on Windows. Codex signed in is optional: it only draws the idea pictures.

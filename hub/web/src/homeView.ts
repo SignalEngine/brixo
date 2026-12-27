@@ -42,7 +42,7 @@ export const LIFE_PAGES: Record<LifeTile, string[]> = {
 export const WORK_PAGES: Record<WorkTile, string[]> = {
   focus: ['energy', 'important', 'clock'],
   tasks: ['tasks', 'upcoming'],
-  hours: ['lanes', 'pc', 'spine', 'buildtime'],
+  hours: ['lanes', 'pc', 'laptop', 'spine', 'buildtime'],
   sessions: ['stack'],
   mail: ['mail'],
 }
@@ -170,6 +170,7 @@ function workTile(id: WorkTile, t: Today, x: Extras): Omit<Tile, 'quiet'> {
       return { id, label, big: String(open.length), small: `client ${open.length - own}, own ${own}` } // no lane counts as client, as nextUp does
     }
     case 'hours': {
+      if (x.features && !x.features.includes('work') && x.features.includes('laptop')) return { id, label, big: 'Rules', small: 'what Brixo may press' }
       const done = t.lanes.client + t.lanes.own, target = t.targets.client + t.targets.own
       return { id, label, big: minutesText(done), small: done > target ? `${minutesText(done - target)} over ${hoursText(target)}` : `of ${hoursText(target)}` }
     }
@@ -184,7 +185,7 @@ const QUIET = new Set(['0', '0m', '0 L', '–'])
 export const CARD_FEATURE: Record<string, string> = { engineer: 'engineer',
   rings: 'health', meals: 'health', recovery: 'health', basket: 'takeaway', music: 'music', lights: 'lights', spa: 'spa', cinema: 'cinema',
   hoover: 'hoover', heaters: 'heaters', mail: 'mail', russian: 'language', books: 'reading',
-  stack: 'work', lanes: 'work', spine: 'work', buildtime: 'work', pc: 'laptop',
+  stack: 'work', lanes: 'work', spine: 'work', buildtime: 'work', pc: 'pclog', laptop: 'laptop',
 }
 const shown = (f: string | undefined, features?: string[]) => !f || !features || features.includes(f)
 export const cardsFor = (ids: string[], features?: string[]) => ids.filter((c) => shown(CARD_FEATURE[c], features))
@@ -200,6 +201,7 @@ export const tileLabel = (id: TileId, features?: string[]): string => {
   if (id === 'music') return !isOn('music', features) ? 'Lights' : !isOn('lights', features) ? 'Music' : LABEL.music
   if (id === 'spa') return !isOn('spa', features) ? 'Cinema' : !isOn('cinema', features) ? 'Spa' : LABEL.spa
   if (id === 'food' && !isOn('health', features)) return 'Kitchen'
+  if (id === 'hours' && !isOn('work', features) && isOn('laptop', features)) return 'Computer'
   return LABEL[id]
 }
 export function tiles(t: Today, side: Side, x: Extras): Tile[] {

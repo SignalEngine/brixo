@@ -134,8 +134,88 @@ Every extra starts off. You pick the ones you want in step 3. The full list, wit
 | work | Work-session tools that need Claude Code and herdr. |
 | engineer | Design things to 3D print with Brixo and get the print file. Linux only. |
 | music | Play music through Spotify. It needs Spotify Premium. |
+| laptop | Open apps, click and type on your Windows computer when you ask out loud. See [Computer control](#computer-control). |
 
 To add or remove an extra later, ask your agent. It follows the last part of [hub/AGENTS.md](hub/AGENTS.md).
+
+## Computer control
+
+You need: your Hub's computer switched on, and your Windows 10 or 11 laptop with Tailscale on. English Windows and English apps only. Leave 10 minutes. Stop it at any time: Ctrl+Alt+B on the laptop, or `hub features off laptop` on the Hub's computer.
+
+Tried on one Windows laptop. Expect rough edges.
+
+### What it can see
+
+During a job, the window titles, the text on the screen and sometimes a picture of the screen go to Claude. If Claude fails and you have set up Codex (OpenAI's helper) on the Hub's computer, they go to OpenAI. Nothing is sent between jobs.
+
+### What it does and never does
+
+- Once the switch is on and you ask for a job, he opens common apps, clicks ordinary buttons and types without asking at each step. He asks before he opens a less common app.
+- He never types in password boxes.
+- He never presses the last button on a money page. He knows a money page by the bank or payment name in the window title or address. He can miss one.
+- He asks before he presses Enter, except in an address bar, a search box, and the text of Notepad, WordPad, Office and LibreOffice.
+- He asks before buttons whose names he knows, such as Send, Delete, Buy and Subscribe, and before files which can run as programs. These are lists of English words and file types. They can miss one, for example a button in another language or an unusual word. Watch him, and stop him with Ctrl+Alt+B.
+- If a script file is already open in Notepad, he can change and save it: do not leave one open.
+- He also asks before he starts or installs a downloaded program, opens a file in a folder window, or presses a button with no readable name.
+- A web page, mail or document on the screen can try to give him orders. He is told to ignore them. He types freely only in common apps such as browsers, Office, Notepad, mail and chat. In a terminal, the Run box, the Start menu, a folder window or any app he does not know, he asks before he types or presses Enter, and refuses to paste. In a terminal he also asks before each click. A page could also try to make him open a web address that carries words from your screen. He does not ask before he opens an address, so watch him. He also asks before the buttons and files in a save or open dialog, except Cancel, Close and No, and he cannot type a file name with a dot there. Button names written in look-alike letters, such as small capitals or a D with a stroke, can get past these checks. So can what a Microsoft Store app does, because Brixo counts the shared Store app frame as a common app. No such guard is perfect. Watch him while he works, and do not leave him alone with pages you do not trust.
+- "Allow from now on" rules are listed in the Computer tile, card "Computer permissions". You can delete them there. A rule, or the switch "Allow everything" on that card, lets a saved routine press its button without asking. Delete buttons and money pages he knows still ask or stop.
+
+### Turn it on
+
+No copying between computers.
+
+1. On the Hub's computer, open Claude the way you did when you set Brixo up: `cd ~/brixo && claude`.
+2. Type: "add computer control to my Brixo". If your Brixo is older, it updates it first. It tells you what the extra can see, turns it on, and shows you a short line and a code. The code works for 10 minutes. Leave that screen open where you can read it, or write both down. If Claude does not know computer control, use "By hand" below.
+3. On the Windows computer: press Start, type PowerShell, press Enter.
+4. Type the short line from the Hub's screen and press Enter. It looks like `irm https://<your Hub's address>/laptop | iex`.
+5. It says what it will install and asks for the code. Type the code, press Enter. Wait for "Connected". The window shows its steps. It takes a few minutes the first time.
+6. Right-click the Brixo icon by the clock (it may be behind the small arrow) and turn on "Let Brixo click and type". It stays on after a restart until you turn it off.
+7. Say to your Brixo phone: "Brixo, open Notepad on my computer and type hello." If he asks you something first, say "yes" or "no". A teal frame shows on the screen while he works, and he tells you when it is done. A first job can take a minute.
+
+**By hand, without Claude,** instead of steps 1 and 2, in a terminal on the Hub's computer:
+
+```
+cd ~/brixo && git pull && hub/setup/install.sh
+hub features on laptop
+hub laptop
+```
+
+The first line updates Brixo. Your settings and data stay. It ends with the word Installed and a short list of what is left.
+
+Before it asks for the code, the Windows computer says: "This installs Brixo's computer control: a small program in BrixoLaptop inside your Windows user folder, and uv, a free tool that sets it up. It starts when you sign in to Windows and adds an icon by the clock. It works with English Windows and English apps only: the checks before Send, Delete and Pay look for English words. Close this window now if you do not want it."
+
+### Nothing happened?
+
+- **Red text right after the short line:** "Check the spelling of the line. Check that Tailscale is on, on this computer, with the same account. Then type the line again. Still red? On the Hub's computer, ask Claude: hub doctor."
+- **Wrong, used or old code:** "That code is wrong, used or too old. For a new one, run hub laptop on the Hub's computer." It asks again, up to 3 times. After the third wrong try: "Stopped. Nothing was installed. Get a new code, then type the short line again." The window stays open.
+- **Any other answer:** "Your Hub answered with an error (<number>). On the Hub's computer, ask Claude: hub doctor."
+- **No https address:** `hub laptop` prints two steps: run `hub serve`, then run `hub laptop`. If `hub serve` prints a `Fix:` line, do that first.
+- **He stays quiet after step 7:** is the Brixo icon there? Is "Let Brixo click and type" on? Does `hub doctor` show "Computer control" OK? A first job can take a minute.
+- **The Hub is not running:** `systemctl --user restart brixo` (Mac: the line `hub doctor` prints).
+
+**Where the rules are.** Open the Hub page on your phone (to see its address, run `hub serve` on the Hub's computer again), press "Work" in the corner, tile "Computer". With the work extra on: tile "Hours", card "Computer permissions". With no rules the card says: "Nothing is allowed in advance. Brixo asks each time. To add a rule, answer: yes, allow this from now on." Rules are added only by a spoken yes, on purpose. Deleting works from the page.
+
+### Stop
+
+Ctrl+Alt+B stops the job at once, and the banner says so. The next request starts a new job. There is nothing to resume. Turn "Let Brixo click and type" off to stop all clicking and typing. He can still look at the screen when you ask. `hub features off laptop`, typed in a terminal on the Hub's computer, disconnects the laptop completely, also from a distance. Back on: `hub features on laptop`.
+
+### Remove
+
+1. In a terminal on the Hub's computer: `hub features off laptop`.
+2. On the Windows computer, press Start, type PowerShell, press Enter. Paste these lines and press Enter:
+
+```powershell
+Stop-ScheduledTask -TaskName BrixoLaptop -ErrorAction SilentlyContinue
+Unregister-ScheduledTask -TaskName BrixoLaptop -Confirm:$false -ErrorAction SilentlyContinue
+Get-CimInstance Win32_Process -Filter "Name LIKE 'python%'" | Where-Object { $_.CommandLine -like '*brixo_laptop.main*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep -Seconds 2
+Remove-Item -Recurse -Force (Join-Path $env:LOCALAPPDATA 'BrixoLaptop') -ErrorAction SilentlyContinue
+if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'BrixoLaptop'))) { Write-Host 'Brixo is removed from this computer.' }
+```
+
+If you don't see that line, restart the computer and paste the lines again.
+
+The icon by the clock is gone. The free tool uv stays, because other programs may use it. The setup log stays in your temp folder.
 
 ## Another language
 
@@ -145,6 +225,7 @@ Only Russian has lesson data. [hub/docs/LANGUAGE.md](hub/docs/LANGUAGE.md) tells
 
 - Linux is the tested system. The Windows installer exists, but the `hub` command does not work on Windows yet.
 - The Hub uses London time for its day.
+- Computer control works with Windows only. Mac and Linux are untested: see [the porting page](laptop/PORTING.md).
 - Setup needs an AI coding agent. There is no setup wizard.
 - The phone app is Android only.
 - The wake word is tuned on one person's voice. It may miss other people.

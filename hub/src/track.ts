@@ -449,5 +449,5 @@ export async function trackTick(db: DatabaseSync, nowIso: string, root: string, 
   const c = checkinDue(db, nowIso)
   if (c) await send(c.text, c.keys)
   for (let q = folderQuestion(db, nowIso); q; q = folderQuestion(db, nowIso)) await send(q.text, q.keys)
-  if (featureOn('laptop')) for (let q = pcQuestion(db, nowIso); q; q = pcQuestion(db, nowIso)) await send(q.text, q.keys) // the laptop's window groups
+  if (featureOn('pclog')) for (let q = pcQuestion(db, nowIso); q; q = pcQuestion(db, nowIso)) await send(q.text, q.keys) // the laptop's window groups
 }

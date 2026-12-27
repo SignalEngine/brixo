@@ -132,3 +132,26 @@ describe('the Print Engineer row', () => {
     expect(absent[0]).toMatchObject({ status: 'warn', fix })
   })
 })
+
+describe('Computer control', () => {
+  const on = { HUB_FEATURES: 'laptop', LAPTOP_KEY: 'k' }
+  const asked: (string | null)[] = []
+  const hubSays = (answer: () => Response) => (async (url: string | URL | Request, init?: RequestInit) => {
+    if (!String(url).endsWith('/laptop/status')) return page(true)(url)
+    asked.push(new Headers(init?.headers).get('authorization'))
+    return answer()
+  }) as typeof fetch
+  const it_ = async (env: Record<string, string>, answer: () => Response) => row(await check(env, { fetch: hubSays(answer) }), 'Computer control')
+  it('no key yet is pending, with the command', async () => {
+    expect(await it_({ HUB_FEATURES: 'laptop' }, () => Response.json({ online: true }))).toMatchObject({ status: 'pending', fix: 'Run: hub laptop' })
+  })
+  it('asks the running Hub with the key', async () => {
+    expect((await it_(on, () => Response.json({ online: true })))?.status).toBe('ok')
+    expect(asked.at(-1)).toBe('Bearer k')
+    expect(await it_(on, () => Response.json({ online: false }))).toMatchObject({ status: 'warn', detail: 'The computer is not connected' })
+    expect(await it_(on, () => { throw new Error('refused') })).toMatchObject({ status: 'warn', detail: 'The Hub is not running' })
+  })
+  it('no row while the extra is off', async () => {
+    expect(await it_({ HUB_FEATURES: 'none', LAPTOP_KEY: 'k' }, () => Response.json({ online: true }))).toBeUndefined()
+  })
+})

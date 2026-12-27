@@ -87,3 +87,9 @@
   keys: []
   row: [Print Engineer]
   cost: free
+- id: laptop
+  does: Opens apps, clicks and types on your Windows computer when you ask out loud.
+  needs: A Windows 10 or 11 computer that can reach the Hub (Tailscale, or the same computer).
+  keys: []
+  row: [Computer control]
+  cost: free

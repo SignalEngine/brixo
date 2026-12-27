@@ -42,7 +42,7 @@ export interface MoodLine { id: number; mood: 'normal' | 'cheeky' | 'grumpy' | '
 const del = <T = unknown>(path: string) => call<T>(path, { method: 'DELETE', headers: { 'content-type': 'application/json' } })
 
 export interface AllowRule { id: number; kind: 'routine' | 'button' | 'app'; routine: string | null; app: string; appName: string; word: string; uses: number; lastUsed: string | null }
-export interface AllowData { all: boolean; rules: AllowRule[]; recent: { at: string; routine: string | null; app: string; appName: string; element: string; label: string }[] }
+export interface AllowData { telegram?: boolean; all: boolean; rules: AllowRule[]; recent: { at: string; routine: string | null; app: string; appName: string; element: string; label: string }[] }
 
 export interface StackView { agents: { pane: string; name: string; status: string; title: string; label?: string; space?: string; lastActive?: string | null; active?: boolean }[]; starting: string[]; lily: { key: string; name: string }[] }
 

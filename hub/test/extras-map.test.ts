@@ -6,7 +6,7 @@ import { FEATURES, shippedFeatures } from '../src/features.js'
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8')
 // The three extras the public copy leaves out (tools/brixo-export/swaps_text.py sets NOT_SHIPPED to them).
-export const LEFT_OUT = ['spa', 'cinema', 'laptop']
+export const LEFT_OUT = ['spa', 'cinema', 'pclog']
 const SHIPPED = FEATURES.filter((f) => !LEFT_OUT.includes(f))
 
 type Entry = { id: string; does: string; needs: string; keys: string[]; row: string[] | 'none'; why_none?: string; cost: string }

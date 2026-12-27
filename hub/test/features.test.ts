@@ -14,7 +14,7 @@ import { runProposal, runProposalAsync, saveProposals } from '../src/proposals.j
 import { MEAL, fakeAi } from './fakes.js'
 import { saveFood } from '../src/foods.js'
 import { sweepWanted } from '../src/heater.js'
-import { ROUTE_FEATURE, routeFeature, ACTION_FEATURE, CORE_ACTIONS, FEATURES, FEATURE_NAME, actionFeature, checkFeatures, featureOn, filterSpans, offNotice, offReply, shippedFeatures } from '../src/features.js'
+import { ROUTE_FEATURE, routeFeature, ACTION_FEATURE, CORE_ACTIONS, FEATURES, FEATURE_NAME, actionFeature, checkFeatures, featureOn, filterSpans, offNotice, offReply, shippedFeatures, botFeature } from '../src/features.js'
 
 afterEach(() => vi.unstubAllEnvs())
 
@@ -269,7 +269,7 @@ describe('FIX7: the API refuses an off feature', () => {
   const SAMPLE: [string, string, string][] = [
     ['/api/hoover', 'GET', 'hoover'], ['/api/hoover', 'POST', 'hoover'], ['/api/heater', 'GET', 'heaters'], ['/api/spotify', 'GET', 'music'], ['/api/spotify/login', 'GET', 'music'],
     ['/api/lights', 'POST', 'lights'], ['/api/basket', 'GET', 'takeaway'], ['/api/spa/check', 'POST', 'spa'], ['/api/cinema/check', 'POST', 'cinema'],
-    ['/api/laptop/status', 'GET', 'laptop'], ['/api/pc', 'GET', 'laptop'], ['/api/stack', 'GET', 'work'], ['/api/part-jobs', 'GET', 'engineer'], ['/api/part-jobs/1/answer', 'POST', 'engineer'], ['/api/stack/start', 'POST', 'work'], ['/api/buildtime', 'GET', 'work'],
+    ['/api/laptop/status', 'GET', 'laptop'], ['/api/pc', 'GET', 'pclog'], ['/api/stack', 'GET', 'work'], ['/api/part-jobs', 'GET', 'engineer'], ['/api/part-jobs/1/answer', 'POST', 'engineer'], ['/api/stack/start', 'POST', 'work'], ['/api/buildtime', 'GET', 'work'],
     ['/api/books', 'GET', 'reading'], ['/api/books/1/cover', 'GET', 'reading'], ['/api/book-research', 'POST', 'reading'], ['/api/reading/day', 'GET', 'reading'],
     ['/api/russian', 'GET', 'language'], ['/api/russian/cards', 'GET', 'language'], ['/api/mail', 'GET', 'mail'], ['/api/mail/sync', 'POST', 'mail'],
   ]
@@ -283,7 +283,7 @@ describe('FIX7: the API refuses an off feature', () => {
   })
   it('the table covers every sample, and each of its features is on or off by itself', async () => {
     for (const [path, , f] of SAMPLE) expect(routeFeature(path)).toBe(f)
-    expect(new Set(ROUTE_FEATURE.map(([, f]) => f))).toEqual(new Set(['hoover', 'heaters', 'music', 'lights', 'takeaway', 'spa', 'cinema', 'laptop', 'work', 'reading', 'language', 'mail', 'health', 'engineer']))
+    expect(new Set(ROUTE_FEATURE.map(([, f]) => f))).toEqual(new Set(['hoover', 'heaters', 'music', 'lights', 'takeaway', 'spa', 'cinema', 'laptop', 'pclog', 'work', 'reading', 'language', 'mail', 'health', 'engineer']))
     vi.stubEnv('HUB_FEATURES', 'hoover')
     expect((await get('/api/hoover')).status).not.toBe(404)
     expect((await get('/api/heater')).status).toBe(404)
@@ -340,5 +340,19 @@ describe('FIX10: data of an off feature is not sent to the model', () => {
     vi.stubEnv('HUB_FEATURES', '')
     ai.setOwner(() => 'Robin')
     for (const [name, p] of Object.entries(PROMPTS)) expect(ai.fillOwner(p), name).not.toMatch(/\b(spa|cinema)\b/i)
+  })
+})
+
+describe('computer control and PC time are two features', () => {
+  it('a saved list with laptop and no pclog counts as both, where PC time ships', () => {
+    const env = { HUB_FEATURES: 'laptop' }
+    expect(['/api/pc', '/ingest/pc', '/api/laptop', '/mcp/laptop'].map((p) => featureOn(routeFeature(p)!, env))).toEqual([true, true, true, true])
+    expect(featureOn(botFeature(undefined, 'tp:own:1')!, env)).toBe(true)
+    expect(featureOn('pclog', env, ['pclog'])).toBe(false)
+  })
+  it('the off name reads as a sentence, and the off notice never names PC time', () => {
+    expect(offReply('laptop', [])).toContain('Computer control is switched off')
+    const notice = offNotice({ HUB_FEATURES: 'none' }, [])
+    expect(notice).not.toContain('PC time')
   })
 })

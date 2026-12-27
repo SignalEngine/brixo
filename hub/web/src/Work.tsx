@@ -4,6 +4,7 @@ import { idleTarget, nextUp, workDone, type ScreenProps } from './screen'
 import { cardsFor, WORK_PAGES, type WorkTile } from './homeView'
 import { BuildTimeCard } from './cards/BuildTimeCard'
 import { PcCard } from './cards/PcCard'
+import { LaptopCard } from './cards/LaptopCard'
 import { StackCard } from './cards/StackCard'
 import { BreakCard } from './cards/BreakCard'
 import { ClockCard } from './cards/ClockCard'
@@ -56,6 +57,7 @@ const CARDS: Record<string, (p: WorkProps) => VNode | null> = {
     onPick={p.running || workDone(p.today) ? undefined : (t) => { p.onPick({ lane: t.lane ?? nextUp(p.today).lane, taskId: t.id }); p.openFocus() }} />,
   buildtime: (p) => <BuildTimeCard onRan={p.act.reload} />,
   pc: (p) => <PcCard onSaved={() => void p.act.reload()} />,
+  laptop: () => <LaptopCard />,
   stack: () => <StackCard />,
 }
 

@@ -1,4 +1,4 @@
-// Copy only: the spa, the cinema and the laptop are not in this copy. Their doors are closed and the model hears nothing of them.
+// Copy only: the spa, the cinema and the PC logger are not in this copy. Their doors are closed and the model hears nothing of them.
 import { Hono } from 'hono'
 import { readdirSync, readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -22,20 +22,21 @@ const { MENU_NOW, MENU_TILES } = await webFile('../web/src/desk/menu.ts')
 
 afterEach(() => vi.unstubAllEnvs())
 
-describe('copy: spa, cinema and laptop are not shipped', () => {
+describe('copy: spa, cinema and the PC logger are not shipped', () => {
   it('the list holds exactly those three, and nothing turns them on', () => {
-    expect([...NOT_SHIPPED].sort()).toEqual(['cinema', 'laptop', 'spa'])
-    vi.stubEnv('HUB_FEATURES', 'spa,cinema,laptop,work')
+    expect([...NOT_SHIPPED].sort()).toEqual(['cinema', 'pclog', 'spa'])
+    vi.stubEnv('HUB_FEATURES', 'spa,cinema,pclog,work')
     for (const f of NOT_SHIPPED) expect(featureOn(f)).toBe(false)
     for (const f of NOT_SHIPPED) expect(featuresOn()).not.toContain(f)
   })
-  it('their routes answer 404', async () => {
+  it('their routes answer 404, with every shipped extra on', async () => {
+    vi.stubEnv('HUB_FEATURES', FEATURES.filter((f) => !NOT_SHIPPED.includes(f)).join(','))
     const app = new Hono()
     app.use('/api/*', featureGate as never)
     app.use('/ingest/*', featureGate as never)
     app.use('/mcp/*', featureGate as never)
-    for (const p of ['/api/spa', '/api/cinema', '/api/laptop', '/api/pc', '/ingest/pc', '/mcp/laptop']) app.all(p, (c) => c.json({ reached: true }))
-    for (const p of ['/api/spa', '/api/cinema', '/api/laptop', '/api/pc', '/ingest/pc', '/mcp/laptop']) {
+    for (const p of ['/api/spa', '/api/cinema', '/api/pc', '/ingest/pc']) app.all(p, (c) => c.json({ reached: true }))
+    for (const p of ['/api/spa', '/api/cinema', '/api/pc', '/ingest/pc']) {
       const r = await app.request(p, { method: 'POST', headers: { 'x-hub-key': 'k' }, body: '{}' })
       expect([p, r.status]).toEqual([p, 404])
     }
@@ -43,14 +44,14 @@ describe('copy: spa, cinema and laptop are not shipped', () => {
   it('the prompts and the action list name none of the three', () => {
     vi.stubEnv('HUB_FEATURES', undefined as unknown as string)
     const text = [UNDERSTAND_PROMPT, ANSWER_PROMPT, TALK_PROMPT].map((p) => fillOwner(p)).join('\n')
-    expect(text.match(/.{0,40}(\bspa\b|cinema|laptop).{0,20}/gi)).toBeNull()
+    expect(text.match(/.{0,40}(\bspa\b|cinema|\bpc_|PC logger).{0,20}/gi)).toBeNull()
     const enumNames = (JSON.parse(fillOwnerJson(JSON.stringify(actionsSchema))) as { properties: { actions: { items: { properties: { type: { enum: string[] } } } } } }).properties.actions.items.properties.type.enum
-    expect(enumNames.filter((n) => /spa|cinema|laptop|pc_/.test(n))).toEqual([])
+    expect(enumNames.filter((n) => /spa|cinema|pc_/.test(n))).toEqual([])
   })
   it('the whole schema text sent to the model names none of the three', () => {
     vi.stubEnv('HUB_FEATURES', undefined as unknown as string)
     const text = fillOwnerJson(JSON.stringify(actionsSchema))
-    expect(text.match(/.{0,40}(\bspa\b|cinema|laptop).{0,20}/gi)).toBeNull()
+    expect(text.match(/.{0,40}(\bspa\b|cinema|\bpc_|PC logger).{0,20}/gi)).toBeNull()
   })
   it('no shipped text holds the owner\'s waist example', () => {
     const old = String(100 + 4) // built, so this file does not match itself
@@ -180,7 +181,7 @@ describe('copy: spa, cinema and laptop are not shipped', () => {
 
 // Every shipped extra switched on, and HUB_FEATURES unset: the list the web page and the phone get must still leave the three out, and the pages built from it too.
 describe.each([['every shipped extra listed', FEATURES.filter((f) => !NOT_SHIPPED.includes(f)).join(',')], ['HUB_FEATURES unset', undefined]])('copy: %s', (_n, env) => {
-  const gone = /^(spa|cinema|laptop|pc)$/
+  const gone = /^(spa|cinema|pclog|pc)$/
   const features = async (): Promise<string[]> => {
     vi.stubEnv('HUB_FEATURES', env as string)
     if (env === undefined) delete process.env.HUB_FEATURES

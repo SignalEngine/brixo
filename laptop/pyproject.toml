@@ -1,0 +1,19 @@
+[project]
+name = "brixo-laptop"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "websockets>=14",
+  "pywinauto; sys_platform == 'win32'",
+  "mss; sys_platform == 'win32'",
+  "pillow; sys_platform == 'win32'",
+  "pystray; sys_platform == 'win32'",
+  "pynput; sys_platform == 'win32'",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

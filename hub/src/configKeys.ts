@@ -99,6 +99,8 @@ export function restartCommand(root = HUB_DIR.replace(/[\\/]$/, ''), platform = 
 
 const exec = (bin: string, args: string[]): void => void execFileSync(bin, args, { stdio: 'ignore', timeout: 20_000 })
 
+export const RESTARTED = 'Restarted the Hub, so the new value is in use.'
+
 /** Restart the installed service, only if it runs from this same Hub folder. Returns the line to print. */
 export function restartService(root: string, platform = process.platform, home = homedir(), run = exec): string {
   const s = service(platform, home, root)
@@ -111,5 +113,5 @@ export function restartService(root: string, platform = process.platform, home =
   } catch {
     return manual
   }
-  return 'Restarted the Hub, so the new value is in use.'
+  return RESTARTED
 }

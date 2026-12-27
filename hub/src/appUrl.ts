@@ -9,3 +9,8 @@ export function saveAppUrl(envFile: string, url: string): boolean {
   setEnvLine(envFile, 'APP_URL', `APP_URL=${url.replace(/\/?$/, '/')}`)
   return true
 }
+
+/** The address the owner's Windows computer can use: APP_URL, https only (never a request's Host header). */
+export function laptopAddress(env: Record<string, string | undefined>): string | null {
+  try { const u = new URL(env.APP_URL ?? ''); return u.protocol === 'https:' ? u.origin : null } catch { return null }
+}

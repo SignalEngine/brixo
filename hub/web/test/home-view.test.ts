@@ -176,7 +176,7 @@ describe('spa and cinema tile', () => {
 
 describe('pages', () => {
   const oldLife = ['water', 'evening', 'daily', 'important', 'spa', 'cinema', 'fun', 'rings', 'recovery', 'upcoming', 'mail', 'meals', 'books', 'habits', 'tasks', 'energy', 'kitchen', 'shopping', 'history', 'hoover', 'heaters', 'music', 'lights', 'basket', 'russian', 'engineer'] // russian: a Life tile with its own page; music, lights: added with Spotify and the Govee lamps; heaters: added with the panel heaters; history: added later, a card of its own; reading: left the Read page (its keys live on each book's Book tab)
-  const oldWork = ['important', 'clock', 'lanes', 'upcoming', 'mail', 'spine', 'tasks', 'buildtime', 'stack', 'energy', 'pc'] // pc: added later, a card of its own
+  const oldWork = ['important', 'clock', 'lanes', 'upcoming', 'mail', 'spine', 'tasks', 'buildtime', 'stack', 'energy', 'pc', 'laptop'] // pc, laptop: added later, cards of their own
   const flat = (p: Record<string, string[]>) => Object.values(p).flat().sort()
   it('every old Life card is in exactly one page', () => expect(flat(LIFE_PAGES)).toEqual([...oldLife].sort()))
   it('every old Work card is in exactly one page', () => expect(flat(WORK_PAGES)).toEqual([...oldWork].sort()))
@@ -266,7 +266,7 @@ describe('a water-conditional reminder is quiet on Home while on track', () => {
 
 describe('features: tiles and cards that are off', () => {
   const ids = (side: 'life' | 'work', features?: string[]) => tiles(base({ side }), side, { ...x, features }).map((t) => t.id)
-  const one = (id: string, features?: string[]) => tiles(base({ side: 'life' }), 'life', { ...x, features }).find((t) => t.id === id)
+  const one = (id: string, features?: string[], side: 'life' | 'work' = 'life') => tiles(base({ side }), side, { ...x, features }).find((t) => t.id === id)
   it('a missing list shows every tile', () => {
     expect(ids('life')).toEqual(TILE_IDS.life)
     expect(ids('work')).toEqual(TILE_IDS.work)
@@ -291,7 +291,14 @@ describe('features: tiles and cards that are off', () => {
     expect(cardsFor(LIFE_PAGES.food, ['takeaway'])).toEqual(['kitchen', 'shopping', 'basket'])
     expect(cardsFor(LIFE_PAGES.sleep, ['health'])).toEqual(['recovery'])
     expect(cardsFor(WORK_PAGES.hours, ['work'])).toEqual(['lanes', 'spine', 'buildtime'])
-    expect(cardsFor(WORK_PAGES.hours, ['laptop'])).toEqual(['pc'])
+    expect(cardsFor(WORK_PAGES.hours, ['laptop'])).toEqual(['laptop'])
+    expect(cardsFor(WORK_PAGES.hours, ['pclog'])).toEqual(['pc'])
+    expect(cardsFor(WORK_PAGES.hours)).toEqual(['lanes', 'pc', 'laptop', 'spine', 'buildtime'])
+  })
+  it('without work, the Hours tile is the Computer tile', () => {
+    expect(tileLabel('hours', ['laptop'])).toBe('Computer'); expect(tileLabel('hours', ['laptop', 'work'])).toBe('Hours'); expect(tileLabel('hours')).toBe('Hours')
+    expect(one('hours', ['laptop'], 'work')).toMatchObject({ label: 'Computer', big: 'Rules', small: 'what Brixo may press', quiet: false })
+    expect(one('hours', ['laptop', 'work'], 'work')?.big).toBe('0m')
   })
   it('page titles say what is in them', () => {
     expect(tileLabel('music', ['lights'])).toBe('Lights'); expect(tileLabel('music', ['music'])).toBe('Music'); expect(tileLabel('music', ['music', 'lights'])).toBe('Music & lights')

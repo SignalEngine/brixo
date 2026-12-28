@@ -649,6 +649,7 @@ export class Conversation {
       if (!this.turn && !this.ringing && !this.drill && !this.pick) { this.nameGate.heard.push(m); if (this.nameGate.nameless) this.namelessHeard(m); return }
       this.openGate() // a tap or an alarm has taken the session over: it is his
     }
+    if (m.event === 'StartOfTurn') this.early = false // a turn begun in an Engineer talk or a drill never counts as begun in the normal wait
     if (this.drill) { if (!this.turn && m.event === 'EndOfTurn' && DRILL_STOP.test((m.transcript ?? '').trim())) { this.drillDrop(); this.end('stop') } return } // Flux is English only: in a drill only a bare "stop" counts
     const raw = (m.transcript ?? '').trim()
     const alarm = (this.ringing || this.cookRingingNow()) && ALARM_STOP.test(raw)

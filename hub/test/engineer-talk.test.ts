@@ -688,6 +688,14 @@ describe('the mic during an Engineer talk', () => {
     room.advance(20_000); await room.say('what is the weather like in Rome')
     expect(room.models).toEqual([])
   })
+  it('words begun in an Engineer talk do not pass the long wait after it', async () => {
+    const r = await longWait() // his last line began in the normal wait
+    r.conv['eng'] = { q: null, text: '', upd: '', raw: '', heard: '', stopping: false } as any
+    r.flux('StartOfTurn') // the talk owns the mic
+    r.conv['eng'] = null; r.conv['owed'] = true
+    r.flux('Update', 'what is the weather'); r.flux('EndOfTurn', 'what is the weather like in Rome'); await r.run()
+    expect(r.models).toEqual([])
+  })
   it('"thanks" to a ringing alarm is heard in the long wait', async () => {
     for (const ringing of [true, false]) {
       const r = await longWait()

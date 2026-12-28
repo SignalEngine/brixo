@@ -15,7 +15,7 @@ import { NO_TIMER, type Timer } from './timing.js'
 import { looksFailed, ONE_SEC, pickBridge } from './clips.js'
 import { normalise, type Prep } from './instant.js'
 import { matchCard } from './quickCards.js'
-import { isAffirmation } from './proposals.js'
+import { isAffirmation, isTickAsk, isTickYes } from './proposals.js'
 import { moodOfVoice, splitMood, stripMoodTags, type Mood } from './moods.js'
 import { CHIME } from './chime.js'
 import { missingOpenForm, missingSureForm, applyTarget, forFace, askedPeople, applyAdapted, CALORIES_AGAIN, CALORIES_ASK, carryOn, CARRY_ON, haveAll, usedAsk, usedRows, cookCmd, cookLookAsk, cookStep, haveAnswer, HELD_ASK_MS, kcalAnswer, MISSING_FAIL, NO_TARGET_LINE, peopleAnswer, readyLine, cookModeAsk, dishAnswer, recipeAsk, RECIPE_FAIL, SPLIT_LINE, untickedAll, usedAnswer, usedLine, type Cook, type CookCmd, type LabelResult, type Recipe, type WaitingCook } from './cooking.js'
@@ -347,7 +347,8 @@ type MenuPick = { app: MenuApp; at: number; gen: number; kept: boolean; cancel: 
 type State = 'listening' | 'thinking' | 'speaking'
 // An Engineer talk owns the mic while it runs (engHears). q: the question he had heard when he began this line; text/upd: his answer so far; stopping: a "stop" not yet ended by Flux; raw: this Flux turn so far; heard: his first words in a call, recorded once accepted.
 type EngTalk = { call: boolean; why: 'silence' | 'stop' | null; q: Confirming | null; began: number; text: string; upd: string; wait: (() => void) | null; stopping: boolean; accepted: boolean; heard: string; raw: string }
-type Confirming = { id: number; res(v: boolean | 'allow'): void; cancel?: () => void; turn?: Turn; heard: boolean; text?: (said: string) => void } // text: a question whose answer is his next words, never a yes
+type Confirming = { id: number; res(v: boolean | 'allow'): void; cancel?: () => void; turn?: Turn; heard: boolean; tick?: boolean; text?: (said: string) => void } // tick: "tick them all" is a yes to this one. text: a question whose answer is his next words, never a yes
+const saysYes = (c: Confirming, text: string): boolean => YES.test(text) || (!!c.tick && isTickYes(text))
 type FluxTurn = { speaking: boolean; real: boolean; answering: Confirming | null; asking: boolean }
 
 const DING_CARD_MS = 1500 // a slow card does not hold the ding: past this the line is the caption
@@ -782,7 +783,7 @@ export class Conversation {
     eng.q = null
     this.answered = this.last
     this.send({ type: 'you', text, final: true })
-    if (c.text) this.settleText(text); else this.settle(YES.test(text) || YES_ALLOW.test(text))
+    if (c.text) this.settleText(text); else this.settle(saysYes(c, text) || YES_ALLOW.test(text))
     this.holding = true; this.armNoSpeech(); this.next()
   }
 
@@ -860,7 +861,7 @@ export class Conversation {
     if (this.state === 'listening') {
       if (this.confirming?.text && cur.answering === this.confirming && !BARE_STOP.test(text)) return this.settleText(text) // his words are the answer: never a yes, never a turn of their own
       if (this.confirming && !this.confirming.text && cur.answering === this.confirming && YES_ALLOW.test(text)) return this.settle('allow')
-      if (this.confirming && !this.confirming.text && cur.answering === this.confirming && YES.test(text)) return this.settle(true) // the very question he heard, not a later one
+      if (this.confirming && !this.confirming.text && cur.answering === this.confirming && saysYes(this.confirming, text)) return this.settle(true) // the very question he heard, not a later one
       if (this.d.bubble && !this.held && !this.confirming && !cur.asking) { // an open spoken question, heard or not, owns the word
         const said = text.replace(BUBBLE_LEAD, '').trim(), ans = isAffirmation(said) ? 'yes' : BUBBLE_NO.test(said) ? 'no' : null
         const got = ans ? this.d.bubble(ans) : null, line = typeof got === 'string' ? got : got?.line
@@ -1946,7 +1947,7 @@ export class Conversation {
         if (this.over) return res(false)
         this.progressIsReady(t)
         this.settle(false)
-        const c: Confirming = { id: ++this.askN, res, heard: false }
+        const c: Confirming = { id: ++this.askN, res, heard: false, tick: isTickAsk(q) }
         this.confirming = c
         this.send({ type: 'ask', id: c.id, text: clean(q).text })
         this.armConfirm()

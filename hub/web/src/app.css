@@ -11,7 +11,8 @@ body {
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--own); outline-offset: 3px; }
 
-.screen { max-width: var(--col); margin: 0 auto; display: grid; gap: var(--gap); }
+/* minmax(0, 1fr): a wide row (the Memories pictures) scrolls inside its own card; an auto column would stretch the whole page to fit it */
+.screen { max-width: var(--col); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
 .screen.onebit { background: var(--done-bg); color: var(--fg); border-radius: var(--radius-card); padding: var(--space); --card: var(--done-bg); --card-bg: var(--done-bg); --card-shadow: none; }
 
 .top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: .9rem; }
@@ -85,7 +86,7 @@ a.key { text-decoration: none; }
 .bar i.live { opacity: .4; }
 
 /* lists */
-.list { display: grid; background: var(--card-bg); box-shadow: none; border-radius: var(--radius-card); padding: 4px var(--space); font-size: .92rem; }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--card-bg); box-shadow: none; border-radius: var(--radius-card); padding: 4px var(--space); font-size: .92rem; }
 .meal .kc { display: grid; justify-items: end; line-height: 1.2; }
 .review { display: grid; gap: 4px; }
 .review p { margin: 0; }
@@ -162,7 +163,7 @@ a.key { text-decoration: none; }
 
 /* streak sheet */
 .scrim { position: fixed; inset: 0; background: var(--scrim); display: grid; align-items: end; z-index: 30; }
-.sheet { max-width: var(--col); width: 100%; margin: 0 auto; background: var(--card); color: var(--fg); border-radius: var(--radius-card) var(--radius-card) 0 0; padding: var(--space) var(--space) calc(var(--space) + env(safe-area-inset-bottom)); display: grid; gap: var(--gap); max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; }
+.sheet { max-width: var(--col); width: 100%; margin: 0 auto; background: var(--card); color: var(--fg); border-radius: var(--radius-card) var(--radius-card) 0 0; padding: var(--space) var(--space) calc(var(--space) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; }
 .sheet h2 { margin: 0; font-weight: 800; font-size: 1.2rem; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .sheet-head .textbtn { min-height: 44px; }
@@ -248,7 +249,7 @@ a.key { text-decoration: none; }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 .form-sheet:focus { outline: none; }
 .check-row { display: flex; align-items: center; gap: 8px; min-height: var(--tap); font-size: .85rem; font-weight: 600; }
-.field { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: .85rem; font-weight: 600; }
 .field select { min-height: var(--tap); padding: 0 12px; border: 1px solid var(--track); border-radius: var(--radius-key); background: var(--face); color: var(--fg); font: inherit; font-weight: 400; min-width: 0; }
 .field input { min-height: var(--tap); padding: 0 12px; border: 1px solid var(--track); border-radius: var(--radius-key); background: var(--face); color: var(--fg); font: inherit; font-weight: 400; }
 .field textarea { padding: 10px 12px; border: 1px solid var(--track); border-radius: var(--radius-key); background: var(--face); color: var(--fg); font: inherit; font-weight: 400; resize: vertical; }
@@ -335,7 +336,7 @@ a.key { text-decoration: none; }
 .pc-done { box-sizing: border-box; display: flex; align-items: center; gap: 6px; margin: 0; min-height: calc(var(--tap) * 2 + 6px); } /* as tall as the 2x2 keys it replaces: nothing below moves */
 
 /* mail */
-.mailitem { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--track); }
+.mailitem { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--track); }
 .mailitem:last-of-type { border-bottom: 0; }
 .mailhead { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
 .mailsubj { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
@@ -353,6 +354,7 @@ a.key { text-decoration: none; justify-self: start; }
 .mailitem .sheet-actions .more { margin-left: auto; }
 .mailitem .key { white-space: nowrap; padding: 0 14px; font-size: .72rem; letter-spacing: .04em; }
 .mailitem .sheet-actions .key.go { min-width: 0; margin: 0; }
+@media (max-width: 359px) { .mailitem .key { padding: 0 9px; } } /* Fold 5 cover: four keys on one row */
 .mailfiled { color: var(--muted); font-weight: 400; }
 .mail-life .key.tint { background: var(--own); }
 .mailfrom { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
@@ -494,7 +496,7 @@ a.key { text-decoration: none; justify-self: start; }
 .screen.page { min-height: var(--home-h); box-sizing: border-box; padding-bottom: calc(var(--lily-page) + var(--space) * 2); align-content: start; }
 .page-title { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.15; color: var(--fg); }
 .screen.onebit .page-title { color: inherit; }
-.page-body { display: grid; gap: var(--gap); }
+.page-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
 /* Lead card: a bezel round the robot's screen. Start is the chest badge under it; the quiet nudge stays a flat row. */
 .next { padding: 5px; border-radius: 26px; background: var(--bezel); color: var(--lcd-fg); }
 .next-screen { display: grid; gap: 8px; padding: 14px 16px; border-radius: 21px; background: var(--screen); }
@@ -538,7 +540,7 @@ a.key { text-decoration: none; justify-self: start; }
 .tile-head, .tile-foot { display: flex; max-width: 100%; }
 .tile-head { align-items: center; gap: 8px; }
 .tile-foot { flex-direction: column; gap: 1px; }
-.tile-small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-small { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; overflow-wrap: anywhere; }
 /* 3 columns are narrow: a long name wraps to a 2nd line instead of being cut ("Reminders", "Spa & Cinema") */
 .tile-label { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.15; }
 .home-grid .tile-head { flex-direction: column; align-items: flex-start; gap: 4px; } /* 3 narrow columns: icon above the name, so "Reminders" is never cut at 360-390 px */
@@ -547,6 +549,7 @@ a.key { text-decoration: none; justify-self: start; }
 .home-grid[data-side='work'] .tile-icon { color: var(--work); }
 .tile-label { font-size: 12px; font-weight: 600; color: var(--tile-label, var(--key-fg)); }
 .tile-big { font-size: clamp(18px, 5.6vw, 22px); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile-big.word { font-size: clamp(12.5px, 3.7vw, 16px); } /* "Your turn", "Playing": whole on the narrowest phone */
 .tile-small { font-size: 11px; color: var(--key-muted); }
 
 .dock { touch-action: none; /* the browser never pans from the dock, so a swipe up on it reaches us */ display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
@@ -1087,7 +1090,7 @@ button.art-row { cursor: pointer; }
 .sp-vol .key-sm { padding: 0; font-size: 1.25rem; }
 .sp-vol .hv-seg, .lt-meter .hv-seg { background: var(--track); } /* outside the LCD the meter takes the page colours */
 .sp-vol .hv-seg.hv-lit, .lt-meter .hv-seg.hv-lit { background: var(--own); }
-.sp-search { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px; margin-bottom: 12px; }
+.sp-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; margin-bottom: 12px; }
 .sp-search .key { min-width: 0; }
 .sp > .notice, .lights > .notice { margin: 8px 0; }
 /* lights (Govee): one row per lamp, the name opens brightness and colour */

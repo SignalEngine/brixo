@@ -12,6 +12,8 @@ import { fmtMin } from './reading.js'
 import { leftSentence, loggedLine } from './evening.js'
 import { removeEntry } from './ingest.js'
 import { localDay } from './day.js'
+import { dailiesToday, toggleTick, type DailyToday } from './dailies.js'
+import type { Task } from './types.js'
 import { recordEvent } from './events.js'
 import { createReminder, createTask, mealLog, reminderDue } from './create.js'
 import { repeatLabel, whenLabel } from './reminders.js'
@@ -34,7 +36,45 @@ export type ProposalRef = { id: number; label: string }
 const LANE_NAME = { client: 'Client', own: 'Own' } as const
 
 const labelOf = (p: Proposal, at: string): string =>
-  p.type === 'cal_pick' || p.type === 'cal_move' || p.type === 'cal_remove' ? keyLabel(p) : p.type === 'book_read' ? p.title : p.type === 'bubble' ? BUBBLE_BUTTON[p.kind] : p.type === 'remember' ? `Remember: ${clip(p.text, 40)}` : p.type === 'mail_draft' ? `Draft reply: ${p.from} — ${clip(p.subject, 40)}` : p.type === 'worked' ? `Add ${fmtMin(p.minutes)} ${LANE_NAME[p.lane]}` : p.type === 'task' ? `Add task: ${p.title}` : p.type === 'shopping_add' ? `Add to shopping: ${clip(p.items.map((i) => i.item).join(', '), 50)}` : p.type === 'save_food' ? `Save as a regular food: ${p.name} (${p.kcal} kcal)` : p.type === 'meal' ? `${p.group ? 'I had this' : 'Log it'}: ${p.description} (${p.kcal} kcal)` : p.type === 'meal_swap' ? `Swap for the label: ${p.meal.description} (${p.meal.kcal} kcal)` : `Remind me: ${p.repeat ? repeatLabel(p.repeat) : whenLabel(reminderDue(p, at) ?? at)} — ${p.text}${p.belowWater ? ' (only if behind on water)' : ''}`
+  p.type === 'cal_pick' || p.type === 'cal_move' || p.type === 'cal_remove' ? keyLabel(p) : p.type === 'book_read' ? p.title : p.type === 'tasks_done' ? `Tick ${p.what}` : p.type === 'bubble' ? BUBBLE_BUTTON[p.kind] : p.type === 'remember' ? `Remember: ${clip(p.text, 40)}` : p.type === 'mail_draft' ? `Draft reply: ${p.from} — ${clip(p.subject, 40)}` : p.type === 'worked' ? `Add ${fmtMin(p.minutes)} ${LANE_NAME[p.lane]}` : p.type === 'task' ? `Add task: ${p.title}` : p.type === 'shopping_add' ? `Add to shopping: ${clip(p.items.map((i) => i.item).join(', '), 50)}` : p.type === 'save_food' ? `Save as a regular food: ${p.name} (${p.kcal} kcal)` : p.type === 'meal' ? `${p.group ? 'I had this' : 'Log it'}: ${p.description} (${p.kcal} kcal)` : p.type === 'meal_swap' ? `Swap for the label: ${p.meal.description} (${p.meal.kcal} kcal)` : `Remind me: ${p.repeat ? repeatLabel(p.repeat) : whenLabel(reminderDue(p, at) ?? at)} — ${p.text}${p.belowWater ? ' (only if behind on water)' : ''}`
+
+// One message that ticks this many tasks is asked about first: "all of them" once ticked a whole work list he did not mean.
+const MANY_TASKS = 3
+export type TasksDone = Extract<Proposal, { type: 'tasks_done' }>
+const count = (n: number, one: string, many: string) => (n ? `${n} ${n === 1 ? one : many}` : '')
+const tickWords = (sides: string[], dailies: number) => {
+  const work = sides.filter((s) => s === 'work').length
+  const parts = [count(work, 'work task', 'work tasks'), count(sides.length - work, 'life task', 'life tasks'), count(dailies, 'daily one', 'daily ones')].filter(Boolean)
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts.join('')
+}
+
+/** What one message would tick, when it is enough to ask first; null = few enough to tick straight away. */
+export function manyTicks(tasks: Task[], dailies: DailyToday[]): TasksDone | null {
+  const open = [...new Map(tasks.filter((t) => t.status === 'open').map((t) => [t.id, t])).values()]
+  if (open.length < MANY_TASKS) return null
+  const left = [...new Map(dailies.filter((d) => !d.done).map((d) => [d.id, d])).values()]
+  return { type: 'tasks_done', ids: open.map((t) => t.id), dailies: left.map((d) => d.id), what: tickWords(open.map((t) => t.side), left.length) }
+}
+
+export const tickAsk = (p: TasksDone): string => `That ticks off ${p.what}. Tick them all?`
+export const isTickAsk = (q: string): boolean => q.endsWith('Tick them all?')
+const TICK_YES = /^((yes|yeah|yep|ok|okay|sure)[,.! ]+)*(tick (them|it)( all)?( off)?|(them )?all|all of them)([, ]+please)?[.! ]*$/i
+/** "Tick them all" is a yes to that question only: said to any other offer it is not. */
+export const isTickYes = (text: string): boolean => TICK_YES.test(text.trim())
+export const isTicks = (store: Store, id: number): boolean => {
+  const row = store.db.prepare('SELECT action FROM proposals WHERE id = ? AND done_at IS NULL').get(id) as { action: string } | undefined
+  return !!row && (JSON.parse(row.action) as { type: string }).type === 'tasks_done'
+}
+
+/** After his yes. Only what is still open is ticked, so the count said is the count done. A daily belongs to the day he said it. */
+export function tickAll(store: Store, p: TasksDone, askedAt: string, at: string): string {
+  const stillOpen = () => store.listTasks(undefined, 'open').filter((t) => p.ids.includes(t.id))
+  const open = stillOpen()
+  for (const t of open) if (stillOpen().some((o) => o.id === t.id)) store.finishTask(t.id) // the last step of a task finishes its parent too: never twice
+  const due = localDay(askedAt) === localDay(at) ? dailiesToday(store.db, at).filter((d) => p.dailies.includes(d.id) && !d.done) : []
+  for (const d of due) toggleTick(store.db, d.id, at, true)
+  return open.length || due.length ? `Done: ${tickWords(open.map((t) => t.side), due.length)}.` : 'Those were already ticked.'
+}
 
 export function saveProposals(store: Store, list: Proposal[], at: string): ProposalRef[] {
   const ins = store.db.prepare('INSERT INTO proposals (action, label, created_at) VALUES (?, ?, ?)')
@@ -92,6 +132,8 @@ export function runProposal(store: Store, id: number, at: string): { status: 'ok
     const r = readBookTap(store, p, at)
     if (!r.ok) return { status: 'missing', reply: r.reply }
     reply = r.reply; key = r.entryKey
+  } else if (p.type === 'tasks_done') {
+    reply = tickAll(store, p, row.created_at, at); key = ''
   } else if (p.type === 'meal') {
     const { type: _t, photoPath, group: _g, ...meal } = p
     const m = mealLog(store, meal, meal.description, at, photoPath ?? null)

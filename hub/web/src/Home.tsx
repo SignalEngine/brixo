@@ -76,7 +76,7 @@ export function Home(p: { game?: GameSheet | null; reloadGame?: () => void; toda
               <span class="tile-label">{t.label}</span>
             </span>
             <span class="tile-foot">
-              <span class="tile-big">{t.big}</span>
+              <span class={`tile-big${/^[a-z ]{6,}$/i.test(t.big) ? ' word' : ''}`}>{t.big}</span>
               <span class="tile-small">{t.small}</span>
             </span>
           </button>

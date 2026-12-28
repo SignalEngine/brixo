@@ -138,7 +138,7 @@ function lifeTile(id: LifeTile, t: Today, x: Extras): Omit<Tile, 'quiet'> {
       const n = r.due + r.newLeft
       return { id, label, big: String(n), small: n > 0 ? 'due today' : 'done for today' }
     }
-    case 'history': return { id, label, big: 'Yesterday', small: [isOn('health', x.features) && 'food, sleep', isOn('reading', x.features) && 'books', 'work'].filter(Boolean).join(', ') } // a way in: says what is inside, not a summary
+    case 'history': return { id, label, big: 'Past', small: [isOn('health', x.features) && 'food, sleep', isOn('reading', x.features) && 'books', 'work'].filter(Boolean).join(', ') } // a way in: says what is inside, not a summary
     case 'engineer': {
       const e = x.engineer
       if (!e) return { id, label, big: '–', small: noCount(e) }

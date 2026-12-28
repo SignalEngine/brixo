@@ -91,6 +91,6 @@ describe('History tile', () => {
   })
   it('says what the page holds', () => {
     const t = tiles({ side: 'life', logs: [], kcalToday: 0, lanes: { client: 0, own: 0, life: 0, fun: 0 }, targets: { client: 1, own: 1 }, tasks: [], reminders: [] } as never, 'life', { now: 0 }).find((x) => x.id === 'history')!
-    expect(t).toMatchObject({ label: 'History', big: 'Yesterday', small: 'food, sleep, books, work' })
+    expect(t).toMatchObject({ label: 'History', big: 'Past', small: 'food, sleep, books, work' })
   })
 })

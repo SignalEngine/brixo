@@ -2249,6 +2249,17 @@ describe('actions', () => {
     r.fx('StartOfTurn'); r.fx('EndOfTurn', 'yes'); await tick()
     expect(out.v).toBe(true)
   })
+  it.each([['That ticks off 4 work tasks. Tick them all?', 'Yes, tick them all.', true], ['That ticks off 4 work tasks. Tick them all?', 'all of them', true], ['That ticks off 4 work tasks. Tick them all?', 'not all of them', false], ['Click Send in Teams?', 'tick them all', false]])('%s "%s" settles %s', async (ASK, said, want) => {
+    const r = rig()
+    await actTurn(r, 'tick them off')
+    await finishVoices(r, 'On it.')
+    const out: { v?: boolean | 'allow' } = {}
+    void r.acts[0].confirm(ASK).then((v) => { out.v = v })
+    await tick(); await finishVoices(r, ASK)
+    r.conv.onClient({ type: 'drained', turn: 1 }); await tick()
+    r.fx('StartOfTurn'); r.fx('EndOfTurn', said); await tick()
+    expect(out.v).toBe(want)
+  })
   it.each([['yes, allow this from now on', 'allow'], ['okay, do it, allow that', 'allow'], ['yes', true], ['no, but allow it', false], ['allow this from now on', false], ['yes, allow this from now on, please', 'allow'], ['yes, always allow this', 'allow'], ['yes, allow this every time', 'allow'], ['yes always', 'allow'], ["no, don't allow this", false], ['yes, do that, allow this from now on', 'allow'], ['do that, allow this', 'allow'], ['yes do that please, allow this from now on', 'allow']])('a spoken answer "%s" settles %s', async (said, want) => {
     const ASK = 'Click Send in Teams?'
     const r = rig()

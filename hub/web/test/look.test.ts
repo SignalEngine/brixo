@@ -88,6 +88,10 @@ describe('F1 / F3 pins', () => {
   it('the black-pinned clock card sets its own ink (the white page ink was inherited)', () => {
     expect(css).toMatch(/^\.card\.clock \{[^}]*color: var\(--ink\)/m)
   })
+  it.each(['.screen', '.sheet', '.page-body', '.list', '.field', '.mailitem'])('%s holds its content to its own width (a wide row stretched the character sheet to 1508 px)', (sel) => {
+    const rule = css.split('\n').find((l) => l.startsWith(`${sel} {`) && l.includes('display: grid'))
+    expect(rule).toContain('grid-template-columns: minmax(0, 1fr)')
+  })
   it('the service worker shell cache is v3', () => {
     expect(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8')).toContain("'hub-shell-v3'")
   })

@@ -45,7 +45,7 @@ import type { InstantAction } from './talk-jev.js'
 import { NOT_CONFIGURED as GOVEE_OFF, type Govee } from './govee.js'
 import { NOT_CONNECTED as SPOTIFY_OFF, type Spotify } from './spotify.js'
 import { UberError, type Uber, type UberAdd } from './ubereats.js'
-import { isAffirmation, isMailDraft, offeredProposals, offeredSession, runProposalAsync, saveProposals, saveSessionChoices, type ProposalRef } from './proposals.js'
+import { isAffirmation, isMailDraft, isTicks, isTickYes, offeredProposals, offeredSession, manyTicks, runProposalAsync, saveProposals, saveSessionChoices, tickAll, tickAsk, type ProposalRef } from './proposals.js'
 import { searchResearch } from './research.js'
 import { dropReminder, getReminder, openReminders, repeatLabel, upcoming, whenLabel, type Reminder } from './reminders.js'
 import { energyOn } from './energy.js'
@@ -612,8 +612,9 @@ async function ingestTextCore(store: Store, ai: Ai, text: string, at: string, re
     }
   }
   // "Yes / go ahead" does what she just offered, exactly as the button would. Nothing recent to point at, or a reply to a particular message: the model sees it as today.
-  const affirm = isAffirmation(text) && !deps.forwarded && deps.allowStack !== false && !replyTo?.length
-  const goAhead = affirm ? offeredProposals(store, at) : []
+  const answers = !deps.forwarded && deps.allowStack !== false && !replyTo?.length
+  const affirm = answers && isAffirmation(text)
+  const goAhead = affirm ? offeredProposals(store, at) : answers && isTickYes(text) ? offeredProposals(store, at).filter((id) => isTicks(store, id)) : []
   if (goAhead.length > 1 || (goAhead.length === 1 && !isMailDraft(store, goAhead[0]))) {
     store.setCaptureStatus(captureId, 'done')
     if (goAhead.length > 1) return { saved: [], reply: 'Which one? Tap it above.', entryKeys: [] }
@@ -729,6 +730,11 @@ async function ingestTextCore(store: Store, ai: Ai, text: string, at: string, re
   const considerGroup = actions.filter((a) => a.type === 'consider').length >= 2 ? randomUUID() : null
   let memoryOffer: string | null = null // a fact she may offer to keep, once the other actions have run
   let prev: Action['type'] | null = null
+  const many = manyTicks(
+    actions.flatMap((a) => { const t = a.type === 'done' && known.has(a.key) ? entryRecord(store, a.key)?.rec : null; return t && 'status' in t && 'title' in t ? [t] : [] }),
+    actions.flatMap((a) => { const d = a.type === 'tick' ? matchDaily(dailies, a.title) : null; return d ? [d] : [] }),
+  )
+  let manyAsked = false
   // Each action's time is its own row, so a slow one (web, calendar, session) shows by name. A question marks its own stages.
   const markPrev = () => { if (prev && prev !== 'question') timer.mark(`act_${prev}`) }
   for (const a of actions) {
@@ -862,6 +868,14 @@ async function ingestTextCore(store: Store, ai: Ai, text: string, at: string, re
         console.error('web_question failed:', e)
         lines.push(WEB_FAILED)
       }
+    } else if (many && (a.type === 'done' || a.type === 'tick')) {
+      if (manyAsked) continue // one question for the lot
+      manyAsked = true
+      const ask = tickAsk(many)
+      if (!deps.confirmStack) {
+        store.db.prepare("UPDATE proposals SET done_at = ? WHERE done_at IS NULL AND json_extract(action, '$.type') = 'tasks_done'").run(at) // asked twice: only the newest question can be answered
+        proposals.push(...saveProposals(store, [many], at)); lines.push(ask)
+      } else lines.push((await deps.confirmStack(ask)) ? tickAll(store, many, at, at) : LEFT)
     } else if (a.type === 'done') {
       const target = known.has(a.key) ? entryRecord(store, a.key) : null
       if (!target || !('status' in target.rec) || target.rec.status !== 'open') { lines.push("Couldn't find that entry — nothing changed."); continue }
@@ -1064,11 +1078,11 @@ async function ingestTextCore(store: Store, ai: Ai, text: string, at: string, re
     out.reply = [...lines, ...(left && !joined ? [left] : []), ...(food ? [food] : [])].join('\n')
     // Said out loud in the room: the meal's name only. kcal, protein and what's left stay in the app.
     if (deps.source === 'talk' && mealSaid.size) out.spoken = lines.map((l, i) => mealSaid.get(i) ?? l).join('\n')
-    if (aside && actions.every((a) => ASIDE_FOR.includes(a.type)) && !/couldn't|nothing changed/i.test(out.reply) && takeAside(store, aside, at)) {
+    if (aside && !manyAsked && actions.every((a) => ASIDE_FOR.includes(a.type)) && !/couldn't|nothing changed/i.test(out.reply) && takeAside(store, aside, at)) {
       out.plain = out.reply; out.reply = `${aside}\n${out.reply}`
       if (out.spoken) out.spoken = `${aside}\n${out.spoken}`
     }
-    if (actions.some((a) => a.type === 'done' || a.type === 'note') && !out.reply.includes('nothing changed')) { out.reply = strike(out.reply); if (out.spoken) out.spoken = strike(out.spoken) }
+    if (actions.some((a) => (a.type === 'done' && !manyAsked) || a.type === 'note') && !out.reply.includes('nothing changed')) { out.reply = strike(out.reply); if (out.spoken) out.spoken = strike(out.spoken) }
     // Only save lines, each untouched, and nothing added after them (a warning, advice, what's left, an aside, a strike-off): a ding loses nothing.
     if (lines.length && lines.every((l, i) => saveLine.get(i) === l) && out.reply === lines.join('\n') && (out.spoken === undefined || out.spoken === out.reply)) out.saveOnly = true
   }

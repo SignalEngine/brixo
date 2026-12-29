@@ -3,7 +3,7 @@ import type { Action } from '../src/ai.js'
 import { addDaily, dailiesToday } from '../src/dailies.js'
 import { openDb } from '../src/db.js'
 import { ingestText } from '../src/ingest.js'
-import { runProposal, saveProposals } from '../src/proposals.js'
+import { runProposal, saveProposals, isTickYes } from '../src/proposals.js'
 import { createStore } from '../src/store.js'
 import { fakeAi } from './fakes.js'
 
@@ -101,3 +101,6 @@ describe('many tasks from one message', () => {
     const day = setup(0, 0, ['Stretch', 'Shower', 'Teeth']); await day.go(day.ticks(), ask); expect(day.ticked()).toBe(3)
   })
 })
+
+it.each(['yup, tick them all', 'go ahead, tick them all', 'tick all of them', 'yes please, tick them all', 'please tick them all', 'Tick them all, thanks.', 'all of them'])('"%s" is a yes to the lot', (t) => expect(isTickYes(t)).toBe(true))
+it.each(['tick it', 'tick it off', 'not all of them', 'no, all of them', 'all but one', 'all of them except the first', 'please', 'go ahead'])('"%s" is not', (t) => expect(isTickYes(t)).toBe(false))

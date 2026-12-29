@@ -58,7 +58,7 @@ export function manyTicks(tasks: Task[], dailies: DailyToday[]): TasksDone | nul
 
 export const tickAsk = (p: TasksDone): string => `That ticks off ${p.what}. Tick them all?`
 export const isTickAsk = (q: string): boolean => q.endsWith('Tick them all?')
-const TICK_YES = /^((yes|yeah|yep|ok|okay|sure)[,.! ]+)*(tick (them|it)( all)?( off)?|(them )?all|all of them)([, ]+please)?[.! ]*$/i
+const TICK_YES = /^((yes|yeah|yep|yup|ok|okay|sure|go ahead|please)[,.! ]+)*(tick (them( all)?|all of them)( off)?|(them )?all|all of them)([, ]+(please|thanks|thank you))?[.! ]*$/i
 /** "Tick them all" is a yes to that question only: said to any other offer it is not. */
 export const isTickYes = (text: string): boolean => TICK_YES.test(text.trim())
 export const isTicks = (store: Store, id: number): boolean => {
